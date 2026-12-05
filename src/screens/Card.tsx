@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, ShareNetwork, Trash, Check } from "@phosphor-icons/react";
+import { Icon } from "../components/Icon.tsx";
 import type { WishCard } from "../../shared/types.ts";
 import { ARCHETYPES } from "../../shared/elves.ts";
 import { bandLabel } from "../../shared/deck.ts";
@@ -147,11 +147,11 @@ export function CardPage({ token }: { token: string }) {
 
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={copy}>
-            {copied ? <Check size={20} weight="bold" /> : <Copy size={20} weight="bold" />} {copied ? "Copied" : "Copy as text"}
+            <Icon name={copied ? "copied" : "copy"} /> {copied ? "Copied" : "Copy as text"}
           </button>
           {"share" in navigator && (
             <button type="button" className="btn btn-ghost" onClick={share}>
-              <ShareNetwork size={20} weight="bold" /> Share
+              <Icon name="share" /> Share
             </button>
           )}
           <button
@@ -166,7 +166,7 @@ export function CardPage({ token }: { token: string }) {
               if (await api.deleteCard(token)) setDeleted(true);
             }}
           >
-            <Trash size={20} weight="bold" /> {confirming ? "Tap again to delete" : "Delete"}
+            <Icon name="delete" /> {confirming ? "Tap again to delete" : "Delete"}
           </button>
         </div>
         <p style={{ color: "#6b5a70", fontSize: "0.85rem", marginTop: 18 }}>

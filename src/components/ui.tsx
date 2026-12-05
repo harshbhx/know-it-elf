@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { Gift, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { Gift } from "@phosphor-icons/react";
+import { Icon } from "./Icon.tsx";
 import type { Card, Seat, ViewState } from "../../shared/types.ts";
 import { Avatar, Coal, ElfAvatar, Envelope, Logo, SealIcon, Wordmark } from "../art/Art.tsx";
 import { GIFT_ICONS } from "../lib/icons.generated.tsx";
@@ -8,6 +9,7 @@ import { SLOT_NAMES } from "../lib/format.ts";
 import { onLinkClick } from "../lib/router.ts";
 import { isMuted, onMuteChange, setMuted, sfx, unlockAudio } from "../lib/sound.ts";
 import { sha256Hex } from "../lib/hash.ts";
+import { celebrate } from "../lib/celebrate.ts";
 
 // ── Shell ───────────────────────────────────────────────────────────────
 
@@ -49,7 +51,7 @@ export function MuteButton() {
       aria-label={muted ? "Turn sound on" : "Mute sound"}
       title={muted ? "Sound off" : "Sound on"}
     >
-      {muted ? <SpeakerSlash size={20} weight="bold" /> : <SpeakerHigh size={20} weight="bold" />}
+      <Icon name={muted ? "muted" : "sound"} />
     </button>
   );
 }
@@ -57,10 +59,10 @@ export function MuteButton() {
 // ── Gifts ───────────────────────────────────────────────────────────────
 
 export function GiftIcon({ card, size = 62 }: { card: Pick<Card, "icon" | "slot">; size?: number }) {
-  const Icon = GIFT_ICONS[card.icon] ?? Gift;
+  const Glyph = GIFT_ICONS[card.icon] ?? Gift;
   return (
     <span className={`gift-icon slot-${card.slot}`} style={{ width: size, height: size }} aria-hidden="true">
-      <Icon size={size * 0.52} weight="duotone" />
+      <Glyph size={size * 0.52} weight="duotone" />
     </span>
   );
 }
@@ -355,7 +357,7 @@ export function TimerRing({ remainingMs, totalMs = 30_000, paused }: { remaining
         <circle cx="32" cy="32" r={r} stroke="rgba(255,255,255,.12)" strokeWidth="6" fill="none" />
         <circle cx="32" cy="32" r={r} stroke={secs <= 10 ? "#e2445c" : "#f2c14e"} strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
       </svg>
-      <span className="t-label">{paused ? "⏸" : secs}</span>
+      <span className="t-label">{paused ? <Icon name="pause" size={20} weight="fill" label="Paused" /> : secs}</span>
     </div>
   );
 }
@@ -397,6 +399,8 @@ export function RevealTheatre({ view, names, mySeatId, onDone }: { view: ViewSta
     if (step.kind === "coal") sfx.thud();
     else if (step.kind === "miss") sfx.whoosh();
     else sfx.chime(step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3);
+    // A human guessed the giftee's favourite: the one moment worth confetti.
+    if (step.kind === "first" && step.pickers.some((id) => names.get(id)?.kind === "human")) celebrate("hit");
   }, [shown]);
 
   useEffect(() => {
@@ -424,7 +428,7 @@ export function RevealTheatre({ view, names, mySeatId, onDone }: { view: ViewSta
         return (
           <div key={i} className={`reveal-step k-${step.kind}`}>
             <div>
-              {step.kind === "coal" ? <RankBadge rank="coal" /> : step.kind === "miss" ? <span className="rank-badge" style={{ background: "rgba(255,255,255,.15)", color: "var(--ink)" }}>✗</span> : <RankBadge rank={step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3} />}
+              {step.kind === "coal" ? <RankBadge rank="coal" /> : step.kind === "miss" ? <span className="rank-badge miss" aria-label="Miss"><Icon name="miss" size={16} /></span> : <RankBadge rank={step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3} />}
             </div>
             <div className="rs-what">
               {cards.slice(0, 1).map((card) => (

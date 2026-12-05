@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
-import { ArrowsClockwise, Cpu } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Icon } from "../components/Icon.tsx";
+import { celebrate } from "../lib/celebrate.ts";
 import type { ClientMessage } from "../../shared/types.ts";
 import { ElfAvatar } from "../art/Art.tsx";
 import {
@@ -233,14 +234,14 @@ function UnderTheHood({ code, onDrill, restarts }: { code: string; onDrill: () =
   return (
     <details className="panel pine" style={{ padding: 16 }} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary style={{ cursor: "pointer", fontWeight: 800, display: "flex", gap: 8, alignItems: "center" }}>
-        <Cpu size={20} weight="duotone" /> Under the hood
+        <Icon name="server" weight="duotone" /> Under the hood
       </summary>
       <p className="dim" style={{ fontSize: "0.9rem", marginTop: 10 }}>
         This game lives in the memory of one Netlify Server instance (room <span className="mono">{code}</span>). The button runs the real
         restart path: snapshot to Netlify Blobs, close your socket with code 1012, rehydrate when you reconnect.
       </p>
       <button type="button" className="btn btn-ghost btn-small" onClick={onDrill}>
-        <ArrowsClockwise size={18} weight="bold" /> Restart this game's server
+        <Icon name="restart" size={18} /> Restart this game's server
       </button>
       {restarts > 0 && <p className="dim" style={{ fontSize: "0.85rem", marginTop: 8 }}>Survived {restarts} real restart{restarts === 1 ? "" : "s"}.</p>}
       <p style={{ marginTop: 8, fontSize: "0.85rem" }}>
@@ -254,6 +255,10 @@ function Finale({ view, me, onAgain }: { view: NonNullable<ReturnType<typeof use
   const token = view.you?.cardToken;
   const tinsel = view.scores["elf-tinsel"] ?? 0;
   const mine = me ? view.scores[me] ?? 0 : 0;
+  const beatTheElf = view.humansVsElf.humans > 0;
+  useEffect(() => {
+    if (beatTheElf) celebrate("finale");
+  }, [beatTheElf]);
   return (
     <div className="stack" style={{ maxWidth: 760, margin: "10px auto" }}>
       <div className="panel center">

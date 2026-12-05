@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowsClockwise, Play, X, Trophy } from "@phosphor-icons/react";
+import { Icon } from "../components/Icon.tsx";
+import { celebrate } from "../lib/celebrate.ts";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar, ElfAvatar } from "../art/Art.tsx";
 import {
@@ -129,7 +130,7 @@ function HostGame({ code, hostToken }: { code: string; hostToken: string }) {
       {view.phase !== "lobby" && view.phase !== "finale" && (
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 24 }}>
           <button type="button" className="btn btn-ghost btn-small" onClick={() => game.send({ t: "drill" })} title="Snapshot this room to Netlify Blobs, close every socket with 1012, and rehydrate">
-            <ArrowsClockwise size={16} weight="bold" /> Restart drill
+            <Icon name="restart" size={16} /> Restart drill
           </button>
         </div>
       )}
@@ -160,7 +161,7 @@ function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => vo
             {humans.length === 0 ? "Waiting for players…" : `${humans.length} ${humans.length === 1 ? "player" : "players"} in`}
           </h2>
           <button type="button" className="btn btn-primary btn-big" disabled={humans.length === 0} onClick={() => send({ t: "start" })}>
-            <Play size={22} weight="fill" /> Start the game
+            <Icon name="play" size={22} weight="fill" /> Start the game
           </button>
         </div>
         <div className="seats" style={{ marginTop: 16 }}>
@@ -172,7 +173,7 @@ function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => vo
                 {seat.line && <div className="seat-line">“{seat.line}”</div>}
               </div>
               <button type="button" className="icon-btn" style={{ width: 32, height: 32 }} aria-label={`Remove ${seat.name}`} onClick={() => send({ t: "kick", seatId: seat.id })}>
-                <X size={14} weight="bold" />
+                <Icon name="close" size={14} />
               </button>
             </div>
           ))}
@@ -248,10 +249,13 @@ function ScorePanel({ view }: { view: ViewState }) {
 function Finale({ view }: { view: ViewState }) {
   const names = seatMap(view);
   const { humans, elf } = view.humansVsElf;
+  useEffect(() => {
+    celebrate("finale");
+  }, []);
   return (
     <div className="stack" style={{ maxWidth: 900, margin: "0 auto", gap: 22 }}>
       <div className="panel center">
-        <Trophy size={56} weight="duotone" color="#f2c14e" />
+        <Icon name="trophy" size={56} weight="duotone" color="var(--color-primary)" />
         <h1 style={{ fontSize: "clamp(2rem,5vw,3.2rem)" }}>{humans >= elf ? "The humans know each other best!" : "Tinsel knows you better. Awkward."}</h1>
         <HumansVsElf humans={humans} elf={elf} />
         <p className="dim" style={{ marginTop: 14 }}>Check your phones: everyone has a private wish card to share with their Secret Santa (or their family).</p>
@@ -263,7 +267,7 @@ function Finale({ view }: { view: ViewState }) {
             <div key={award.id} className="step-tile center">
               {seat && <Avatar seat={seat} size={56} />}
               <h3 style={{ marginTop: 10 }}>{award.title}</h3>
-              <p style={{ fontWeight: 800, color: "var(--ink)" }}>{seat?.name}</p>
+              <p style={{ fontWeight: 800, color: "var(--color-ink)" }}>{seat?.name}</p>
               <p>{award.detail}</p>
             </div>
           );

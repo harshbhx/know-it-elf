@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar, ElfAvatar, Envelope } from "../art/Art.tsx";
 import { ConnectionBanner, GiftCard, PickBoard, PrivacyNote, RankBadge, RankBoard, Shell, Toast, seatMap } from "../components/ui.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
 import { clearSession, loadSession, saveSession } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
@@ -161,7 +162,7 @@ function PhoneBody({ view, me, names, send, onLeave }: { view: ViewState; me?: s
         <h2>That's a wrap!</h2>
         {mine.map((a) => (
           <span key={a.id} className="chip gold" style={{ alignSelf: "center" }}>
-            🏆 {a.title}
+            <Icon name="trophy" size={16} weight="fill" /> {a.title}
           </span>
         ))}
         {token ? (

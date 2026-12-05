@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Television, DeviceMobile, Sparkle, ListChecks } from "@phosphor-icons/react";
+import { Icon } from "../components/Icon.tsx";
 import { ElfAvatar, GiftBox } from "../art/Art.tsx";
 import { GiftIcon, RankBadge, Shell } from "../components/ui.tsx";
 import { api, type Stats } from "../lib/api.ts";
@@ -48,12 +48,12 @@ export function Landing() {
               Play solo now · 4 min
             </a>
             <button type="button" className="btn btn-ghost btn-big" onClick={host} disabled={busy}>
-              <Television size={24} weight="duotone" /> {busy ? "Opening a room…" : "Host a party"}
+              <Icon name="host" size={24} weight="duotone" /> {busy ? "Opening a room…" : "Host a party"}
             </button>
           </div>
           <p style={{ marginTop: 14 }}>
             <a href="/join" onClick={onLinkClick}>
-              <DeviceMobile size={18} weight="bold" style={{ verticalAlign: "-3px" }} /> Got a room code? Join on your phone
+              <Icon name="join" size={18} style={{ verticalAlign: "-3px" }} /> Got a room code? Join on your phone
             </a>
           </p>
           {error && (
@@ -132,8 +132,8 @@ export function Landing() {
           </div>
         </div>
         <p className="row" style={{ justifyContent: "center", marginTop: 18 }}>
-          <span className="chip"><Sparkle size={16} weight="fill" /> No sign-up</span>
-          <span className="chip"><ListChecks size={16} weight="bold" /> 100 brand-free gifts</span>
+          <span className="chip"><Icon name="sparkle" size={16} weight="fill" /> No sign-up</span>
+          <span className="chip"><Icon name="checklist" size={16} /> 100 brand-free gifts</span>
           <span className="chip">₹ in India, $ elsewhere</span>
           <a className="chip gold" href="/how" onClick={onLinkClick} style={{ textDecoration: "none" }}>
             How Netlify Server runs it →

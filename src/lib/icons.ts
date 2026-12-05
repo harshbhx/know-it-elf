@@ -1,0 +1,63 @@
+// UI icons by meaning, not by library (the Astryx rule, see DESIGN.md):
+// screens ask for "copy" or "restart", and this file decides which Phosphor
+// icon that is. Swapping the icon set means changing this file only.
+// Gift icons are separate: they're generated from the deck (icons.generated.tsx).
+import {
+  ArrowSquareOut,
+  ArrowsClockwise,
+  CheckCircle,
+  Checks,
+  Copy,
+  Cpu,
+  DeviceMobile,
+  Gift,
+  Info,
+  List,
+  ListChecks,
+  MagnifyingGlass,
+  Pause,
+  Play,
+  Seal,
+  SealCheck,
+  ShareNetwork,
+  Sparkle,
+  SpeakerHigh,
+  SpeakerSlash,
+  Television,
+  Trash,
+  Trophy,
+  Warning,
+  X,
+  type Icon,
+} from "@phosphor-icons/react";
+
+export const ICONS = {
+  close: X,
+  miss: X,
+  copy: Copy,
+  copied: Checks,
+  share: ShareNetwork,
+  delete: Trash,
+  restart: ArrowsClockwise,
+  play: Play,
+  pause: Pause,
+  host: Television,
+  join: DeviceMobile,
+  sound: SpeakerHigh,
+  muted: SpeakerSlash,
+  seal: Seal,
+  verified: SealCheck,
+  trophy: Trophy,
+  info: Info,
+  warning: Warning,
+  success: CheckCircle,
+  external: ArrowSquareOut,
+  menu: List,
+  search: MagnifyingGlass,
+  gift: Gift,
+  sparkle: Sparkle,
+  checklist: ListChecks,
+  server: Cpu,
+} satisfies Record<string, Icon>;
+
+export type IconName = keyof typeof ICONS;
