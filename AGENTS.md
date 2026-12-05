@@ -14,7 +14,7 @@ npm run dev          # Vite :5173 + local Netlify Server stand-in :8788
 npm test             # unit tests (must pass)
 npm run e2e          # end-to-end over WebSockets, including a real restart (must pass)
 npm run typecheck
-npm run build        # typecheck + vite build
+npm run build        # typecheck, then build the app (dist/) and the docs site (dist/docs/)
 npx tsx scripts/gen-icons.ts   # after changing icons in data/deck.json
 npm run tokens       # after changing DESIGN.md's front matter or its yaml tokens blocks
 npm run lint:design  # check DESIGN.md
