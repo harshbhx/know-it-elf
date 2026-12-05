@@ -91,7 +91,7 @@ function toRequest(req: http.IncomingMessage, body?: Buffer): Request {
 
 const serverPaths = (path: string) => path === "/ws" || path.startsWith("/api/");
 const spaPaths = (path: string) =>
-  path === "/solo" || path === "/how" || path === "/join" || /^\/(host|join|card)\//.test(path);
+  path === "/solo" || path === "/how" || path === "/join" || path === "/host" || /^\/(host|join|card)\//.test(path);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -105,11 +105,21 @@ const MIME: Record<string, string> = {
   ".ico": "image/x-icon",
   ".webmanifest": "application/manifest+json",
   ".txt": "text/plain",
+  ".webp": "image/webp",
 };
 
 async function serveStatic(path: string, res: http.ServerResponse): Promise<void> {
   const dist = join(process.cwd(), "dist");
-  const target = spaPaths(path) ? "/index.html" : path.endsWith("/") ? `${path}index.html` : path;
+  // Like Netlify: client routes get the app, folders get their index.html (/docs/deploy → /docs/deploy/index.html).
+  let target = spaPaths(path) ? "/index.html" : path.endsWith("/") ? `${path}index.html` : path;
+  if (!extname(target)) {
+    try {
+      await readFile(join(dist, target, "index.html"));
+      target = `${target}/index.html`;
+    } catch {
+      // not a folder
+    }
+  }
   const file = normalize(join(dist, target));
   if (!file.startsWith(dist)) {
     res.writeHead(403).end();
@@ -120,7 +130,13 @@ async function serveStatic(path: string, res: http.ServerResponse): Promise<void
     res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
     res.end(data);
   } catch {
-    res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+    // Like Netlify: anything unclaimed gets dist/404.html with a 404 status.
+    try {
+      const page = await readFile(join(dist, "404.html"));
+      res.writeHead(404, { "content-type": MIME[".html"]! }).end(page);
+    } catch {
+      res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+    }
   }
 }
 

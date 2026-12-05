@@ -14,7 +14,7 @@
     "dev:server": "tsx watch scripts/dev-server.ts",
     "dev:web": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node scripts/postbuild.mjs",
     "preview": "npm run build && tsx scripts/dev-server.ts --static",
     "test": "vitest run",
     "e2e": "tsx scripts/e2e.ts",

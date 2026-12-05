@@ -11,8 +11,15 @@
 
 # Client-side routes. Never add a catch-all `/* /index.html 200` rule:
 # rewrites run before Netlify Server, so it would swallow /api and /ws.
+# Anything else gets dist/404.html (a copy of the app, made by `npm run build`),
+# which shows the "Lost in the workshop" page with a real 404 status.
 [[redirects]]
   from = "/solo"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/host"
   to = "/index.html"
   status = 200
 
