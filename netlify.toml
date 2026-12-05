@@ -1,0 +1,54 @@
+# Know-It-Elf on Netlify.
+# The React app is static (dist/). The game server is netlify/server/index.ts,
+# which only claims /api/* and /ws (see its `config` export).
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Client-side routes. Never add a catch-all `/* /index.html 200` rule:
+# rewrites run before Netlify Server, so it would swallow /api and /ws.
+[[redirects]]
+  from = "/solo"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/host/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/join/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/join"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/card/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/how"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
