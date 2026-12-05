@@ -1,0 +1,75 @@
+# AGENTS.md
+
+Rules for anyone (people and coding agents) working in this repo. Read this first and follow it throughout.
+
+## What this is
+
+Know-It-Elf, a holiday party game on Netlify Server. Friends and an AI elf (Tinsel) guess which gift a player wants; the reveal is scored; everyone gets a wish card. Entry for Netlify Unwrapped 2026, Week 1, Gifting. Live at https://elf.byharsh.cv.
+
+## Commands
+
+```bash
+npm install
+npm run dev          # Vite :5173 + local Netlify Server stand-in :8788
+npm test             # unit tests (must pass)
+npm run e2e          # end-to-end over WebSockets, including a real restart (must pass)
+npm run typecheck
+npm run build        # typecheck + vite build
+npx tsx scripts/gen-icons.ts   # after changing icons in data/deck.json
+npm run tokens       # after changing DESIGN.md's front matter or its yaml tokens blocks
+npm run lint:design  # check DESIGN.md
+npm run docs         # rebuild the docs site into dist/docs
+```
+
+Before any commit: `npm run typecheck && npm test && npm run e2e && npm run tokens -- --check`.
+
+## Design system
+
+`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Phosphor in a screen. One gold primary button per view.
+
+## Git rules (the owner's, not optional)
+
+- Every commit's **author and committer** is `Harsh Bhanushali <bhanushaliharsh434@gmail.com>`, never a bot or an agent identity.
+- Commits are unsigned unless Harsh's own key is set up on the machine. Never sign with an agent's key.
+- No `Co-Authored-By`, "Generated with", session links or any AI attribution in commits, PRs, issues or comments. Check after every push.
+- Logical commits: one self-contained change each (a feature, a fix, docs), related files together. Not one file per commit.
+- Bigger work: issue → branch → PR → green CI → merge → delete the branch. Never leave a PR open. Small single fixes go straight to `main`.
+- No Dependabot. Keep the repo public.
+
+## Invariants (break one and the game breaks)
+
+1. **No catch-all redirect.** Never add `/* /index.html 200` to `netlify.toml`. Rewrites run before Netlify Server and it would swallow `/ws` and `/api/*`. Client routes are listed one by one.
+2. **The server only claims `/api/*` and `/ws`** (`config.path` in `netlify/server/index.ts`). Static files always win over the server.
+3. **Never leak secrets in views.** `engine.viewFor()` decides what each connection sees. Picks, the giftee's ranking, Tinsel's pick and salt are only sent once the turn is revealed. There's a test for this.
+4. **The engine stays pure.** `shared/engine.ts` has no I/O, no timers and no `Date.now()`: time comes in as `now`. Sockets, timers, Blobs and the AI live in `netlify/server/hub.ts`.
+5. **The AI is optional.** Every AI call has a timeout and a fallback (`heuristicDecision`, `heuristicCardRead`). The game must work with `AI_KILL=1`.
+6. **Blob keys go through `keys.*`** in `netlify/server/store.ts` so they carry the deploy-context prefix. Site-wide Blobs are shared by every deploy.
+7. **Restarts:** anything that must survive a restart belongs in `RoomState` (it is snapshotted). Timers are stored as remaining time and paused across restarts.
+8. **The deck is brand-free and family-safe:** no brands, alcohol, tobacco, weapons, diet or medical products, adult or religious items, and no meat. `tests/deck.test.ts` enforces names, icons and board coverage.
+9. **Docs are single-sourced.** The docs site is built from `README.md`, `DESIGN.md`, `AGENTS.md` and `docs/*.md`. Edit the Markdown, never `dist/docs`. After changing a Mermaid diagram, run `python3 scripts/browser/render_diagrams.py` and commit the SVG.
+10. **UI copy is English** (a rule of the hackathon), plain and friendly. No trademarks (no "Jackbox", no "GiftTRAP" as a name; credits live on /how).
+11. **Accessibility:** ranks are numerals and shapes, not colour alone; animations respect `prefers-reduced-motion`; tap targets are at least 44 px.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `data/deck.json` | The 100 gifts, budget tiers, solo boards and Nani's ranking |
+| `shared/engine.ts` | Rooms, turns, scoring, awards, wish cards, snapshots, views |
+| `shared/elves.ts` | Tinsel's heuristic, the notebook, Sprig, Holly, the handicap, archetypes |
+| `shared/names.ts` | Generated names and the name/line filter |
+| `netlify/server/index.ts` | Hono routes, WebSocket upgrade, lifecycle hooks, `config` |
+| `netlify/server/hub.ts` | Rooms in memory, sockets, timers, elf decisions, snapshots, drill, shutdown |
+| `netlify/server/ai.ts` | Gemini through AI Gateway, timeout, breaker, kill switch |
+| `netlify/server/store.ts` | Blobs (with memory and file fallbacks) and keys |
+| `scripts/dev-server.ts` | Local Netlify Server stand-in |
+| `scripts/e2e.ts` | End-to-end checks |
+| `src/` | The React app |
+| `docs/` | Game design, architecture, decisions, edge cases, testing, deploy, privacy, submission |
+| `DESIGN.md` | The design system; tokens are generated from its front matter |
+| `docs-site/` | Builds the docs site (`dist/docs`) from the Markdown |
+| `scripts/browser/` | Browser tours and the Mermaid diagram renderer (Python + Playwright) |
+
+## Adding gifts
+
+Edit `data/deck.json` (ids are `p`, `e`, `t`, `c`, `v`, `w`, `s` + number by kind), use an icon name from Phosphor, run `npx tsx scripts/gen-icons.ts`, then `npm test`. Every kind needs at least 2 items per tier and region (4 for practical).

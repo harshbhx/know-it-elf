@@ -1,0 +1,87 @@
+# Decisions
+
+Short records of the choices that shaped Know-It-Elf, with what we gave up. Newest last.
+
+## 1. One long-running server instead of functions plus a realtime service
+
+**Decision:** run the game on Netlify Server: one Node process with rooms in memory and WebSockets.
+
+**Why:** a party game needs three things serverless functions can't hold between requests: open sockets to every screen, clocks that fire on time, and secrets (sealed picks) that must never reach a browser early. With functions we would have needed a separate realtime service and a database for every tap. Netlify Server gives all three on the platform the static app already lives on.
+
+**Trade-off:** state lives in one process, so restarts had to be designed for (decision 3). On the Free plan there is a single small instance, which caps concurrency (see the limits in [ARCHITECTURE.md](ARCHITECTURE.md#security-and-limits)).
+
+## 2. A pure engine, a thin hub
+
+**Decision:** all rules live in `shared/engine.ts`, which takes `now` as an argument and does no I/O. Sockets, timers, Blobs and the AI live in `netlify/server/hub.ts`.
+
+**Why:** the rules are tested without servers or clocks (33 unit tests run in about a second), snapshots are plain JSON, and the restore path is just "load the state, pause the clock".
+
+## 3. Snapshot on shutdown, rehydrate on reconnect
+
+**Decision:** on `onShutdown`, pause every clock, write every room to Netlify Blobs and close sockets with 1012. A new instance restores a room the first time one of its players reconnects. Rooms are also checkpointed after each phase change.
+
+**Why:** instances are replaced at least every 8 hours and on every deploy. A database write on every tap would cost latency and complexity for a game that only needs to survive the occasional restart. The client already reconnects on any close, so 1012 just makes it immediate.
+
+**Trade-off:** anything that happens between the last checkpoint and a hard crash (not a graceful shutdown) is lost. Graceful shutdowns, which are what Netlify does on deploys and replacements, lose nothing.
+
+## 4. Seal the elf's guess with a hash
+
+**Decision:** Tinsel decides first; the server shows `SHA-256(pick:salt)` before anyone's pick is revealed, then publishes the pick and salt, and the browser verifies.
+
+**Why:** an AI rival that "wins" is only fun if players believe it didn't peek. A commitment scheme makes that checkable rather than a promise, and it's a nice thing to show judges.
+
+## 5. Heuristic first, AI on top
+
+**Decision:** Tinsel always has a deterministic heuristic answer ready (practical prior + notebook + line). The AI is asked only when the notebook has something to say, with a 4-second timeout, a circuit breaker, a rate cap and a kill switch.
+
+**Why:** the game must never wait on a model or break when a quota runs out during judging. The first turn is cold on purpose, so players can watch Tinsel learn.
+
+## 6. A disclosed handicap
+
+**Decision:** in party games Tinsel plays its own #1 60% of the time (30% after two elf wins, 85% after two human wins). Solo has no handicap.
+
+**Why:** a rival that always wins kills the mood by turn three; one that never wins is pointless. We target humans winning about 55 to 65% of turns and say so on `/how`.
+
+## 7. No accounts
+
+**Decision:** seats are held by random tokens in `localStorage`; the host by a host token. Wish cards are unguessable links.
+
+**Why:** party games die at a sign-up screen. Tokens give the same continuity (refresh, reconnect, another tab) without collecting anything.
+
+**Trade-off:** clearing site data or switching browsers mid-game loses the seat. The player can rejoin as a new seat.
+
+## 8. Deploy-context prefixes on Blob keys
+
+**Decision:** every key starts with the deploy context (`production/…`, `deploy-preview/…`).
+
+**Why:** site-wide Blobs are shared by every deploy. Without the prefix, testing a Deploy Preview would touch production's rooms, cards and stats.
+
+## 9. A curated, brand-free deck
+
+**Decision:** 100 hand-written gift ideas with kinds, tiers, regions and tags, rather than AI-generated or shop-linked gifts.
+
+**Why:** boards must be fair (the same mix of kinds every time), family-safe, budget-consistent and fast. A fixed deck also makes the AI's job small and checkable: it ranks ids, it doesn't invent gifts.
+
+## 10. Explicit client routes, no catch-all
+
+**Decision:** `netlify.toml` lists each client route; unknown paths get `404.html`.
+
+**Why:** Netlify applies rewrites before the server, so a catch-all would swallow `/api/*` and `/ws`. It's the single easiest way to break the game, so it's in `AGENTS.md` too.
+
+## 11. Original art, synthesised sound, self-hosted fonts
+
+**Decision:** all illustrations are hand-written SVG; sounds are generated with Web Audio; fonts are bundled through Fontsource; icons are Phosphor (MIT).
+
+**Why:** no licensing questions, no third-party requests (good for privacy), a small download and a consistent look.
+
+## 12. One design system file, generated tokens
+
+**Decision:** `DESIGN.md` (in the design.md format) holds every color, type style, radius and space; `npm run tokens` generates `src/styles/tokens.css` and `design/tokens.json`, and CI fails when they drift. The game and the docs site read the same tokens.
+
+**Why:** a design system that lives in one place can be linted (`npm run lint:design` checks references and contrast), exported to other tools (getdesign.md's `export_tokens` produces the same variable names), and changed without hunting through CSS.
+
+## 13. Docs built from the repo's Markdown
+
+**Decision:** the docs site at `/docs` is generated at build time from `README.md`, `DESIGN.md`, `AGENTS.md` and `docs/*.md`, with code highlighted and Mermaid diagrams inlined as pre-rendered SVG.
+
+**Why:** GitHub readers and site readers see the same words, so the two can't drift. Highlighting and diagrams at build time keep the pages fast: no client-side Markdown, no 3 MB diagram library.
