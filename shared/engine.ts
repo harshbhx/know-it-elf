@@ -541,24 +541,6 @@ export function computeAwards(state: RoomState): Award[] {
   const people = state.seats.filter((s) => s.kind === "human");
   if (people.length === 0) return [];
   const played = state.turns.filter((t) => !t.skipped && t.points);
-  const awards: Award[] = [];
-  const best = (values: Map<string, number>, higher = true): string | undefined => {
-    let winner: string | undefined;
-    let score = higher ? -Infinity : Infinity;
-    for (const p of people) {
-      const v = values.get(p.id);
-      if (v === undefined) continue;
-      if (higher ? v > score : v < score) {
-        score = v;
-        winner = p.id;
-      }
-    }
-    return winner;
-  };
-  const totals = new Map(people.map((p) => [p.id, state.scores[p.id] ?? 0]));
-  const head = best(totals);
-  if (head) awards.push({ id: "head-elf", seatId: head, title: "Head Elf", detail: `${totals.get(head)} points` });
-
   const firsts = new Map<string, number>();
   const slays = new Map<string, number>();
   const hitRate = new Map<string, number>();
@@ -569,11 +551,9 @@ export function computeAwards(state: RoomState): Award[] {
     for (const id of turn.elfBeaters ?? []) slays.set(id, (slays.get(id) ?? 0) + 1);
   }
   for (const p of people) {
-    const theirTurns = played.filter((t) => t.gifteeId === p.id);
-    if (theirTurns.length === 0) continue;
     let hits = 0;
     let total = 0;
-    for (const t of theirTurns) {
+    for (const t of played.filter((x) => x.gifteeId === p.id)) {
       const ranked = [t.ranking!.first, t.ranking!.second, t.ranking!.third];
       for (const [giver, card] of Object.entries(t.picks)) {
         if (giver === t.gifteeId) continue;
@@ -583,21 +563,32 @@ export function computeAwards(state: RoomState): Award[] {
     }
     if (total > 0) hitRate.set(p.id, hits / total);
   }
-  const mind = best(firsts);
-  if (mind && (firsts.get(mind) ?? 0) > 0) {
-    awards.push({ id: "mind-reader", seatId: mind, title: "Mind Reader", detail: `Hit ${firsts.get(mind)} top picks` });
-  }
-  const slayer = best(slays);
-  if (slayer && (slays.get(slayer) ?? 0) > 0) {
-    awards.push({ id: "elf-slayer", seatId: slayer, title: "Elf Slayer", detail: `Beat Tinsel ${slays.get(slayer)}×` });
-  }
+  const totals = new Map(people.map((p) => [p.id, state.scores[p.id] ?? 0]));
+
+  // Spread the awards around: each goes to the best candidate who doesn't have one yet.
+  const awarded = new Set<string>();
+  const awards: Award[] = [];
+  const give = (
+    id: Award["id"],
+    title: string,
+    values: Map<string, number>,
+    detail: (value: number) => string,
+    options: { lowest?: boolean; min?: number } = {},
+  ) => {
+    const ranked = people
+      .filter((p) => values.has(p.id) && (options.min === undefined || (values.get(p.id) ?? 0) >= options.min))
+      .sort((a, b) => (options.lowest ? 1 : -1) * ((values.get(a.id) ?? 0) - (values.get(b.id) ?? 0)) || a.joinedAt - b.joinedAt);
+    const winner = ranked.find((p) => !awarded.has(p.id)) ?? (awards.length === 0 ? ranked[0] : undefined);
+    if (!winner) return;
+    awarded.add(winner.id);
+    awards.push({ id, seatId: winner.id, title, detail: detail(values.get(winner.id) ?? 0) });
+  };
+  give("head-elf", "Head Elf", totals, (v) => `${v} points`);
+  give("mind-reader", "Mind Reader", firsts, (v) => `Hit ${v} top ${v === 1 ? "pick" : "picks"}`, { min: 1 });
+  give("elf-slayer", "Elf Slayer", slays, (v) => `Beat Tinsel ${v}×`, { min: 1 });
   if (hitRate.size >= 2) {
-    const open = best(hitRate);
-    const mystery = best(hitRate, false);
-    if (open) awards.push({ id: "open-book", seatId: open, title: "Open Book", detail: "Everyone read you right" });
-    if (mystery && mystery !== open) {
-      awards.push({ id: "mystery-box", seatId: mystery, title: "Mystery Box", detail: "Hardest to shop for" });
-    }
+    give("open-book", "Open Book", hitRate, () => "Everyone read you right");
+    give("mystery-box", "Mystery Box", hitRate, () => "Hardest to shop for", { lowest: true });
   }
   return awards;
 }

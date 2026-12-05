@@ -209,6 +209,33 @@ describe("party game", () => {
   });
 });
 
+describe("awards", () => {
+  it("spreads awards so one player doesn't take them all", () => {
+    const { state, ids } = party(4);
+    let now = 0;
+    startGame(state, now);
+    for (let turn = 0; turn < ids.length; turn++) {
+      elfGo(state, now);
+      const t = currentTurn(state)!;
+      const [a, b, c, d] = t.board.map((card) => card.id);
+      for (const id of ids) {
+        if (id === t.gifteeId) continue;
+        // h0 always nails it; everyone else misses.
+        submitPick(state, id, id === "h0" ? a! : d!, now);
+      }
+      submitRanking(state, t.gifteeId, { first: a!, second: b!, third: c! }, now);
+      now += 20_000;
+      onTimer(state, now);
+      now += 20_000;
+      onTimer(state, now);
+    }
+    expect(state.phase).toBe("finale");
+    const winners = state.awards!.map((a) => a.seatId);
+    expect(new Set(winners).size).toBe(winners.length);
+    expect(state.awards!.find((a) => a.id === "head-elf")!.seatId).toBe("h0");
+  });
+});
+
 describe("solo game", () => {
   it("runs the 3-board 'Teach the elf' arc and ends with a wish card", () => {
     const state = createRoom({ code: "SOLO", mode: "solo", seed: 7, currency: "USD", region: "global", now: 0 });

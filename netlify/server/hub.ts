@@ -2,7 +2,7 @@
 // thinking, snapshots and restarts. The rules themselves live in shared/engine.ts.
 import * as engine from "../../shared/engine.ts";
 import { currencyForCountry } from "../../shared/deck.ts";
-import { describe } from "../../shared/elves.ts";
+import { describe, heuristicCardRead } from "../../shared/elves.ts";
 import type { ClientMessage, ClientRole, RoomState, ServerMessage } from "../../shared/types.ts";
 import { aiMode, aiStats, cardRead, tinselRank } from "./ai.ts";
 import { INSTANCE_ID, STARTED_AT, isRoomCode, newRoomCode, newSalt, newToken, randomSeed, sha256 } from "./runtime.ts";
@@ -517,7 +517,7 @@ async function finalize(entry: Entry): Promise<void> {
         wants: draft.wants.map((w) => w.name),
         nopes: draft.nopes.map((n) => n.name),
       }).catch(() => undefined);
-      const card = read ? { ...draft, elfRead: read } : draft;
+      const card = { ...draft, elfRead: read ?? heuristicCardRead(state.notebook[seat.id]) };
       await kv().setJSON(keys.card(token), card);
       state.cards[seat.id] = token;
       written += 1;

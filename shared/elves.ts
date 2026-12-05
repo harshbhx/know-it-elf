@@ -211,6 +211,21 @@ export function calibratedPick(ranking: string[], recent: ("elf" | "humans")[], 
   return { pick: choice!, p };
 }
 
+/** A wish-card line from the notebook, used when the AI is off or slow. */
+export function heuristicCardRead(person: NotebookEntry | undefined): string {
+  if (!person) return "A blank page. Play again and let your friends write it.";
+  const likes = topKeys(person.slots, 2, 1).map((slot) => SLOT_LABEL[slot as Slot]);
+  const nope = topKeys(person.slots, 1, -1).map((slot) => SLOT_LABEL[slot as Slot])[0];
+  const tags = topKeys(person.tags, 2, 1);
+  const parts: string[] = [];
+  if (likes.length) parts.push(`You light up for ${likes.join(" and ")}`);
+  if (tags.length) parts.push(`anything with ${tags.join(" or ")}`);
+  let line = parts.join(", ");
+  if (nope) line += `${line ? ". " : ""}Skip the ${nope}.`;
+  else if (line) line += ".";
+  return (line || "You keep the elves guessing.").slice(0, 140);
+}
+
 export function archetypeFor(slots: Partial<Record<Slot, number>>, hitRate: number | undefined): Archetype {
   if (hitRate !== undefined && hitRate >= 0.5) return "open-book";
   if (hitRate !== undefined && hitRate <= 0.15) return "mystery-box";
