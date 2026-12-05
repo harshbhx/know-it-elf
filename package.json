@@ -14,13 +14,14 @@
     "dev:server": "tsx watch scripts/dev-server.ts",
     "dev:web": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "npm run typecheck && vite build && node scripts/postbuild.mjs",
+    "build": "npm run typecheck && vite build && node scripts/postbuild.mjs && tsx docs-site/build.ts",
     "preview": "npm run build && tsx scripts/dev-server.ts --static",
     "test": "vitest run",
     "e2e": "tsx scripts/e2e.ts",
     "check:deck": "tsx scripts/check-deck.ts",
     "tokens": "tsx scripts/design-tokens.ts",
-    "lint:design": "design.md lint DESIGN.md"
+    "lint:design": "design.md lint DESIGN.md",
+    "docs": "tsx docs-site/build.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.2.8",
@@ -46,6 +47,8 @@
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^9.2.1",
+    "marked": "^17.0.6",
+    "shiki": "^3.23.0",
     "tsx": "^4.20.6",
     "typescript": "~5.9.3",
     "vite": "^8.4.1",
