@@ -19,7 +19,7 @@ import {
 } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { navigate } from "../lib/router.ts";
-import { loadSession } from "../lib/storage.ts";
+import { loadSession, saveSession } from "../lib/storage.ts";
 import { useGame, useWakeLock } from "../lib/socket.ts";
 
 export function Host({ code }: { code?: string }) {
@@ -29,7 +29,7 @@ export function Host({ code }: { code?: string }) {
     api
       .createRoom()
       .then(({ code: room, hostToken }) => {
-        localStorage.setItem(`kie:host:${room}`, JSON.stringify({ room, hostToken, savedAt: Date.now() }));
+        saveSession("host", { room, hostToken }, true);
         navigate(`/host/${room}`, true);
       })
       .catch((e: Error) => setError(e.message));

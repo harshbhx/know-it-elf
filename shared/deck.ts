@@ -1,4 +1,4 @@
-import deckJson from "../data/deck.json";
+import deckJson from "../data/deck.json" with { type: "json" };
 import { rngFor, shuffle, pick } from "./rng.ts";
 import type { Card, Currency, DeckItem, Ranking, Region, Slot, Tier } from "./types.ts";
 

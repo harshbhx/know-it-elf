@@ -86,7 +86,7 @@ export function CardPage({ token }: { token: string }) {
       <article className="wish" aria-labelledby="wish-title">
         <div className="spread">
           <span className="archetype">{arche.title}</span>
-          <span className="mono" style={{ color: "#7b6582" }}>{bandLabel(card.currency, card.tier)}</span>
+          <span className="mono" style={{ color: "#6b5a70" }}>{bandLabel(card.currency, card.tier)}</span>
         </div>
         <h1 id="wish-title" style={{ marginTop: 14 }}>{card.name}'s wish card</h1>
         <p style={{ color: "#5b4762" }}>{arche.blurb}</p>
@@ -169,7 +169,7 @@ export function CardPage({ token }: { token: string }) {
             <Trash size={20} weight="bold" /> {confirming ? "Tap again to delete" : "Delete"}
           </button>
         </div>
-        <p style={{ color: "#7b6582", fontSize: "0.85rem", marginTop: 18 }}>
+        <p style={{ color: "#6b5a70", fontSize: "0.85rem", marginTop: 18 }}>
           A private link: only people you share it with can see it. Deleted automatically on 31 January 2027.
         </p>
       </article>

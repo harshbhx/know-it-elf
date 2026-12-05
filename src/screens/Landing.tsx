@@ -5,6 +5,7 @@ import { GiftIcon, RankBadge, Shell } from "../components/ui.tsx";
 import { api, type Stats } from "../lib/api.ts";
 import { navigate, onLinkClick } from "../lib/router.ts";
 import { unlockAudio } from "../lib/sound.ts";
+import { saveSession } from "../lib/storage.ts";
 
 export function Landing() {
   const [stats, setStats] = useState<Stats>();
@@ -21,7 +22,7 @@ export function Landing() {
     setError(undefined);
     try {
       const { code, hostToken } = await api.createRoom();
-      localStorage.setItem(`kie:host:${code}`, JSON.stringify({ room: code, hostToken, savedAt: Date.now() }));
+      saveSession("host", { room: code, hostToken }, true);
       navigate(`/host/${code}`);
     } catch (e) {
       setError((e as Error).message);

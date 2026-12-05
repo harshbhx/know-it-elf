@@ -135,7 +135,7 @@ main.wide { max-width: 1440px; }
 .btn-ribbon { background: linear-gradient(180deg, #ef5f74, var(--ribbon-600)); color: #fff; box-shadow: 0 10px 24px -12px rgba(226, 68, 92, 0.9); }
 .btn-ghost { background: rgba(255, 255, 255, 0.07); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.14); }
 .btn-ghost:hover:not([disabled]) { background: rgba(255, 255, 255, 0.12); }
-.btn-small { min-height: 38px; padding: 8px 14px; font-size: 0.92rem; }
+.btn-small { min-height: 44px; padding: 8px 16px; font-size: 0.92rem; }
 .btn-big { min-height: 60px; padding: 16px 30px; font-size: 1.2rem; }
 .btn-link { background: none; border: 0; padding: 4px; color: var(--gold-300); text-decoration: underline; cursor: pointer; font-weight: 700; }
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); display: inline-grid; place-items: center; cursor: pointer; }
@@ -194,7 +194,7 @@ button.gift:hover:not([disabled]) { transform: translateY(-3px) rotate(-0.4deg);
 .gift[disabled] { cursor: default; }
 .gift-icon { width: 62px; height: 62px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
 .gift .gift-name { font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; line-height: 1.15; }
-.gift .gift-kind { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em; color: #7b6582; font-weight: 800; }
+.gift .gift-kind { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em; color: #6b5a70; font-weight: 800; }
 .gift .gift-badge { position: absolute; top: -10px; right: -8px; }
 .gift.is-selected { outline: 4px solid var(--gold-400); outline-offset: 2px; }
 .gift.is-coal { background: linear-gradient(180deg, #d7d0da, #b9afbf); }

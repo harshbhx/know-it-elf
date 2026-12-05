@@ -272,7 +272,7 @@ function Finale({ view, me, onAgain }: { view: NonNullable<ReturnType<typeof use
           ) : (
             <span className="chip">Wrapping your wish card…</span>
           )}
-          <button type="button" className="btn btn-ghost btn-big" onClick={() => navigate("/")}>
+          <button type="button" className="btn btn-ghost btn-big" onClick={() => navigate("/host")}>
             Host a party with friends
           </button>
         </div>
