@@ -1,0 +1,124 @@
+// Know-It-Elf's game server, running on Netlify Server.
+//
+// One long-lived Node process holds every room in memory, runs the
+// authoritative timers and syncs the TV and phones over WebSockets. Lifecycle
+// hooks snapshot live rooms to Netlify Blobs on shutdown, so a deploy or the
+// 8-hour instance replacement doesn't end anyone's game.
+import { Hono } from "hono";
+import { onHealthCheck, onShutdown, onStart, upgradeWebSocket, type Config } from "@netlify/server";
+import { DECK_VERSION, bandLabel, currencyForCountry } from "../../shared/deck.ts";
+import { aiMode } from "./ai.ts";
+import * as hub from "./hub.ts";
+import { INSTANCE_ID, STARTED_AT, maybeContext, deployPrefix } from "./runtime.ts";
+import { flushStats } from "./stats.ts";
+import { keys, kv } from "./store.ts";
+
+const app = new Hono();
+
+function clientMeta(req: Request): { ip: string; country?: string } {
+  const ctx = maybeContext();
+  deployPrefix(); // remember the deploy context for code that runs outside requests
+  return {
+    ip: ctx?.ip ?? req.headers.get("x-nf-client-connection-ip") ?? "unknown",
+    country: ctx?.geo?.country?.code ?? req.headers.get("x-country") ?? undefined,
+  };
+}
+
+// Simple per-IP limit for creating party rooms.
+const roomRequests = new Map<string, number[]>();
+function allowRoom(ip: string): boolean {
+  const t = Date.now();
+  const list = (roomRequests.get(ip) ?? []).filter((x) => t - x < 60_000);
+  list.push(t);
+  roomRequests.set(ip, list);
+  if (roomRequests.size > 5_000) roomRequests.clear();
+  return list.length <= 10;
+}
+
+app.get("/api/health", (c) =>
+  c.json({ ok: true, instance: INSTANCE_ID, uptimeMs: Date.now() - STARTED_AT, shuttingDown: hub.isShuttingDown() }),
+);
+
+app.get("/api/boot", (c) => {
+  const { country } = clientMeta(c.req.raw);
+  const { currency, region } = currencyForCountry(country);
+  return c.json(
+    { currency, region, tier: 2, bandLabel: bandLabel(currency, 2), country: country ?? null, ai: aiMode(), deckVersion: DECK_VERSION },
+    200,
+    { "Cache-Control": "no-store" },
+  );
+});
+
+app.post("/api/rooms", (c) => {
+  const meta = clientMeta(c.req.raw);
+  if (hub.isShuttingDown()) return c.json({ error: "restarting", message: "The elves are moving the workshop. Try again in a few seconds." }, 503);
+  if (!allowRoom(meta.ip)) return c.json({ error: "slow-down", message: "That's a lot of parties. Try again in a minute." }, 429);
+  try {
+    return c.json(hub.createPartyRoom(meta.country), 201, { "Cache-Control": "no-store" });
+  } catch (error) {
+    return c.json({ error: "busy", message: (error as Error).message }, 503);
+  }
+});
+
+app.get("/ws", (c) => {
+  if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+    return c.text("Connect with a WebSocket.", 426);
+  }
+  // During shutdown a request can still arrive after we've closed every socket.
+  if (hub.isShuttingDown()) return c.text("Restarting", 503);
+  if (hub.atCapacity()) return c.text("Busy", 503);
+  const meta = clientMeta(c.req.raw);
+  const { socket, response } = upgradeWebSocket(c.req.raw, { idleTimeout: 20 });
+  hub.attach(socket, meta);
+  return response;
+});
+
+app.get("/api/stats", async (c) => c.json(await hub.statsSnapshot(), 200, { "Cache-Control": "no-store" }));
+
+const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+
+app.get("/api/card/:token", async (c) => {
+  const token = c.req.param("token");
+  if (!TOKEN.test(token)) return c.json({ error: "not-found" }, 404);
+  clientMeta(c.req.raw);
+  const card = await kv().getJSON(keys.card(token));
+  if (!card) return c.json({ error: "not-found" }, 404);
+  return c.json(card, 200, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+});
+
+app.delete("/api/card/:token", async (c) => {
+  const token = c.req.param("token");
+  if (!TOKEN.test(token)) return c.json({ error: "not-found" }, 404);
+  clientMeta(c.req.raw);
+  await kv().delete(keys.card(token));
+  return c.body(null, 204);
+});
+
+app.all("/api/*", (c) => c.json({ error: "not-found" }, 404));
+
+app.onError((error, c) => {
+  console.error("[server]", error);
+  return c.json({ error: "server-error" }, 500);
+});
+
+onStart(() => {
+  console.log(`[server] instance ${INSTANCE_ID} starting`);
+});
+
+onShutdown(async ({ drained }) => {
+  console.log(`[server] instance ${INSTANCE_ID} shutting down: saving rooms`);
+  await hub.shutdown();
+  await drained;
+  await flushStats();
+});
+
+onHealthCheck(
+  () => ({ namedMetrics: { rooms: hub.roomCount(), sockets: hub.socketCount() } }),
+  { interval: 5_000 },
+);
+
+export default app;
+
+export const config: Config = {
+  path: ["/api/*", "/ws"],
+};
