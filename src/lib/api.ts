@@ -1,0 +1,63 @@
+import type { WishCard } from "../../shared/types.ts";
+
+export interface Boot {
+  currency: "INR" | "USD";
+  region: "IN" | "global";
+  tier: number;
+  bandLabel: string;
+  country: string | null;
+  ai: string;
+  deckVersion: string;
+}
+
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // keep the default
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  boot: () => fetch("/api/boot").then((r) => json<Boot>(r)),
+  createRoom: () => fetch("/api/rooms", { method: "POST" }).then((r) => json<{ code: string; hostToken: string }>(r)),
+  stats: () => fetch("/api/stats", { cache: "no-store" }).then((r) => json<Stats>(r)),
+  card: async (token: string): Promise<WishCard | undefined> => {
+    const res = await fetch(`/api/card/${token}`, { cache: "no-store" });
+    if (res.status === 404) return undefined;
+    return json<WishCard>(res);
+  },
+  deleteCard: (token: string) => fetch(`/api/card/${token}`, { method: "DELETE" }).then((r) => r.ok),
+};
+
+export interface Stats {
+  instance: string;
+  uptimeMs: number;
+  startedAt: number;
+  replacedWithinMs: number;
+  rooms: number;
+  partyRooms: number;
+  soloRooms: number;
+  sockets: number;
+  lastSnapshotAt: number | null;
+  roomsRestoredHere: number;
+  drillsHere: number;
+  store: string;
+  ai: { mode: string; calls: number; ok: number; failed: number; lastLatencyMs: number };
+  global: {
+    games: number;
+    soloGames: number;
+    humanTurnsWon: number;
+    elfTurnsWon: number;
+    restartsSurvived: number;
+    drills: number;
+    wishCards: number;
+  };
+  serverNow: number;
+}
