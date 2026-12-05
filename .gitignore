@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 .dev-blobs/
 shots/
+__pycache__/
