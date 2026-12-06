@@ -143,6 +143,9 @@ function Footer() {
             <h2>Project</h2>
             <ul>
               <li>
+                <a href="https://film.byharsh.cv">The film, 2 minutes</a>
+              </li>
+              <li>
                 <a href="https://github.com/harshbhx/know-it-elf">Source code on GitHub</a>
               </li>
               <li>
