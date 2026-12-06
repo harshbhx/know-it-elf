@@ -24,10 +24,19 @@ export function How() {
         })
         .catch(() => alive && setFailed(true));
     void load();
-    const id = setInterval(load, 2_000);
+    // Every 5 s while the page is on screen; nothing while it's hidden, so an
+    // open tab doesn't keep the server awake.
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 5_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -45,7 +54,7 @@ export function How() {
         <h1>Netlify Server is the referee</h1>
         <p className="lede">
           One long-running Node process holds every room in memory, runs the clocks, keeps secret picks secret until the reveal, and keeps Tinsel's
-          notebook. When Netlify restarts it, the game carries on. The numbers below are live, refreshed every two seconds.
+          notebook. When Netlify restarts it, the game carries on. The numbers below are live, refreshed every few seconds while you watch.
         </p>
       </header>
 

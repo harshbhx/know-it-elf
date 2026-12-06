@@ -158,7 +158,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   const mySeat = me ? names.get(me) : undefined;
   return (
     <Shell bare current="join">
-      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
+      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} onResume={game.retry} />
       <Toast message={game.error} onClose={game.clearError} />
       <header className="me-bar">
         {mySeat && <Avatar seat={mySeat} size={40} colors={colors} />}

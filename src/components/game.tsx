@@ -739,7 +739,18 @@ export function QR({ text }: { text: string }) {
   return <div className="qr" role="img" aria-label={`QR code for ${text}`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-export function ConnectionBanner({ status, restartedAt, restored }: { status: string; restartedAt?: number; restored?: ViewState["restored"] }) {
+export function ConnectionBanner({
+  status,
+  restartedAt,
+  restored,
+  onResume,
+}: {
+  status: string;
+  restartedAt?: number;
+  restored?: ViewState["restored"];
+  /** Reconnects a game the server paused while it was quiet. */
+  onResume?: () => void;
+}) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -749,6 +760,19 @@ export function ConnectionBanner({ status, restartedAt, restored }: { status: st
     return (
       <div className="banner" role="status">
         <StatusMark status="running" size={20} color="var(--color-ink)" label={null} /> Moving your game to a fresh server. Hold tight.
+      </div>
+    );
+  }
+  if (status === "resting") {
+    return (
+      <div className="banner banner-resting" role="status">
+        <Icon name="pause" size={20} />
+        <span className="banner-text">Paused while nobody was playing, so the server could rest.</span>
+        {onResume && (
+          <button type="button" className="btn btn-small" onClick={onResume}>
+            <Icon name="play" size={16} /> Resume
+          </button>
+        )}
       </div>
     );
   }

@@ -4,9 +4,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientMessage, ServerMessage, ViewState } from "../../shared/types.ts";
 
-export type Status = "connecting" | "open" | "reconnecting" | "restarting" | "offline" | "closed";
+export type Status = "connecting" | "open" | "reconnecting" | "restarting" | "offline" | "closed" | "resting";
 
-const FATAL = new Set(["no-room", "not-host", "room-full", "game-over", "busy", "already-joined"]);
+const FATAL = new Set(["no-room", "not-host", "room-full", "game-over", "busy", "already-joined", "slow-down"]);
+
+/**
+ * A tab that stays hidden this long lets go of its socket, so an idle server
+ * can scale to zero; it reconnects the moment the tab is shown again.
+ */
+const NAP_AFTER_MS = 3 * 60_000;
 
 export interface GameConnection {
   state?: ViewState;
@@ -41,6 +47,8 @@ export function useGame(options: {
   const helloRef = useRef(options.hello);
   const welcomeRef = useRef(options.onWelcome);
   const afterRestart = useRef(false);
+  /** We closed the socket ourselves because the tab was hidden. */
+  const napping = useRef(false);
   const stateRef = useRef<ViewState | undefined>(undefined);
   stateRef.current = state;
   helloRef.current = options.hello;
@@ -55,7 +63,7 @@ export function useGame(options: {
   };
 
   const connect = useCallback(() => {
-    if (stopped.current) return;
+    if (stopped.current || napping.current) return;
     clearTimers();
     try {
       ws.current?.close();
@@ -131,6 +139,16 @@ export function useGame(options: {
     socket.onclose = (event) => {
       clearTimers();
       if (ws.current !== socket) return;
+      if (napping.current) {
+        setStatus("resting");
+        return;
+      }
+      if (event.code === 4005) {
+        // The server paused a room that had gone quiet: wait for a tap on Resume.
+        stopped.current = true;
+        setStatus("resting");
+        return;
+      }
       if (stopped.current || event.code === 4003) {
         setStatus("closed");
         return;
@@ -168,6 +186,7 @@ export function useGame(options: {
 
   const retry = useCallback(() => {
     stopped.current = false;
+    napping.current = false;
     attempts.current = 0;
     setFatal(undefined);
     connect();
@@ -179,6 +198,10 @@ export function useGame(options: {
     connect();
     const wake = () => {
       if (stopped.current) return;
+      if (napping.current) {
+        if (document.visibilityState !== "visible") return;
+        napping.current = false;
+      }
       const socket = ws.current;
       if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) {
         attempts.current = 0;
@@ -187,14 +210,31 @@ export function useGame(options: {
         socket.send(JSON.stringify({ t: "ping", at: Date.now() }));
       }
     };
+    let napTimer: ReturnType<typeof setTimeout> | undefined;
     const onVisible = () => {
-      if (document.visibilityState === "visible") wake();
+      if (napTimer) clearTimeout(napTimer);
+      if (document.visibilityState === "visible") {
+        if (napping.current) {
+          napping.current = false;
+          attempts.current = 0;
+          connect();
+          return;
+        }
+        wake();
+        return;
+      }
+      napTimer = setTimeout(() => {
+        if (document.visibilityState !== "hidden" || stopped.current) return;
+        napping.current = true;
+        ws.current?.close(1000, "Tab hidden");
+      }, NAP_AFTER_MS);
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", wake);
     window.addEventListener("online", wake);
     return () => {
       stopped.current = true;
+      if (napTimer) clearTimeout(napTimer);
       clearTimers();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", wake);

@@ -165,6 +165,21 @@ describe("hub defences", () => {
     }
   });
 
+  it("pauses a room that's gone quiet, and its player can resume it", async () => {
+    const player = connect();
+    player.receive({ t: "hello", role: "solo" });
+    await tick();
+    const { room, seatToken } = player.welcome()!;
+    hub.sweep(Date.now() + hub.LIMITS.quietRoomMs - 1_000);
+    expect(player.closed).toBeUndefined();
+    hub.sweep(Date.now() + hub.LIMITS.quietRoomMs + 1_000);
+    expect(player.closed?.code).toBe(4005);
+    const back = connect();
+    back.receive({ t: "hello", role: "player", room, seatToken });
+    await tick();
+    expect(back.welcome()?.room).toBe(room);
+  });
+
   it("doesn't put the AI's error text in the public stats", async () => {
     const stats = await hub.statsSnapshot();
     expect(stats.ai).not.toHaveProperty("lastError");

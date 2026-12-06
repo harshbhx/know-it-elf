@@ -72,6 +72,12 @@ export const LIMITS = {
   evictAfterMs: 60_000,
   failedHellos: 5,
   drillCooldownMs: 15_000,
+  /**
+   * A room with sockets open but nothing happening for this long (a TV left
+   * on the finale, a solo game in a forgotten tab) gets its sockets closed
+   * with 4005, so the server can scale to zero. One tap resumes it.
+   */
+  quietRoomMs: 20 * 60_000,
   maxMessageBytes: 4_096,
   messagesPer10s: 40,
   helloTimeoutMs: 10_000,
@@ -533,6 +539,7 @@ function detach(conn: Conn): void {
 function afterChange(entry: Entry): void {
   if (rooms.get(entry.state.code) !== entry) return;
   const state = entry.state;
+  entry.lastSeen = now();
   schedule(entry);
   if (state.phase === "reveal") tallyRevealedTurn(state);
   if (state.phase === "board" && !entry.elfBusy && entry.conns.size > 0) void decideElf(entry);
@@ -673,17 +680,30 @@ export async function shutdown(): Promise<void> {
 
 // ── Housekeeping ────────────────────────────────────────────────────────
 
-setInterval(() => {
-  const t = now();
+/**
+ * Once a minute: pause rooms that have gone quiet (their sockets close with
+ * 4005 and the client shows a Resume button), and drop rooms nobody has
+ * been in for 45 minutes. Netlify stops an instance after 5 minutes with no
+ * requests and no open connections, so a forgotten tab doesn't keep the
+ * server running.
+ */
+export function sweep(t = now()): void {
   for (const [code, entry] of rooms) {
-    if (entry.conns.size > 0) continue;
+    if (entry.conns.size > 0) {
+      if (t - entry.lastSeen > LIMITS.quietRoomMs) {
+        for (const conn of [...entry.conns]) close(conn, 4005, "Paused while quiet");
+      }
+      continue;
+    }
     if (t - entry.state.lastActivityAt > LIMITS.idleRoomMs) {
       if (entry.timer) clearTimeout(entry.timer);
       if (entry.persistTimer) clearTimeout(entry.persistTimer);
       rooms.delete(code);
     }
   }
-}, 60_000).unref?.();
+}
+
+setInterval(() => sweep(), 60_000).unref?.();
 
 export async function statsSnapshot() {
   const global = await getStats();

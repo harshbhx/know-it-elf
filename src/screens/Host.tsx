@@ -82,7 +82,7 @@ function HostGame({ code, hostToken }: { code: string; hostToken: string }) {
   }
   return (
     <Shell wide bare current="host">
-      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
+      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} onResume={game.retry} />
       <Toast message={game.error} onClose={game.clearError} />
       {view.phase === "lobby" && <Lobby view={view} send={game.send} />}
       {(view.phase === "board" || view.phase === "picking") && <Picking view={view} names={names} />}

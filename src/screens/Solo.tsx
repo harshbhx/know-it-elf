@@ -147,7 +147,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
 
   return (
     <Shell wide current="solo">
-      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
+      <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} onResume={game.retry} />
       <Toast message={game.error} onClose={game.clearError} />
       {view.phase === "finale" ? (
         <Finale
