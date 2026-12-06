@@ -135,6 +135,10 @@ async function soloGame(): Promise<void> {
   me.send({ t: "next" });
   await me.phase("finale");
   await me.until((c) => !!c.state?.you?.cardToken, "wish card token");
+  // The two boards this player ranked are counted in "what giftees want"; Nani's isn't.
+  const wanted = (await (await fetch(`${BASE}/api/gifts`)).json()) as { boards: number; wanted: { id: string; first: number }[] };
+  assert.equal(wanted.boards, 2, "both of the player's boards were tallied, and Nani's wasn't");
+  assert.ok(wanted.wanted.some((w) => w.first > 0), "a 1st choice was tallied");
   const res = await fetch(`${BASE}/api/card/${me.state!.you!.cardToken}`);
   assert.equal(res.status, 200);
   const card = (await res.json()) as { wants: unknown[]; archetype: string };
@@ -143,7 +147,7 @@ async function soloGame(): Promise<void> {
   assert.equal(del.status, 204);
   assert.equal((await fetch(`${BASE}/api/card/${me.state!.you!.cardToken}`)).status, 404);
   me.close();
-  console.log("✓ solo game, sealed elf, wish card, delete");
+  console.log("✓ solo game, sealed elf, most-wanted tally, wish card, delete");
 }
 
 async function soloDrill(): Promise<void> {

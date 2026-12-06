@@ -182,6 +182,8 @@ export interface RoomState {
   /** Used once per turn: extra time when the giftee hasn't ranked yet. */
   graceUsed: boolean;
   lastActivityAt: number;
+  /** Turns already counted in the most-wanted tallies, so a restart never counts one twice. */
+  talliedThrough?: number;
 }
 
 // ── Wire protocol (JSON over WebSocket, v1) ─────────────────────────────

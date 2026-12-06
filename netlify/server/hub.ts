@@ -7,6 +7,7 @@ import type { ClientMessage, ClientRole, RoomState, ServerMessage } from "../../
 import { aiMode, aiStats, cardRead, tinselRank } from "./ai.ts";
 import { INSTANCE_ID, STARTED_AT, isRoomCode, newRoomCode, newSalt, newToken, randomSeed, sha256 } from "./runtime.ts";
 import { bump, flushStats, getStats } from "./stats.ts";
+import { flushGifts, tallyRevealedTurn } from "./gifts.ts";
 import { keys, kv } from "./store.ts";
 
 export interface SocketLike {
@@ -442,6 +443,7 @@ function afterChange(entry: Entry): void {
   if (rooms.get(entry.state.code) !== entry) return;
   const state = entry.state;
   schedule(entry);
+  if (state.phase === "reveal") tallyRevealedTurn(state);
   if (state.phase === "board" && !entry.elfBusy && entry.conns.size > 0) void decideElf(entry);
   if (state.phase === "finale" && !entry.finalized && !entry.finalizing && Object.keys(state.cards).length === 0) {
     void finalize(entry);
@@ -569,7 +571,7 @@ export async function shutdown(): Promise<void> {
       await persist(entry, "shutdown");
     }),
   );
-  await flushStats();
+  await Promise.allSettled([flushStats(), flushGifts()]);
   for (const entry of entries) {
     for (const conn of entry.conns) close(conn, 1012, "Server restarting");
   }

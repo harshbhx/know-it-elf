@@ -151,6 +151,7 @@ export const keys = {
   snapshot: (room: string) => `${deployPrefix()}/snap/${room}`,
   card: (token: string) => `${deployPrefix()}/cards/${token}`,
   stats: () => `${deployPrefix()}/stats/global`,
+  gifts: () => `${deployPrefix()}/stats/gifts`,
 };
 
 export { memoryKV };

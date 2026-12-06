@@ -11,6 +11,7 @@ import { aiMode } from "./ai.ts";
 import * as hub from "./hub.ts";
 import { INSTANCE_ID, STARTED_AT, maybeContext, deployPrefix } from "./runtime.ts";
 import { flushStats } from "./stats.ts";
+import { flushGifts, mostWanted } from "./gifts.ts";
 import { keys, kv } from "./store.ts";
 
 const app = new Hono();
@@ -75,6 +76,9 @@ app.get("/ws", (c) => {
 
 app.get("/api/stats", async (c) => c.json(await hub.statsSnapshot(), 200, { "Cache-Control": "no-store" }));
 
+// What giftees want most and least, from every reveal so far.
+app.get("/api/gifts", async (c) => c.json(await mostWanted(), 200, { "Cache-Control": "public, max-age=30" }));
+
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 
 app.get("/api/card/:token", async (c) => {
@@ -109,7 +113,7 @@ onShutdown(async ({ drained }) => {
   console.log(`[server] instance ${INSTANCE_ID} shutting down: saving rooms`);
   await hub.shutdown();
   await drained;
-  await flushStats();
+  await Promise.allSettled([flushStats(), flushGifts()]);
 });
 
 onHealthCheck(

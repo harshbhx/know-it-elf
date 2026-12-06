@@ -28,6 +28,7 @@ export const api = {
   boot: () => fetch("/api/boot").then((r) => json<Boot>(r)),
   createRoom: () => fetch("/api/rooms", { method: "POST" }).then((r) => json<{ code: string; hostToken: string }>(r)),
   stats: () => fetch("/api/stats", { cache: "no-store" }).then((r) => json<Stats>(r)),
+  mostWanted: () => fetch("/api/gifts").then((r) => json<MostWanted>(r)),
   card: async (token: string): Promise<WishCard | undefined> => {
     const res = await fetch(`/api/card/${token}`, { cache: "no-store" });
     if (res.status === 404) return undefined;
@@ -35,6 +36,12 @@ export const api = {
   },
   deleteCard: (token: string) => fetch(`/api/card/${token}`, { method: "DELETE" }).then((r) => r.ok),
 };
+
+export interface MostWanted {
+  boards: number;
+  wanted: { id: string; name: string; slot: string; shown: number; first: number; top3: number }[];
+  coal: { id: string; name: string; slot: string; shown: number; coal: number }[];
+}
 
 export interface Stats {
   instance: string;
