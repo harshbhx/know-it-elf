@@ -14,14 +14,19 @@ BASE = os.environ.get("KIE_BASE", "http://localhost:8788").rstrip("/")
 # Turns the landing page into a social card: the wordmark, the headline and the
 # finished demo page, nothing else.
 OG_CSS = """
-.topbar nav, .lede, .cta, .join-line, .hero-fine, .demo-caption, main > section:not(.hero), .footer { display: none !important; }
-.topbar { padding: 28px 56px 0 !important; max-width: none !important; }
-.wordmark { font-size: 30px !important; }
-main { padding: 0 56px !important; max-width: none !important; }
-.hero { grid-template-columns: 430px minmax(0, 1fr) !important; gap: 48px !important; padding: 14px 0 0 !important; align-items: start !important; }
-.hero h1 { font-size: 76px !important; margin-top: 40px !important; }
-.hero-copy::after { content: "A holiday party game for friends and one AI elf. elf.byharsh.cv"; display: block; margin-top: 18px; font-size: 21px; color: var(--color-on-fir-soft); max-width: 22em; }
-.demo-page .gift { min-height: 150px !important; }
+.topnav .tabs, .topnav .utility, .lede, .cta, .join-line, .hero-fine, .demo-caption, main > section:not(.hero), .footer { display: none !important; }
+.topnav { border: 0 !important; position: static !important; }
+.topnav-inner { height: 92px !important; max-width: none !important; padding: 0 56px !important; }
+.wordmark-text { font-size: 30px !important; }
+.wordmark .logo { width: 44px !important; height: 44px !important; }
+.hero { grid-template-columns: 430px minmax(0, 1fr) !important; gap: 44px !important; max-width: none !important; padding: 0 56px !important; align-items: center !important; }
+.hero h1 { font-size: 66px !important; max-width: none !important; }
+.hero-copy::after { content: "A holiday party game for friends and one AI elf. Play at elf.byharsh.cv"; display: block; margin-top: 20px; font-size: 21px; line-height: 1.45; color: var(--color-body); max-width: 20em; }
+.demo-page { padding: 18px !important; }
+.demo .catalog-head { margin-bottom: 10px !important; }
+.demo .board { gap: 12px 12px !important; }
+.demo .gift { gap: 6px !important; }
+.demo .gift-name { font-size: 13px !important; }
 """
 
 
@@ -35,7 +40,7 @@ async def main() -> int:
         browser = await p.chromium.launch(**launch_options())
         page = await browser.new_page(viewport={"width": 180, "height": 180})
         svg = (ROOT / "public" / "favicon.svg").read_text("utf-8")
-        await page.set_content(f"<html><body style='margin:0;background:#0F4433'><img src='data:image/svg+xml;utf8,{svg.replace('#', '%23')}' width='180' height='180' style='display:block'></body></html>")
+        await page.set_content(f"<html><body style='margin:0;background:#E31C3F'><img src='data:image/svg+xml;utf8,{svg.replace('#', '%23')}' width='180' height='180' style='display:block'></body></html>")
         await page.wait_for_timeout(300)
         await page.screenshot(path=str(ROOT / "public" / "apple-touch-icon.png"))
 
