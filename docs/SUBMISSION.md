@@ -19,7 +19,7 @@ Judges: Matt Biilmann and Wade Wegner. Criteria: **creativity**, **use of the Ne
 | How the app uses it | One Netlify Server process is the game's referee: it holds every room in memory, runs the clocks, keeps sealed picks secret and syncs the TV and phones over WebSockets, so each phone unwraps its pick at the same moment as the TV. Its `onShutdown` hook snapshots live rooms to Netlify Blobs and closes sockets with 1012, so a deploy or instance replacement mid-turn doesn't end anyone's game. And because it sees every room at once, it counts what giftees actually want across every game and shows it on the front page. |
 | Code (optional) | https://github.com/harshbhx/know-it-elf |
 
-The form has no video field. If a judge or a post wants one, use the film: [film.byharsh.cv](https://film.byharsh.cv), or the MP4 on the [v1.1.0 release](https://github.com/harshbhx/know-it-elf/releases/tag/v1.1.0). For a screenshot, use `docs/images/tv-picking.webp` or `/how`.
+The form has no video field. If a judge or a post wants one, use the film on YouTube (Harsh uploads it with the title and description below). For a screenshot, use `docs/images/tv-picking.webp` or `/how`.
 
 ### Longer description (if asked)
 
@@ -44,7 +44,7 @@ The form has no video field. If a judge or a post wants one, use the film: [film
 | 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds, a server that sleeps |
 | 1:42 | Play it | elf.byharsh.cv, solo or a party, then the end card: a present unwraps into the giftee's real first choice |
 
-Where it lives: [film.byharsh.cv](https://film.byharsh.cv) (a Cloudflare Worker streaming from R2, so watching it costs nothing on Netlify), and the MP4, poster and captions on the [v1.1.0 release](https://github.com/harshbhx/know-it-elf/releases/tag/v1.1.0). The README's GIFs are cut from it.
+Where it lives: on YouTube only, uploaded by Harsh with the title, description and chapters below, so watching it costs nothing on Netlify. The README's GIFs are cut from it.
 
 **For YouTube, if you post it there:**
 
