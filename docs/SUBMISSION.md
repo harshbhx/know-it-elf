@@ -33,7 +33,7 @@ The form has no video field. If a judge or a post wants one, use the film: [film
 
 | Time | Chapter | What's on screen |
 |---|---|---|
-| 0:00 | What it is | Wrapped presents turn into real gift photos; "Stop guessing gifts", then the mark, the name and "Find out who really knows you" |
+| 0:00 | What it is | A present unwraps into a gift nobody wanted ("Oh, thanks. I love it.") and gets the coal; a board of eight unwraps while the giftee's top three, friends' guesses and Tinsel's sealed guess land; then the name and "Find out who really knows you" |
 | 0:15 | One TV, every phone | The TV lobby with the room code, a phone joining |
 | 0:22 | Rank in secret | The giftee's phone: a top three and the coal |
 | 0:32 | Everyone guesses | A friend picks; the camera leans in on Tinsel's sealed guess |
@@ -42,7 +42,7 @@ The form has no video field. If a judge or a post wants one, use the film: [film
 | 0:57 | Netlify Server, the referee | Seven jobs, one process: rooms, clocks, seals, WebSockets, AI Gateway, Blobs, the CDN |
 | 1:17 | Restarts don't end the party | The real restart drill: snapshot to Blobs, close with 1012, same seats |
 | 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds, a server that sleeps |
-| 1:42 | Play it | elf.byharsh.cv, solo or a party, then the end card |
+| 1:42 | Play it | elf.byharsh.cv, solo or a party, then the end card: a present unwraps into the giftee's real first choice |
 
 Where it lives: [film.byharsh.cv](https://film.byharsh.cv) (a Cloudflare Worker streaming from R2, so watching it costs nothing on Netlify), and the MP4, poster and captions on the [v1.1.0 release](https://github.com/harshbhx/know-it-elf/releases/tag/v1.1.0). The README's GIFs are cut from it.
 
