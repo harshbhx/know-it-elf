@@ -1,13 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource/fredoka/500.css";
-import "@fontsource/fredoka/600.css";
-import "@fontsource/fredoka/700.css";
-import "@fontsource/nunito/400.css";
-import "@fontsource/nunito/700.css";
-import "@fontsource/nunito/800.css";
+// Fonts (see "Typography" in DESIGN.md). A face only downloads on a screen that uses it.
+import "@fontsource-variable/fraunces/soft.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/caveat/index.css";
 import "@fontsource/jetbrains-mono/500.css";
-import "@fontsource/jetbrains-mono/700.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import { App } from "./App.tsx";

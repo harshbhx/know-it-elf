@@ -25,7 +25,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 
 ## Design system
 
-`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Lucide in a screen. One gold primary button per view.
+`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Lucide in a screen. One red primary button per view.
 
 ## Git rules (the owner's, not optional)
 
@@ -65,6 +65,10 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `scripts/dev-server.ts` | Local Netlify Server stand-in |
 | `scripts/e2e.ts` | End-to-end checks |
 | `src/` | The React app |
+| `src/components/ui.tsx` | The light shared pieces: shell, gift tiles, catalog pages (in the first download) |
+| `src/components/game.tsx` | Boards, the reveal, scores: loaded only by game screens |
+| `src/components/Marks.tsx` | The marks: marker circles, the coal X, stickers, the foil seal, highlighter |
+| `src/components/bits/` | React Bits components, with their licence. Keep the header comments and `LICENSE.md` |
 | `docs/` | Game design, architecture, decisions, edge cases, testing, deploy, privacy, submission |
 | `DESIGN.md` | The design system; tokens are generated from its front matter |
 | `docs-site/` | Builds the docs site (`dist/docs`) from the Markdown |

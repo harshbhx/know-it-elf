@@ -1,19 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon.tsx";
 import type { WishCard } from "../../shared/types.ts";
 import { ARCHETYPES } from "../../shared/elves.ts";
 import { bandLabel } from "../../shared/deck.ts";
-import { ElfAvatar } from "../art/Art.tsx";
-import { GiftIcon, RankBadge, Shell } from "../components/ui.tsx";
+import { FoilSeal } from "../components/Marks.tsx";
+import { GiftIcon, RankBadge, Shell, cssColor } from "../components/ui.tsx";
+import HoldButton from "../components/bits/HoldButton.tsx";
+import Shredder from "../components/bits/Shredder.tsx";
 import { api } from "../lib/api.ts";
 import { onLinkClick } from "../lib/router.ts";
 import { getItemSlot } from "../lib/deckClient.ts";
 
+const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 export function CardPage({ token }: { token: string }) {
   const [card, setCard] = useState<WishCard | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [stage, setStage] = useState<"card" | "shredding" | "deleted">("card");
+  const [deleteError, setDeleteError] = useState<string>();
 
   useEffect(() => {
     api
@@ -22,42 +26,47 @@ export function CardPage({ token }: { token: string }) {
       .catch(() => setCard(null));
   }, [token]);
 
-  if (deleted) {
+  if (stage === "deleted") {
     return (
       <Shell>
-        <div className="panel center" style={{ maxWidth: 520, margin: "40px auto" }}>
-          <h2>Deleted</h2>
-          <p className="dim">That wish card is gone for good.</p>
-          <a className="btn btn-primary" href="/" onClick={onLinkClick}>Back to the workshop</a>
-        </div>
+        <section className="page notice">
+          <h1>Deleted</h1>
+          <p className="dim">That wish card is gone for good. The link doesn't work any more, for you or anyone you shared it with.</p>
+          <a className="btn btn-primary" href="/" onClick={onLinkClick}>
+            Go to the front page
+          </a>
+        </section>
       </Shell>
     );
   }
   if (card === undefined) {
     return (
       <Shell>
-        <div className="center" style={{ padding: 80 }}>
-          <ElfAvatar kind="tinsel" size={90} />
-          <p className="dim">Unrolling the wish card…</p>
-        </div>
+        <section className="waiting" aria-live="polite">
+          <FoilSeal size={72} stamp />
+          <p>Opening the wish card…</p>
+        </section>
       </Shell>
     );
   }
   if (card === null) {
     return (
       <Shell>
-        <div className="panel center" style={{ maxWidth: 520, margin: "40px auto" }}>
-          <h2>No wish card here</h2>
-          <p className="dim">It may have been deleted, or the link is incomplete.</p>
-          <a className="btn btn-primary" href="/" onClick={onLinkClick}>Play Know-It-Elf</a>
-        </div>
+        <section className="page notice">
+          <h1>No wish card here</h1>
+          <p className="dim">It may have been deleted, or the link is incomplete. Check you copied all of it.</p>
+          <a className="btn btn-primary" href="/" onClick={onLinkClick}>
+            Play Know-It-Elf
+          </a>
+        </section>
       </Shell>
     );
   }
 
   const arche = ARCHETYPES[card.archetype];
+  const band = bandLabel(card.currency, card.tier);
   const text = [
-    `${card.name}'s wish card (Know-It-Elf, ${bandLabel(card.currency, card.tier).toLowerCase()})`,
+    `${card.name}'s wish card (Know-It-Elf, ${band.toLowerCase()})`,
     "Wants:",
     ...card.wants.map((w) => `  ${w.rank}. ${w.name}`),
     ...(card.nopes.length ? ["Please not:", ...card.nopes.map((n) => `  × ${n.name}`)] : []),
@@ -80,102 +89,176 @@ export function CardPage({ token }: { token: string }) {
       // cancelled
     }
   };
+  const remove = async () => {
+    setDeleteError(undefined);
+    if (!(await api.deleteCard(token))) {
+      setDeleteError("Couldn't delete it just now. Check your connection and hold again.");
+      return;
+    }
+    setStage(reducedMotion() ? "deleted" : "shredding");
+  };
+
+  if (stage === "shredding") {
+    return (
+      <Shell>
+        <Shredding card={card} onDone={() => setStage("deleted")} />
+      </Shell>
+    );
+  }
 
   return (
     <Shell>
       <article className="wish" aria-labelledby="wish-title">
-        <div className="spread">
-          <span className="archetype">{arche.title}</span>
-          <span className="mono" style={{ color: "#6b5a70" }}>{bandLabel(card.currency, card.tier)}</span>
-        </div>
-        <h1 id="wish-title" style={{ marginTop: 14 }}>{card.name}'s wish card</h1>
-        <p style={{ color: "#5b4762" }}>{arche.blurb}</p>
+        <header className="wish-head">
+          <h1 id="wish-title">{card.name}'s wish card</h1>
+          <p className="wish-meta">{band} per gift</p>
+        </header>
+        <p className="wish-arche">
+          <b>{arche.title}.</b> {arche.blurb}
+        </p>
 
-        <h2>Confirmed wants</h2>
-        <ul>
-          {card.wants.map((w) => (
-            <li key={w.cardId}>
-              <RankBadge rank={w.rank} />
-              <GiftIcon card={{ icon: w.icon, slot: getItemSlot(w.cardId) }} size={44} />
-              <div>
-                <div style={{ fontWeight: 800 }}>{w.name}</div>
-                <div className="meta">
-                  {w.of > 0 ? `${w.guessedBy} of ${w.of} guessers saw this coming` : "Ranked by you"}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <section aria-labelledby="wants">
+          <h2 id="wants">Confirmed wants</h2>
+          <ul className="wish-list">
+            {card.wants.map((w) => (
+              <li key={w.cardId}>
+                <RankBadge rank={w.rank} seed={w.cardId} />
+                <GiftIcon card={{ icon: w.icon, slot: getItemSlot(w.cardId) }} size={40} />
+                <span>
+                  <b>{w.name}</b>
+                  <small>{w.of > 0 ? `${w.guessedBy} of ${w.of} guessers saw this coming` : "Circled by you"}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {card.nopes.length > 0 && (
-          <>
-            <h2>Please, not this</h2>
-            <ul>
+          <section aria-labelledby="nopes">
+            <h2 id="nopes">Please, not this</h2>
+            <ul className="wish-list is-nope">
               {card.nopes.map((n) => (
                 <li key={n.cardId}>
                   <RankBadge rank="coal" />
-                  <GiftIcon card={{ icon: n.icon, slot: getItemSlot(n.cardId) }} size={44} />
-                  <div style={{ fontWeight: 800 }}>{n.name}</div>
+                  <GiftIcon card={{ icon: n.icon, slot: getItemSlot(n.cardId) }} size={40} />
+                  <span>
+                    <b>{n.name}</b>
+                  </span>
                 </li>
               ))}
             </ul>
-          </>
+          </section>
         )}
 
         {card.misread && (
-          <>
-            <h2>What your friends got wrong about you</h2>
-            <ul>
+          <section aria-labelledby="misread">
+            <h2 id="misread">What your friends got wrong</h2>
+            <ul className="wish-list">
               <li>
-                <GiftIcon card={{ icon: card.misread.icon, slot: getItemSlot(card.misread.cardId) }} size={44} />
-                <div>
-                  <div style={{ fontWeight: 800 }}>{card.misread.name}</div>
-                  <div className="meta">{card.misread.pickedBy} guessed this; it wasn't in your top three</div>
-                </div>
+                <span className="rank-badge miss" role="img" aria-label="Missed">
+                  <Icon name="miss" size={18} />
+                </span>
+                <GiftIcon card={{ icon: card.misread.icon, slot: getItemSlot(card.misread.cardId) }} size={40} />
+                <span>
+                  <b>{card.misread.name}</b>
+                  <small>
+                    {card.misread.pickedBy} {card.misread.pickedBy === 1 ? "friend" : "friends"} guessed this. It wasn't in your top three.
+                  </small>
+                </span>
               </li>
             </ul>
-          </>
+          </section>
         )}
 
-        <div className="elf-read">
-          <ElfAvatar kind="tinsel" size={52} />
-          <div>
-            <div className="eyebrow">The elf's read on you</div>
-            <div style={{ fontWeight: 800 }}>“{card.elfRead}”</div>
-          </div>
-        </div>
+        <aside className="wish-elf">
+          <FoilSeal size={52} />
+          <p>
+            <span>Tinsel's read on you</span>
+            <span className="hand">“{card.elfRead}”</span>
+          </p>
+        </aside>
 
-        <div className="actions">
+        <div className="wish-actions">
           <button type="button" className="btn btn-primary" onClick={copy}>
             <Icon name={copied ? "copied" : "copy"} /> {copied ? "Copied" : "Copy as text"}
           </button>
           {"share" in navigator && (
-            <button type="button" className="btn btn-ghost" onClick={share}>
+            <button type="button" className="btn" onClick={share}>
               <Icon name="share" /> Share
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={async () => {
-              if (!confirming) {
-                setConfirming(true);
-                setTimeout(() => setConfirming(false), 4_000);
-                return;
-              }
-              if (await api.deleteCard(token)) setDeleted(true);
-            }}
+          <HoldButton
+            className="hold-delete"
+            onHold={() => void remove()}
+            holdTime={1200}
+            radius={12}
+            size="md"
+            wave={false}
+            glow={false}
+            resetAfter={1600}
+            icon={<Icon name="delete" />}
+            doneIcon={<Icon name="delete" />}
+            doneLabel="Deleting…"
+            backgroundColor={cssColor("var(--color-page-shade)")}
+            fillColor={cssColor("var(--color-marker-deep)")}
+            textColor={cssColor("var(--color-fir)")}
+            fillTextColor={cssColor("var(--color-page)")}
           >
-            <Icon name="delete" /> {confirming ? "Tap again to delete" : "Delete"}
-          </button>
+            Hold to delete
+          </HoldButton>
         </div>
-        <p style={{ color: "#6b5a70", fontSize: "0.85rem", marginTop: 18 }}>
-          A private link: only people you share it with can see it. Deleted automatically on 31 January 2027.
-        </p>
+        {deleteError && (
+          <p className="banner" role="alert">
+            {deleteError}
+          </p>
+        )}
+        <p className="fine">A private link: only people you share it with can see it. Deleted automatically on 31 January 2027.</p>
       </article>
-      <p className="center" style={{ marginTop: 22 }}>
-        <a href="/" onClick={onLinkClick}>Make your own: play Know-It-Elf</a>
+      <p className="after-card">
+        <a href="/" onClick={onLinkClick}>
+          Make your own: play Know-It-Elf
+        </a>
       </p>
     </Shell>
+  );
+}
+
+/** The card going through the shredder once it's been deleted on the server. */
+function Shredding({ card, onDone }: { card: WishCard; onDone: () => void }) {
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    setTimeout(onDone, 900);
+  };
+  useEffect(() => {
+    // If the animation can't run (an old browser, a hidden tab), don't leave anyone waiting.
+    const id = setTimeout(finish, 6_000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <section className="shredding" aria-live="polite">
+      <p className="sr-only">Deleting your wish card.</p>
+      <Shredder
+        items={[{ id: card.token }]}
+        renderItem={() => (
+          <div className="shred-slip">
+            <b>{card.name}'s wish card</b>
+            {card.wants.map((w) => (
+              <span key={w.cardId}>
+                {w.rank}. {w.name}
+              </span>
+            ))}
+          </div>
+        )}
+        onShred={finish}
+        autoAnimate
+        width={320}
+        height={300}
+        fallHeight={160}
+        slitColor={cssColor("var(--color-fir-deep)")}
+        color={cssColor("var(--color-page)")}
+      />
+    </section>
   );
 }

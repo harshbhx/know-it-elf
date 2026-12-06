@@ -1,23 +1,30 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useRoute, onLinkClick } from "./lib/router.ts";
 import { Landing } from "./screens/Landing.tsx";
-import { Solo } from "./screens/Solo.tsx";
-import { Host } from "./screens/Host.tsx";
-import { Join } from "./screens/Join.tsx";
-import { CardPage } from "./screens/Card.tsx";
-import { How } from "./screens/How.tsx";
 import { Shell } from "./components/ui.tsx";
-import { ElfAvatar } from "./art/Art.tsx";
+import { CoalCross } from "./components/Marks.tsx";
+
+// Only the landing page ships in the first bundle; every other screen loads
+// when you go to it, so a phone opening the site downloads as little as possible.
+const Solo = lazy(() => import("./screens/Solo.tsx").then((m) => ({ default: m.Solo })));
+const Host = lazy(() => import("./screens/Host.tsx").then((m) => ({ default: m.Host })));
+const Join = lazy(() => import("./screens/Join.tsx").then((m) => ({ default: m.Join })));
+const CardPage = lazy(() => import("./screens/Card.tsx").then((m) => ({ default: m.CardPage })));
+const How = lazy(() => import("./screens/How.tsx").then((m) => ({ default: m.How })));
 
 const TITLES: Record<string, string> = {
-  landing: "Know-It-Elf: can your friends beat the elf at knowing you?",
-  solo: "Solo game · Know-It-Elf",
-  host: "Host a party · Know-It-Elf",
-  join: "Join a party · Know-It-Elf",
-  card: "Wish card · Know-It-Elf",
-  how: "Under the hood · Know-It-Elf",
-  missing: "Lost in the workshop · Know-It-Elf",
+  landing: "Know-It-Elf: circle what you want, see who knew",
+  solo: "Solo game, Know-It-Elf",
+  host: "Host a party, Know-It-Elf",
+  join: "Join a party, Know-It-Elf",
+  card: "Wish card, Know-It-Elf",
+  how: "How it's built, Know-It-Elf",
+  missing: "Page not found, Know-It-Elf",
 };
+
+function Loading() {
+  return <div className="loading" role="status" aria-label="Loading" />;
+}
 
 export function App() {
   const route = useRoute();
@@ -29,26 +36,50 @@ export function App() {
     case "landing":
       return <Landing />;
     case "solo":
-      return <Solo />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <Solo />
+        </Suspense>
+      );
     case "host":
-      return <Host key={route.code ?? "new"} code={route.code} />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <Host key={route.code ?? "new"} code={route.code} />
+        </Suspense>
+      );
     case "join":
-      return <Join key={route.code ?? "none"} code={route.code} />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <Join key={route.code ?? "none"} code={route.code} />
+        </Suspense>
+      );
     case "card":
-      return <CardPage token={route.token} />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <CardPage token={route.token} />
+        </Suspense>
+      );
     case "how":
-      return <How />;
+      return (
+        <Suspense fallback={<Loading />}>
+          <How />
+        </Suspense>
+      );
     default:
       return (
         <Shell>
-          <div className="panel center" style={{ maxWidth: 520, margin: "40px auto" }}>
-            <ElfAvatar kind="holly" size={84} />
-            <h2>Lost in the workshop</h2>
-            <p className="dim">This page wandered off. Holly is looking for it.</p>
-            <a className="btn btn-primary" href="/" onClick={onLinkClick}>
-              Back to the start
-            </a>
-          </div>
+          <section className="page missing">
+            <div className="missing-tile" aria-hidden="true">
+              <CoalCross seed="missing" />
+            </div>
+            <div>
+              <h1>This page isn't in the catalog</h1>
+              <p className="dim">The link may be old or mistyped. Everything in the game starts from the front page.</p>
+              <a className="btn btn-primary" href="/" onClick={onLinkClick}>
+                Go to the front page
+              </a>
+            </div>
+          </section>
         </Shell>
       );
   }

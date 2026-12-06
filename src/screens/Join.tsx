@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
-import { Avatar, ElfAvatar, Envelope } from "../art/Art.tsx";
-import { ConnectionBanner, GiftCard, PickBoard, PrivacyNote, RankBadge, RankBoard, Shell, Toast, seatMap } from "../components/ui.tsx";
+import { Avatar } from "../art/Art.tsx";
+import { CoalCross, FoilSeal, RankLoop, Sticker, stickerColors, type StickerColor } from "../components/Marks.tsx";
+import { GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
+import { ConnectionBanner, PickBoard, RankBoard } from "../components/game.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
 import { clearSession, loadSession, saveSession } from "../lib/storage.ts";
@@ -22,16 +24,12 @@ export function Join({ code }: { code?: string }) {
   const valid = /^[A-Za-z]{4,6}$/.test(room.trim());
   return (
     <Shell>
-      <div className="panel" style={{ maxWidth: 520, margin: "16px auto" }}>
-        <div className="row" style={{ marginBottom: 10 }}>
-          <ElfAvatar kind="holly" size={56} />
-          <div>
-            <div className="eyebrow">Join a party</div>
-            <h2 style={{ margin: 0 }}>Grab a seat</h2>
-          </div>
+      <section className="page form-page">
+        <div className="form-intro">
+          <h1>Grab a seat</h1>
+          <p className="dim">Type the room code from the TV. You'll play from this phone, so keep it handy.</p>
         </div>
         <form
-          className="stack"
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
@@ -42,26 +40,53 @@ export function Join({ code }: { code?: string }) {
           }}
         >
           <div className="field">
-            <label htmlFor="code">Room code (on the TV)</label>
-            <input id="code" className="input code-input" inputMode="text" autoCapitalize="characters" autoComplete="off" maxLength={6} value={room} onChange={(e) => setRoom(e.target.value.replace(/[^a-z]/gi, "").toUpperCase())} placeholder="ABCD" />
+            <label htmlFor="code">Room code</label>
+            <input
+              id="code"
+              className="input code-input"
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={6}
+              value={room}
+              onChange={(e) => setRoom(e.target.value.replace(/[^a-z]/gi, "").toUpperCase())}
+              placeholder="ABCD"
+            />
           </div>
           <div className="field">
             <label htmlFor="name">Your name</label>
-            <input id="name" className="input" maxLength={14} value={name} onChange={(e) => setName(e.target.value)} placeholder="Leave blank for an elf name" autoComplete="nickname" />
+            <input
+              id="name"
+              className="input"
+              maxLength={14}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Leave blank for an elf name"
+              autoComplete="nickname"
+            />
           </div>
           <div className="field">
             <label htmlFor="line">This month I'm… (optional)</label>
-            <input id="line" className="input" maxLength={40} value={line} onChange={(e) => setLine(e.target.value)} placeholder="learning to bake" />
-            <span className="hint">Everyone sees it, and so does Tinsel. It's a hint, so keep it fun.</span>
+            <input
+              id="line"
+              className="input"
+              maxLength={40}
+              value={line}
+              onChange={(e) => setLine(e.target.value)}
+              placeholder="learning to bake"
+              aria-describedby="line-hint"
+            />
+            <span className="hint-text" id="line-hint">
+              Everyone sees it, and so does Tinsel. It's a hint, so keep it fun.
+            </span>
           </div>
           <button type="submit" className="btn btn-primary btn-big" disabled={!valid}>
             Join the party
           </button>
         </form>
-        <div style={{ marginTop: 14 }}>
-          <PrivacyNote />
-        </div>
-      </div>
+        <PrivacyNote />
+      </section>
     </Shell>
   );
 }
@@ -81,6 +106,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   });
   const view = game.state;
   const names = useMemo(() => seatMap(view), [view]);
+  const colors = useMemo(() => stickerColors(view?.seats ?? []), [view?.seats]);
   useWakeLock(!!view && view.phase !== "finale");
 
   const leave = () => {
@@ -92,29 +118,28 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   if (game.fatal || game.bye) {
     return (
       <Shell>
-        <div className="panel center" style={{ maxWidth: 480, margin: "30px auto" }}>
-          <ElfAvatar kind="holly" size={72} />
-          <h2>{game.bye ? "You've left the game" : "Can't join that room"}</h2>
+        <section className="page notice">
+          <h1>{game.bye ? "You've left the game" : "Can't join that room"}</h1>
           <p className="dim">{game.bye ?? game.fatal}</p>
           <button type="button" className="btn btn-primary" onClick={leave}>
             Join another room
           </button>
-        </div>
+        </section>
       </Shell>
     );
   }
   if (!view) {
     return (
       <Shell>
-        <div className="center" style={{ padding: 60 }}>
-          <ElfAvatar kind="holly" size={84} />
-          <p className="dim">{game.status === "offline" ? "No connection." : `Joining ${room}…`}</p>
+        <section className="waiting" aria-live="polite">
+          <FoilSeal size={72} stamp />
+          <p>{game.status === "offline" ? "No connection." : `Joining room ${room}…`}</p>
           {game.status === "offline" && (
-            <button type="button" className="btn btn-ghost" onClick={game.retry}>
+            <button type="button" className="btn btn-on-fir" onClick={game.retry}>
               Try again
             </button>
           )}
-        </div>
+        </section>
       </Shell>
     );
   }
@@ -124,99 +149,143 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
     <Shell>
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
       <Toast message={game.error} onClose={game.clearError} />
-      <div className="spread" style={{ marginBottom: 14 }}>
-        <div className="row">
-          {mySeat && <Avatar seat={mySeat} size={44} />}
-          <div>
-            <div style={{ fontWeight: 800 }}>{mySeat?.name}</div>
-            <div className="faint mono">Room {view.code}</div>
-          </div>
-        </div>
-        <span className="chip gold">{me ? view.scores[me] ?? 0 : 0} pts</span>
-      </div>
-      <PhoneBody view={view} me={me} names={names} send={game.send} onLeave={leave} />
+      <header className="me-bar">
+        {mySeat && <Avatar seat={mySeat} size={40} colors={colors} />}
+        <span className="me-name">
+          {mySeat?.name}
+          <small>Room {view.code}</small>
+        </span>
+        <span className="me-score" aria-label={`${me ? (view.scores[me] ?? 0) : 0} points`}>
+          {me ? (view.scores[me] ?? 0) : 0}
+          <small>points</small>
+        </span>
+      </header>
+      <PhoneBody view={view} me={me} names={names} colors={colors} send={game.send} onLeave={leave} />
     </Shell>
   );
 }
 
-function PhoneBody({ view, me, names, send, onLeave }: { view: ViewState; me?: string; names: ReturnType<typeof seatMap>; send: (m: ClientMessage) => void; onLeave: () => void }) {
+function PhoneBody({
+  view,
+  me,
+  names,
+  colors,
+  send,
+  onLeave,
+}: {
+  view: ViewState;
+  me?: string;
+  names: ReturnType<typeof seatMap>;
+  colors: Map<string, StickerColor>;
+  send: (m: ClientMessage) => void;
+  onLeave: () => void;
+}) {
   const turn = view.turn;
   const giftee = turn ? names.get(turn.gifteeId) : undefined;
+  const mySeat = me ? names.get(me) : undefined;
+  const meta = `Turn ${view.turnIndex + 1} of ${view.turnCount}. ${view.bandLabel} each.`;
+
   if (view.phase === "lobby") {
     return (
-      <div className="panel center">
-        <ElfAvatar kind="tinsel" size={80} />
-        <h2>You're in!</h2>
-        <p className="dim">Watch the TV. The host starts the game when everyone has joined.</p>
+      <section className="page phone-card">
+        {mySeat && <Sticker seat={mySeat} colors={colors} size={72} />}
+        <h1>You're in!</h1>
+        <p className="dim">This is your sticker for the game. Watch the TV: the host starts when everyone has joined.</p>
         <button type="button" className="btn-link" onClick={onLeave}>
           Leave this room
         </button>
-      </div>
+      </section>
     );
   }
   if (view.phase === "finale") {
     const token = view.you?.cardToken;
     const mine = (view.awards ?? []).filter((a) => a.seatId === me);
     return (
-      <div className="panel center stack">
-        <h2>That's a wrap!</h2>
-        {mine.map((a) => (
-          <span key={a.id} className="chip gold" style={{ alignSelf: "center" }}>
-            <Icon name="trophy" size={16} filled /> {a.title}
-          </span>
-        ))}
+      <section className="page phone-card">
+        <h1>That's a wrap</h1>
+        {mine.length > 0 && (
+          <ul className="my-awards">
+            {mine.map((a) => (
+              <li key={a.id}>
+                <Icon name="trophy" size={18} /> {a.title}
+              </li>
+            ))}
+          </ul>
+        )}
         {token ? (
           <a className="btn btn-primary btn-big" href={`/card/${token}`} onClick={onLinkClick}>
             Open my wish card
           </a>
         ) : (
-          <p className="dim">Wrapping your wish card…</p>
+          <p className="dim" role="status">
+            Writing your wish card…
+          </p>
         )}
         <button type="button" className="btn-link" onClick={onLeave}>
           Join another room
         </button>
-      </div>
+      </section>
     );
   }
   if (!turn) return null;
   const isGiftee = turn.gifteeId === me;
   if (view.phase === "board") {
     return (
-      <div className="panel center">
-        <ElfAvatar kind="tinsel" size={72} />
-        <h3>{isGiftee ? "It's your turn! Get ready to rank." : `Next up: gifts for ${giftee?.name}`}</h3>
+      <section className="page phone-card">
+        <FoilSeal size={64} stamp />
+        <h1>{isGiftee ? "Your turn. Get ready to circle." : `Next up: gifts for ${giftee?.name}`}</h1>
         <p className="dim">Tinsel is sealing its guess…</p>
-      </div>
+      </section>
     );
   }
   if (view.phase === "picking") {
     if (view.you?.locked) {
+      const picked = turn.mine?.pick ? turn.board.findIndex((c) => c.id === turn.mine!.pick) : -1;
       return (
-        <div className="panel center">
-          <Envelope size={96} sealed />
-          <h3>Sealed!</h3>
+        <section className="page phone-card">
+          <h1>Sealed</h1>
           <p className="dim">Watch the TV for the reveal.</p>
-          {turn.mine?.pick && (
-            <div style={{ maxWidth: 220, margin: "0 auto" }}>
-              <GiftCard card={turn.board.find((c) => c.id === turn.mine!.pick)!} />
+          {picked >= 0 && mySeat && (
+            <div className="mini-tile">
+              <GiftTile
+                card={turn.board[picked]!}
+                letter={LETTERS[picked]}
+                selected
+                marks={
+                  <span className="stickers">
+                    <Sticker seat={mySeat} colors={colors} />
+                  </span>
+                }
+              />
             </div>
           )}
-        </div>
+        </section>
       );
     }
     if (isGiftee) {
       return (
-        <div>
-          <h2>Your turn: what would you want?</h2>
-          <RankBoard board={turn.board} onSeal={(r) => send({ t: "rank", ...r })} />
+        <div className="phone-play">
+          <h1 className="phone-title">Your turn: what would you want?</h1>
+          <RankBoard board={turn.board} onSeal={(r) => send({ t: "rank", ...r })} title="Gifts for you" meta={meta} />
         </div>
       );
     }
     return (
-      <div>
-        <h2>What would {giftee?.name} want?</h2>
-        {giftee?.line && <p className="dim">They said: “{giftee.line}”</p>}
-        <PickBoard board={turn.board} compact onSeal={(cardId) => send({ t: "pick", cardId })} />
+      <div className="phone-play">
+        <h1 className="phone-title">What would {giftee?.name} want?</h1>
+        {giftee?.line && (
+          <p className="phone-line">
+            {giftee.name} said: <span className="hand">“{giftee.line}”</span>
+          </p>
+        )}
+        <PickBoard
+          board={turn.board}
+          onSeal={(cardId) => send({ t: "pick", cardId })}
+          me={mySeat}
+          colors={colors}
+          title={`Gifts for ${giftee?.name ?? "them"}`}
+          meta={meta}
+        />
       </div>
     );
   }
@@ -224,36 +293,66 @@ function PhoneBody({ view, me, names, send, onLeave }: { view: ViewState; me?: s
     const reveal = turn.reveal;
     if (!reveal) {
       return (
-        <div className="panel center">
-          <h3>{turn.skipped ? "Turn skipped" : "Waiting for the next giftee…"}</h3>
-        </div>
+        <section className="page phone-card">
+          <h1>{turn.skipped ? "Turn skipped" : "Waiting for the next giftee…"}</h1>
+        </section>
       );
     }
     const myPick = me ? reveal.picks[me] : undefined;
     const pts = me ? reveal.points[me] : undefined;
     const first = turn.board.find((c) => c.id === reveal.ranking.first)!;
-    const rankOf = (id?: string) => (id === reveal.ranking.first ? 1 : id === reveal.ranking.second ? 2 : id === reveal.ranking.third ? 3 : id === reveal.ranking.coal ? "coal" : undefined);
+    const rankOf = (id?: string) =>
+      id === reveal.ranking.first
+        ? 1
+        : id === reveal.ranking.second
+          ? 2
+          : id === reveal.ranking.third
+            ? 3
+            : id === reveal.ranking.coal
+              ? "coal"
+              : undefined;
     const myRank = rankOf(myPick);
+    const pickedIndex = myPick ? turn.board.findIndex((c) => c.id === myPick) : -1;
+    if (isGiftee) {
+      return (
+        <section className="page phone-card">
+          <h1>Your marks are on the TV</h1>
+          <p className="dim">Tinsel just wrote you into its notebook.</p>
+        </section>
+      );
+    }
     return (
-      <div className="panel center stack">
-        {isGiftee ? (
-          <>
-            <h2>Your friends' guesses are on the TV</h2>
-            <p className="dim">Tinsel just added you to its notebook.</p>
-          </>
-        ) : (
-          <>
-            <h2>{pts === undefined ? "You didn't pick in time" : pts >= 3 ? "Nailed it!" : pts > 0 ? "Close!" : pts < 0 ? "Coal! Ouch." : "Missed it"}</h2>
-            {myPick && (
-              <div style={{ maxWidth: 220, margin: "0 auto" }}>
-                <GiftCard card={turn.board.find((c) => c.id === myPick)!} badge={myRank ? <RankBadge rank={myRank} /> : undefined} coal={myRank === "coal"} />
-              </div>
-            )}
-            {pts !== undefined && <p className="gold" style={{ fontWeight: 800, fontSize: "1.3rem" }}>{pts > 0 ? `+${pts}` : pts}{reveal.elfBeaters.includes(me!) ? " and +1 for beating the elf" : ""}</p>}
-            <p className="dim">Their 1st choice was {first.name}.</p>
-          </>
+      <section className="page phone-card">
+        <h1>{pts === undefined ? "You didn't pick in time" : pts >= 3 ? "Nailed it" : pts > 0 ? "Close" : pts < 0 ? "Coal. Ouch." : "Missed it"}</h1>
+        {pickedIndex >= 0 && mySeat && (
+          <div className="mini-tile">
+            <GiftTile
+              card={turn.board[pickedIndex]!}
+              letter={LETTERS[pickedIndex]}
+              selected={typeof myRank === "number"}
+              coal={myRank === "coal"}
+              marks={
+                <>
+                  {typeof myRank === "number" && <RankLoop seed={myPick!} rank={myRank} />}
+                  {myRank === "coal" && <CoalCross seed={myPick!} />}
+                  <span className="stickers">
+                    <Sticker seat={mySeat} colors={colors} pressed={false} />
+                  </span>
+                </>
+              }
+            />
+          </div>
         )}
-      </div>
+        {pts !== undefined && (
+          <p className={`points big${pts < 0 ? " is-minus" : pts > 0 ? " is-plus" : ""}`}>
+            {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"}
+            {reveal.elfBeaters.includes(me!) && <span className="beat-note"> and +1 for beating the elf</span>}
+          </p>
+        )}
+        <p className="dim">
+          {giftee ? `${giftee.name}'s` : "Their"} 1st choice was {first.name}.
+        </p>
+      </section>
     );
   }
   return null;
