@@ -12,6 +12,7 @@ import * as hub from "./hub.ts";
 import { INSTANCE_ID, STARTED_AT, maybeContext, deployPrefix } from "./runtime.ts";
 import { flushStats } from "./stats.ts";
 import { flushGifts, mostWanted } from "./gifts.ts";
+import { RateLimit } from "./limits.ts";
 import { keys, kv } from "./store.ts";
 
 const app = new Hono();
@@ -25,16 +26,9 @@ function clientMeta(req: Request): { ip: string; country?: string } {
   };
 }
 
-// Simple per-IP limit for creating party rooms.
-const roomRequests = new Map<string, number[]>();
-function allowRoom(ip: string): boolean {
-  const t = Date.now();
-  const list = (roomRequests.get(ip) ?? []).filter((x) => t - x < 60_000);
-  list.push(t);
-  roomRequests.set(ip, list);
-  if (roomRequests.size > 5_000) roomRequests.clear();
-  return list.length <= 10;
-}
+// Per-IP limits for creating party rooms: a few a minute, and not too many an hour.
+const roomsPerMinute = new RateLimit(10, 60_000);
+const roomsPerHour = new RateLimit(40, 60 * 60_000);
 
 app.get("/api/health", (c) =>
   c.json({ ok: true, instance: INSTANCE_ID, uptimeMs: Date.now() - STARTED_AT, shuttingDown: hub.isShuttingDown() }),
@@ -50,12 +44,14 @@ app.get("/api/boot", (c) => {
   );
 });
 
-app.post("/api/rooms", (c) => {
+app.post("/api/rooms", async (c) => {
   const meta = clientMeta(c.req.raw);
   if (hub.isShuttingDown()) return c.json({ error: "restarting", message: "The elves are moving the workshop. Try again in a few seconds." }, 503);
-  if (!allowRoom(meta.ip)) return c.json({ error: "slow-down", message: "That's a lot of parties. Try again in a minute." }, 429);
+  if (!roomsPerMinute.hit(meta.ip) || !roomsPerHour.hit(meta.ip)) {
+    return c.json({ error: "slow-down", message: "That's a lot of parties. Try again in a minute." }, 429);
+  }
   try {
-    return c.json(hub.createPartyRoom(meta.country), 201, { "Cache-Control": "no-store" });
+    return c.json(await hub.createPartyRoom(meta.country), 201, { "Cache-Control": "no-store" });
   } catch (error) {
     return c.json({ error: "busy", message: (error as Error).message }, 503);
   }
@@ -69,6 +65,7 @@ app.get("/ws", (c) => {
   if (hub.isShuttingDown()) return c.text("Restarting", 503);
   if (hub.atCapacity()) return c.text("Busy", 503);
   const meta = clientMeta(c.req.raw);
+  if (hub.tooManyFrom(meta.ip)) return c.text("Too many connections from your network", 429);
   const { socket, response } = upgradeWebSocket(c.req.raw, { idleTimeout: 20 });
   hub.attach(socket, meta);
   return response;

@@ -8,6 +8,7 @@ import { aiMode, aiStats, cardRead, tinselRank } from "./ai.ts";
 import { INSTANCE_ID, STARTED_AT, isRoomCode, newRoomCode, newSalt, newToken, randomSeed, sha256 } from "./runtime.ts";
 import { bump, flushStats, getStats } from "./stats.ts";
 import { flushGifts, tallyRevealedTurn } from "./gifts.ts";
+import { Counter, RateLimit } from "./limits.ts";
 import { keys, kv } from "./store.ts";
 
 export interface SocketLike {
@@ -29,6 +30,8 @@ interface Conn {
   country?: string;
   messages: number[];
   helloTimer?: ReturnType<typeof setTimeout>;
+  /** Hellos that failed (wrong code, wrong host token): too many and the socket is closed. */
+  failedHellos: number;
 }
 
 interface Entry {
@@ -40,6 +43,8 @@ interface Entry {
   finalized: boolean;
   persistTimer?: ReturnType<typeof setTimeout>;
   lastPhaseKey: string;
+  /** Last time anyone connected, left or sent a message (for evicting idle rooms). */
+  lastSeen: number;
 }
 
 interface Snapshot {
@@ -52,7 +57,15 @@ interface Snapshot {
 
 export const LIMITS = {
   maxSockets: 150,
+  /** One household (a party on one Wi-Fi) needs about ten; reconnects briefly double that. */
+  socketsPerIp: 24,
   maxRooms: 80,
+  /** New solo games per IP per ten minutes. */
+  soloRoomsPerIp: 8,
+  /** A room with nobody connected for this long can be put away (saved to Blobs) to make room. */
+  evictAfterMs: 60_000,
+  failedHellos: 5,
+  drillCooldownMs: 15_000,
   maxMessageBytes: 4_096,
   messagesPer10s: 40,
   helloTimeoutMs: 10_000,
@@ -62,6 +75,12 @@ export const LIMITS = {
 
 const rooms = new Map<string, Entry>();
 const restoring = new Map<string, Promise<Entry | undefined>>();
+/** Codes with no snapshot in Blobs, remembered briefly so wrong codes don't hit Blobs every time. */
+const missing = new Map<string, number>();
+const socketsByIp = new Counter();
+/** room code → last restart drill. Outside the room entry, because a drill replaces the entry. */
+const lastDrill = new Map<string, number>();
+const soloRoomsByIp = new RateLimit(LIMITS.soloRoomsPerIp, 10 * 60_000);
 let shuttingDown = false;
 let connCounter = 0;
 let openConns = 0;
@@ -91,6 +110,11 @@ export function atCapacity(): boolean {
   return openConns >= LIMITS.maxSockets;
 }
 
+/** One address can't hold more than its share of the server's sockets. */
+export function tooManyFrom(ip: string): boolean {
+  return socketsByIp.get(ip) >= LIMITS.socketsPerIp;
+}
+
 // ── Rooms ───────────────────────────────────────────────────────────────
 
 function taken(code: string): boolean {
@@ -98,15 +122,43 @@ function taken(code: string): boolean {
 }
 
 function newEntry(state: RoomState): Entry {
-  return { state, conns: new Set(), elfBusy: false, finalizing: false, finalized: false, lastPhaseKey: phaseKey(state) };
+  return { state, conns: new Set(), elfBusy: false, finalizing: false, finalized: false, lastPhaseKey: phaseKey(state), lastSeen: now() };
+}
+
+/**
+ * Makes space for a new room when the server is full: the room that has gone
+ * longest with nobody connected is saved to Blobs (as on a restart) and
+ * dropped from memory. If its players come back, it's restored from the
+ * snapshot. Returns false when every room is in use.
+ */
+async function makeSpace(): Promise<boolean> {
+  if (rooms.size < LIMITS.maxRooms) return true;
+  const t = now();
+  let idlest: Entry | undefined;
+  for (const entry of rooms.values()) {
+    if (entry.conns.size > 0 || entry.finalizing || entry.elfBusy || t - entry.lastSeen < LIMITS.evictAfterMs) continue;
+    if (!idlest || entry.lastSeen < idlest.lastSeen) idlest = entry;
+  }
+  if (!idlest) return false;
+  const code = idlest.state.code;
+  if (idlest.timer) clearTimeout(idlest.timer);
+  if (idlest.persistTimer) clearTimeout(idlest.persistTimer);
+  rooms.delete(code);
+  // A room nobody ever joined has nothing worth saving.
+  if (idlest.state.phase !== "lobby" || idlest.state.seats.length > 0) {
+    await persist(idlest, "checkpoint").catch((error) => console.error("[hub] evict persist failed", error));
+    missing.delete(code);
+  }
+  console.log(`[hub] put away idle room ${code} to make space`);
+  return rooms.size < LIMITS.maxRooms;
 }
 
 function phaseKey(state: RoomState): string {
   return `${state.phase}:${state.turnIndex}`;
 }
 
-export function createPartyRoom(country?: string): { code: string; hostToken: string } {
-  if (rooms.size >= LIMITS.maxRooms) throw new engine.GameError("busy", "The workshop is full right now. Try solo while you wait!");
+export async function createPartyRoom(country?: string): Promise<{ code: string; hostToken: string }> {
+  if (!(await makeSpace())) throw new engine.GameError("busy", "The workshop is full right now. Try again in a minute!");
   const { currency, region } = currencyForCountry(country);
   const code = newRoomCode(taken);
   const hostToken = newToken();
@@ -119,6 +171,7 @@ export function createPartyRoom(country?: string): { code: string; hostToken: st
 async function getOrRestore(code: string): Promise<Entry | undefined> {
   const existing = rooms.get(code);
   if (existing) return existing;
+  if ((missing.get(code) ?? 0) > now()) return undefined;
   let pending = restoring.get(code);
   if (!pending) {
     pending = restoreFromSnapshot(code).finally(() => restoring.delete(code));
@@ -135,8 +188,13 @@ async function restoreFromSnapshot(code: string): Promise<Entry | undefined> {
     console.error("[hub] snapshot read failed", error);
     return undefined;
   }
-  if (!snap || snap.v !== 1 || now() - snap.savedAt > LIMITS.snapshotMaxAgeMs) return undefined;
+  if (!snap || snap.v !== 1 || now() - snap.savedAt > LIMITS.snapshotMaxAgeMs) {
+    if (missing.size > 10_000) missing.clear();
+    missing.set(code, now() + 30_000);
+    return undefined;
+  }
   if (rooms.has(code)) return rooms.get(code);
+  if (!(await makeSpace())) return undefined;
   const reason = snap.reason === "drill" ? "drill" : "shutdown";
   const state = engine.restoreRoom(snap.state, reason, now());
   const entry = newEntry(state);
@@ -179,8 +237,10 @@ export function attach(socket: SocketLike, meta: { ip: string; country?: string 
     ip: meta.ip,
     country: meta.country,
     messages: [],
+    failedHellos: 0,
   };
   openConns += 1;
+  socketsByIp.add(meta.ip);
   conn.helloTimer = setTimeout(() => {
     if (!conn.room) close(conn, 4000, "No hello");
   }, LIMITS.helloTimeoutMs);
@@ -189,6 +249,7 @@ export function attach(socket: SocketLike, meta: { ip: string; country?: string 
   };
   socket.onclose = () => {
     openConns = Math.max(0, openConns - 1);
+    socketsByIp.remove(conn.ip);
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     detach(conn);
   };
@@ -258,7 +319,18 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
     return;
   }
   if (message.t === "hello") {
-    await hello(conn, message);
+    try {
+      await hello(conn, message);
+    } catch (error) {
+      // Guessing room codes or host tokens: a few tries, then the socket goes.
+      conn.failedHellos += 1;
+      if (conn.failedHellos >= LIMITS.failedHellos) {
+        if (error instanceof engine.GameError) sendError(conn, error.code, error.message);
+        close(conn, 4008, "Too many tries");
+        return;
+      }
+      throw error;
+    }
     return;
   }
   const entry = conn.room ? rooms.get(conn.room) : undefined;
@@ -268,6 +340,7 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
   }
   const state = entry.state;
   const t = now();
+  entry.lastSeen = t;
   switch (message.t) {
     case "start":
       requireHost(conn, state);
@@ -311,6 +384,11 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
     case "drill":
       if (state.mode === "solo") requireSeat(conn);
       else requireHost(conn, state);
+      if (t - (lastDrill.get(state.code) ?? 0) < LIMITS.drillCooldownMs) {
+        throw new engine.GameError("slow-down", "One restart drill at a time. Try again in a few seconds.");
+      }
+      if (lastDrill.size > 1_000) lastDrill.clear();
+      lastDrill.set(state.code, t);
       await drill(entry);
       return;
     default:
@@ -337,7 +415,8 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
   const room = typeof message.room === "string" ? message.room.toUpperCase() : undefined;
 
   if (role === "solo" && !room) {
-    if (rooms.size >= LIMITS.maxRooms) throw new engine.GameError("busy", "The workshop is full right now. Try again in a minute!");
+    if (!soloRoomsByIp.hit(conn.ip)) throw new engine.GameError("slow-down", "That's a lot of solo games. Try again in a few minutes.");
+    if (!(await makeSpace())) throw new engine.GameError("busy", "The workshop is full right now. Try again in a minute!");
     const { currency, region } = currencyForCountry(conn.country);
     const code = newRoomCode(taken, 6);
     const state = engine.createRoom({ code, mode: "solo", seed: randomSeed(), currency, region, now: now() });
@@ -400,6 +479,7 @@ function viewer(conn: Conn): engine.Viewer {
 
 function bind(conn: Conn, entry: Entry, seatId: string | undefined): void {
   if (conn.helloTimer) clearTimeout(conn.helloTimer);
+  entry.lastSeen = now();
   conn.room = entry.state.code;
   conn.seatId = seatId;
   // A newer socket for the same seat (or the same host screen) replaces the old one.
@@ -421,6 +501,7 @@ function detach(conn: Conn): void {
   const entry = conn.room ? rooms.get(conn.room) : undefined;
   if (!entry || !entry.conns.has(conn)) return;
   entry.conns.delete(conn);
+  entry.lastSeen = now();
   const state = entry.state;
   if (conn.seatId && ![...entry.conns].some((c) => c.seatId === conn.seatId)) {
     engine.setConnected(state, conn.seatId, false);
@@ -607,7 +688,7 @@ export async function statsSnapshot() {
     roomsRestoredHere: live.roomsRestored,
     drillsHere: live.drills,
     store: kv().kind,
-    ai: { mode: aiMode(t), ...aiStats },
+    ai: { mode: aiMode(t), calls: aiStats.calls, ok: aiStats.ok, failed: aiStats.failed, lastLatencyMs: aiStats.lastLatencyMs },
     global,
     serverNow: t,
   };
@@ -617,6 +698,10 @@ export async function statsSnapshot() {
 export function resetForTests(): void {
   for (const entry of rooms.values()) if (entry.timer) clearTimeout(entry.timer);
   rooms.clear();
+  missing.clear();
+  lastDrill.clear();
+  socketsByIp.reset();
+  soloRoomsByIp.reset();
   shuttingDown = false;
   openConns = 0;
 }

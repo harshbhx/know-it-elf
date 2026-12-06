@@ -275,6 +275,23 @@ async function realRestart(): Promise<void> {
   console.log("✓ real restart: SIGTERM, snapshot, new process, same seats, timer resumed, pick kept");
 }
 
+/** One network can't hold the whole server's sockets. */
+async function socketCap(): Promise<void> {
+  const held: Client[] = [];
+  let refused = false;
+  for (let i = 0; i < 40 && !refused; i++) {
+    try {
+      held.push(await new Client().open());
+    } catch {
+      refused = true;
+    }
+  }
+  assert.ok(refused, "the server refused a socket before one network held 40");
+  assert.ok(held.length >= 20, `a party's worth of sockets is fine (got ${held.length})`);
+  for (const c of held) c.close();
+  console.log(`✓ one network can hold ${held.length} sockets, not the whole server`);
+}
+
 async function main(): Promise<void> {
   await startServer();
   try {
@@ -288,6 +305,7 @@ async function main(): Promise<void> {
     await soloDrill();
     await partyGame();
     await realRestart();
+    await socketCap();
     console.log("\nAll end-to-end checks passed.");
   } finally {
     await stopServer();
