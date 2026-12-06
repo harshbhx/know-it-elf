@@ -3,10 +3,11 @@
 //
 //   npx tsx docs-site/build.ts          (also runs as part of `npm run build`)
 //
-// Pages are the Wish Book's back pages (see DESIGN.md): white paper in fir ink,
-// a fir header, code on fir-deep. Mermaid diagrams are inlined from the SVGs in
-// docs/diagrams (made by scripts/browser/render_diagrams.py); code is
-// highlighted at build time, so pages ship almost no JavaScript.
+// Pages use the same design system as the game (DESIGN.md, after Airbnb's):
+// a white canvas, ink type, real gift photos, the search pill and one red.
+// Mermaid diagrams are inlined from the SVGs in docs/diagrams (made by
+// scripts/browser/render_diagrams.py); code is highlighted at build time, so
+// pages ship almost no JavaScript.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, normalize, posix } from "node:path";
@@ -15,8 +16,7 @@ import { createHighlighter, type ThemeRegistration } from "shiki";
 import { parse as parseYaml } from "yaml";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ElfAvatar, Wordmark } from "../src/art/Art.tsx";
-import { TinselSeal } from "../src/components/Marks.tsx";
+import { Wordmark } from "../src/art/Art.tsx";
 import { Icon } from "../src/components/Icon.tsx";
 import type { IconName } from "../src/lib/icons.ts";
 
@@ -25,28 +25,28 @@ const SITE = "https://elf.byharsh.cv";
 const OUT = "dist/docs";
 const BASE = "/docs";
 
-type Elf = "tinsel" | "sprig" | "holly" | "nani";
 interface Page {
   slug: string;
   file: string;
   title: string;
   group: string;
-  elf: Elf;
+  /** A gift from the deck whose photo stands for the page. */
+  photo: string;
   icon: IconName;
   blurb: string;
 }
 
 const PAGES: Page[] = [
-  { slug: "", file: "README.md", title: "Overview", group: "Start here", elf: "tinsel", icon: "gift", blurb: "What Know-It-Elf is, how a round works and how to run it." },
-  { slug: "game-design", file: "docs/GAME-DESIGN.md", title: "Game design", group: "The game", elf: "holly", icon: "sparkle", blurb: "Rules, scoring, the elves, solo mode, awards and wish cards." },
-  { slug: "design-system", file: "DESIGN.md", title: "Design system", group: "The game", elf: "nani", icon: "checklist", blurb: "The Wish Book: two inks on white, the marks people make, tokens, type, icons and motion." },
-  { slug: "architecture", file: "docs/ARCHITECTURE.md", title: "Architecture", group: "Engineering", elf: "tinsel", icon: "server", blurb: "Netlify Server, the WebSocket protocol, restarts, Blobs and the AI." },
-  { slug: "decisions", file: "docs/DECISIONS.md", title: "Decisions", group: "Engineering", elf: "sprig", icon: "info", blurb: "The choices that shaped the game, and what each one cost." },
-  { slug: "edge-cases", file: "docs/EDGE-CASES.md", title: "Edge cases", group: "Engineering", elf: "holly", icon: "warning", blurb: "Everything that can go wrong at a party, and what happens." },
-  { slug: "testing", file: "docs/TESTING.md", title: "Testing", group: "Engineering", elf: "sprig", icon: "success", blurb: "Unit, end-to-end, browser tours and chaos checks." },
-  { slug: "deploy", file: "docs/DEPLOY.md", title: "Deploy", group: "Running it", elf: "sprig", icon: "restart", blurb: "Netlify setup, the custom domain and what to do during judging." },
-  { slug: "privacy", file: "docs/PRIVACY.md", title: "Privacy", group: "Running it", elf: "nani", icon: "seal", blurb: "What we keep, for how long, and what the AI sees." },
-  { slug: "contributing", file: "AGENTS.md", title: "Contributing", group: "Running it", elf: "tinsel", icon: "checklist", blurb: "Commands, rules and invariants for people and coding agents." },
+  { slug: "", file: "README.md", title: "Overview", group: "Start here", photo: "w05", icon: "gift", blurb: "What Know-It-Elf is, how a round works and how to run it." },
+  { slug: "game-design", file: "docs/GAME-DESIGN.md", title: "Game design", group: "The game", photo: "w10", icon: "sparkle", blurb: "Rules, scoring, the elves, solo mode, awards and wish cards." },
+  { slug: "design-system", file: "DESIGN.md", title: "Design system", group: "The game", photo: "w12", icon: "checklist", blurb: "Airbnb's system, made ours: a white canvas, photo-first cards, one red, tokens, type and motion." },
+  { slug: "architecture", file: "docs/ARCHITECTURE.md", title: "Architecture", group: "Engineering", photo: "p24", icon: "server", blurb: "Netlify Server, the WebSocket protocol, restarts, Blobs and the AI." },
+  { slug: "decisions", file: "docs/DECISIONS.md", title: "Decisions", group: "Engineering", photo: "w02", icon: "info", blurb: "The choices that shaped the game, and what each one cost." },
+  { slug: "edge-cases", file: "docs/EDGE-CASES.md", title: "Edge cases", group: "Engineering", photo: "p12", icon: "warning", blurb: "Everything that can go wrong at a party, and what happens." },
+  { slug: "testing", file: "docs/TESTING.md", title: "Testing", group: "Engineering", photo: "w13", icon: "success", blurb: "Unit, end-to-end, browser tours and chaos checks." },
+  { slug: "deploy", file: "docs/DEPLOY.md", title: "Deploy", group: "Running it", photo: "v11", icon: "restart", blurb: "Netlify setup, the custom domain and what to do during judging." },
+  { slug: "privacy", file: "docs/PRIVACY.md", title: "Privacy", group: "Running it", photo: "e07", icon: "lock", blurb: "What we keep, for how long, and what the AI sees." },
+  { slug: "contributing", file: "AGENTS.md", title: "Contributing", group: "Running it", photo: "s01", icon: "checklist", blurb: "Commands, rules and invariants for people and coding agents." },
 ];
 
 const urlFor = (slug: string) => (slug ? `${BASE}/${slug}/` : `${BASE}/`);
@@ -65,23 +65,25 @@ function slugify(text: string): string {
 }
 
 // ── Code highlighting ───────────────────────────────────────────────────
+// A light theme on surface-soft, in the system's own inks: Ribbon for keywords,
+// Tinsel green for strings, muted for comments.
 const THEME: ThemeRegistration = {
-  name: "wish-book-fir",
-  type: "dark",
-  colors: { "editor.background": "#0A3326", "editor.foreground": "#FFFFFF" },
+  name: "know-it-elf-light",
+  type: "light",
+  colors: { "editor.background": "#F7F7F7", "editor.foreground": "#222222" },
   tokenColors: [
-    { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: "#B9D3C7", fontStyle: "italic" } },
-    { scope: ["keyword", "storage", "storage.type", "keyword.control", "keyword.operator.new", "constant.language"], settings: { foreground: "#F0D78C" } },
-    { scope: ["string", "string.quoted", "string.template", "markup.inline.raw"], settings: { foreground: "#9FE0BD" } },
-    { scope: ["constant.numeric", "constant.other", "support.constant"], settings: { foreground: "#FFB3D1" } },
-    { scope: ["entity.name.function", "support.function", "meta.function-call"], settings: { foreground: "#FFE14D" } },
-    { scope: ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.inherited-class"], settings: { foreground: "#B9C7FF" } },
-    { scope: ["entity.name.tag", "punctuation.definition.tag"], settings: { foreground: "#FFB199" } },
-    { scope: ["entity.other.attribute-name", "support.type.property-name", "meta.object-literal.key"], settings: { foreground: "#F0D78C" } },
-    { scope: ["variable", "variable.other", "meta.definition.variable"], settings: { foreground: "#FFFFFF" } },
-    { scope: ["punctuation", "meta.brace", "keyword.operator"], settings: { foreground: "#B9D3C7" } },
-    { scope: ["markup.heading", "entity.name.section"], settings: { foreground: "#FFE14D" } },
-    { scope: ["variable.parameter"], settings: { foreground: "#FFE0DA" } },
+    { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: "#6A6A6A", fontStyle: "italic" } },
+    { scope: ["keyword", "storage", "storage.type", "keyword.control", "keyword.operator.new", "constant.language"], settings: { foreground: "#C4122F" } },
+    { scope: ["string", "string.quoted", "string.template", "markup.inline.raw"], settings: { foreground: "#075A3E" } },
+    { scope: ["constant.numeric", "constant.other", "support.constant"], settings: { foreground: "#7B0051" } },
+    { scope: ["entity.name.function", "support.function", "meta.function-call"], settings: { foreground: "#222222", fontStyle: "bold" } },
+    { scope: ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.inherited-class"], settings: { foreground: "#3B5BDB" } },
+    { scope: ["entity.name.tag", "punctuation.definition.tag"], settings: { foreground: "#C13515" } },
+    { scope: ["entity.other.attribute-name", "support.type.property-name", "meta.object-literal.key"], settings: { foreground: "#007A87" } },
+    { scope: ["variable", "variable.other", "meta.definition.variable"], settings: { foreground: "#222222" } },
+    { scope: ["punctuation", "meta.brace", "keyword.operator"], settings: { foreground: "#6A6A6A" } },
+    { scope: ["markup.heading", "entity.name.section"], settings: { foreground: "#C4122F", fontStyle: "bold" } },
+    { scope: ["variable.parameter"], settings: { foreground: "#3F3F3F" } },
   ],
 };
 const LANGS = ["ts", "tsx", "js", "bash", "json", "toml", "yaml", "css", "html", "markdown", "python"] as const;
@@ -158,7 +160,10 @@ async function render(page: Page): Promise<Rendered> {
   const titleMatch = source.match(/^# (.+)$/m);
   const title = page.slug === "" ? "Know-It-Elf docs" : (titleMatch?.[1] ?? page.title);
   source = source.replace(/^# .+\n/m, ""); // the page head renders the title
-  if (page.slug === "") source = source.replace(/^\*\*Play it:[\s\S]*?\n\n/m, ""); // the hero has these links
+  if (page.slug === "") {
+    source = source.replace(/^<p align="center">[\s\S]*?<\/p>\n+/, ""); // GitHub's banner; the docs home has its own hero
+    source = source.replace(/^\*\*Play it:[\s\S]*?\n\n/m, ""); // the hero has these links
+  }
   source = callouts(source);
 
   const headings: Heading[] = [];
@@ -253,11 +258,11 @@ function tokenGallery(): string {
   const swatches = Object.entries(d.colors)
     .map(([name, hex]) => {
       const onDark = lum(hex) < 0.3;
-      return `<li class="swatch"><span class="chip-color" style="background:${hex};color:${onDark ? "#FFFFFF" : "#0A3326"}">Aa</span><span class="sw-name">${name}</span><code>${hex}</code></li>`;
+      return `<li class="swatch"><span class="chip-color" style="background:${hex};color:${onDark ? "#FFFFFF" : "#222222"}">Aa</span><span class="sw-name">${name}</span><code>${hex}</code></li>`;
     })
     .join("");
   const type = Object.entries(d.typography)
-    .map(([name, t]) => `<li><span class="ts-sample" style="font-family:var(--font-${name});font-size:min(${t.fontSize},2.4rem);font-weight:${t.fontWeight};line-height:${t.lineHeight}">${name === "room-code" ? "BCDF" : name.startsWith("display") ? "Circle what you want" : name.startsWith("hand") ? "Yes please, 1st!" : name === "mono" ? "sha256(e02:7f3a9c51)" : "Pottery class for two"}</span><span class="ts-meta"><b>${name}</b>: ${t.fontSize}, weight ${t.fontWeight}, line height ${t.lineHeight}</span></li>`)
+    .map(([name, t]) => `<li><span class="ts-sample" style="font-family:var(--font-${name});font-size:min(${t.fontSize},2.4rem);font-weight:${t.fontWeight};line-height:${t.lineHeight}">${name === "score-display" ? "VHXC 29" : name.startsWith("display") ? "Find out who really knows you" : name === "code" ? "sha256(e02:7f3a9c51)" : name.startsWith("button") ? "Lock in my ranking" : "Pottery class for two"}</span><span class="ts-meta"><b>${name}</b>: ${t.fontSize}, weight ${t.fontWeight}, line height ${t.lineHeight}</span></li>`)
     .join("");
   const radii = Object.entries(d.rounded)
     .map(([name, v]) => `<li><span class="rd" style="border-radius:${v === "9999px" ? "999px" : v}"></span><b>${name}</b> <code>${v}</code></li>`)
@@ -296,21 +301,23 @@ function toc(headings: Heading[]): string {
     .join("")}</ul></aside>`;
 }
 
-const TINTS = ["experience", "practical", "treat", "voucher", "cozy", "wildcard", "safe"];
+const photo = (id: string, size = 480) => `/gifts/${id}-${size}.webp`;
 
 function hero(): string {
   const items = PAGES.filter((p) => p.slug)
     .map(
-      (p, i) =>
-        `<li><a href="${urlFor(p.slug)}"><span class="key">${String.fromCharCode(65 + i)}</span><span class="photo slot-${TINTS[i % TINTS.length]}">${icon(p.icon, 20)}</span><b>${p.title}</b><span class="blurb">${p.blurb}</span></a></li>`,
+      (p) =>
+        `<li><a href="${urlFor(p.slug)}"><span class="photo"><img src="${photo(p.photo)}" alt="" loading="lazy" decoding="async" width="480" height="480"></span><b>${p.title}</b><span class="blurb">${p.blurb}</span></a></li>`,
     )
     .join("");
+  const mosaic = ["e02", "t07", "w08", "c10", "v01", "e11"].map((id) => `<img src="${photo(id)}" alt="" width="480" height="480">`).join("");
   return `<section class="hero">
-<div class="hero-copy"><h1><span class="nowrap">Know-It-Elf</span> docs</h1>
-<p class="lead">A holiday party game where you circle the gifts you'd actually want, and your friends and an AI elf try to guess them. This is how it plays, how it's built on Netlify Server, and how it stays up at a real party.</p>
-<p class="hero-cta"><a class="btn-primary" href="/">${icon("play", 18)} Play the game</a><a class="btn-outline" href="${urlFor("architecture")}">${icon("server", 18)} How it's built</a></p></div>
-<div class="hero-art" aria-hidden="true">${svg(React.createElement(TinselSeal, { size: 150 }))}<span class="hero-sprig">${svg(React.createElement(ElfAvatar, { kind: "sprig", size: 64 }))}</span><span class="hero-holly">${svg(React.createElement(ElfAvatar, { kind: "holly", size: 64 }))}</span></div>
+<div class="hero-copy"><h1>Know-It-Elf docs</h1>
+<p class="lead">A holiday party game where you secretly rank the gifts you'd actually want, and your friends and an AI elf try to guess them. Here's how it plays, how it's built on Netlify Server, and how it stays up at a real party.</p>
+<p class="hero-cta"><a class="btn-primary" href="/">Play the game</a><a class="btn-outline" href="${urlFor("architecture")}">${icon("server", 18)} Read the architecture</a></p></div>
+<div class="hero-art" aria-hidden="true">${mosaic}</div>
 </section>
+<h2 class="index-title">Every page</h2>
 <ul class="index" aria-label="All pages">${items}</ul>`;
 }
 
@@ -318,7 +325,7 @@ function layout(page: Page, r: Rendered, prev?: Page, next?: Page): string {
   const isHome = page.slug === "";
   const head = isHome
     ? hero()
-    : `<header class="page-head"><span class="page-elf" aria-hidden="true">${svg(React.createElement(ElfAvatar, { kind: page.elf, size: 56 }))}</span><h1>${escapeHtml(r.title)}</h1></header>`;
+    : `<header class="page-head"><img class="page-photo" src="${photo(page.photo)}" alt="" width="64" height="64"><div><p class="page-group">${escapeHtml(page.group)}</p><h1>${escapeHtml(r.title)}</h1></div></header>`;
   const pn = `<nav class="pn" aria-label="Previous and next">${prev ? `<a class="pn-prev" href="${urlFor(prev.slug)}"><span>Previous</span><b>${prev.title}</b></a>` : "<span></span>"}${next ? `<a class="pn-next" href="${urlFor(next.slug)}"><span>Next</span><b>${next.title}</b></a>` : "<span></span>"}</nav>`;
   const extra = page.slug === "design-system" ? tokenGallery() : "";
   const pageTitle = isHome ? "Know-It-Elf docs" : `${r.title}, Know-It-Elf docs`;
@@ -329,7 +336,7 @@ function layout(page: Page, r: Rendered, prev?: Page, next?: Page): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(pageTitle)}</title>
 <meta name="description" content="${escapeHtml(page.blurb)}">
-<meta name="theme-color" content="#0F4433">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="${SITE}${urlFor(page.slug)}">
@@ -338,8 +345,7 @@ function layout(page: Page, r: Rendered, prev?: Page, next?: Page): string {
 <meta property="og:image" content="${SITE}/og.png">
 <meta property="og:url" content="${SITE}${urlFor(page.slug)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="${BASE}/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="${BASE}/fonts/fraunces-latin-soft-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${BASE}/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${BASE}/docs.css">
 <script src="${BASE}/docs.js" defer></script>
 </head>
@@ -355,7 +361,7 @@ function layout(page: Page, r: Rendered, prev?: Page, next?: Page): string {
     <kbd>/</kbd>
     <ul id="results" class="results" role="listbox" hidden></ul>
   </div>
-  <nav class="dh-links" aria-label="Site"><a class="play" href="/">${icon("play", 16)}<span>Play</span></a><a class="gh" href="${REPO}" aria-label="Source on GitHub">${icon("external", 18)}<span>GitHub</span></a></nav>
+  <nav class="dh-links" aria-label="Site"><a class="gh" href="${REPO}" aria-label="Source on GitHub"><span>GitHub</span></a><a class="play" href="/">Play the game</a></nav>
 </header>
 <div class="dl">
   <nav id="sidebar" class="ds" aria-label="Docs">${sidebar(page)}</nav>
@@ -369,7 +375,7 @@ ${extra}${r.html}
   </main>
   ${toc(r.headings)}
 </div>
-<footer class="df"><p>Know-It-Elf, made by Harsh Bhanushali for Netlify Unwrapped 2026. MIT licence.</p><ul aria-label="More"><li><a href="/">Play</a></li><li><a href="/how">Under the hood</a></li><li><a href="${REPO}">Source</a></li></ul></footer>
+<footer class="df"><div class="df-inner"><p>© 2026 Harsh Bhanushali. Made for Netlify Unwrapped 2026. MIT licence.</p><ul aria-label="More"><li><a href="/">Play</a></li><li><a href="/how">How it's built</a></li><li><a href="/how#photos">Photo credits</a></li><li><a href="${REPO}">Source</a></li></ul></div></footer>
 </body>
 </html>
 `;
@@ -397,9 +403,7 @@ copyFileSync("docs-site/docs.js", join(OUT, "docs.js"));
 cpSync("docs/images", join(OUT, "images"), { recursive: true });
 mkdirSync(join(OUT, "fonts"), { recursive: true });
 for (const [pkg, file] of [
-  ["@fontsource-variable/fraunces", "fraunces-latin-soft-normal.woff2"],
-  ["@fontsource-variable/archivo", "archivo-latin-wdth-normal.woff2"],
-  ["@fontsource-variable/caveat", "caveat-latin-wght-normal.woff2"],
+  ["@fontsource-variable/figtree", "figtree-latin-wght-normal.woff2"],
   ["@fontsource/jetbrains-mono", "jetbrains-mono-latin-500-normal.woff2"],
 ] as const) {
   copyFileSync(`node_modules/${pkg}/files/${file}`, join(OUT, "fonts", file));

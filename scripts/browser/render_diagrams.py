@@ -25,51 +25,51 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "diagrams"
-ARCHIVO = ROOT / "node_modules" / "@fontsource-variable" / "archivo" / "files" / "archivo-latin-wdth-normal.woff2"
+FIGTREE = ROOT / "node_modules" / "@fontsource-variable" / "figtree" / "files" / "figtree-latin-wght-normal.woff2"
 
-# Colors come from DESIGN.md: white paper printed in fir ink, with foil for notes.
+# Colors come from DESIGN.md: ink on white, hairlines, Tinsel's green tint for notes.
 THEME = {
-    "fontFamily": "Archivo Variable, Archivo, system-ui, sans-serif",
+    "fontFamily": "Figtree Variable, Figtree, system-ui, sans-serif",
     "fontSize": "15px",
     "background": "transparent",
     "primaryColor": "#FFFFFF",
-    "primaryTextColor": "#0F4433",
-    "primaryBorderColor": "#0F4433",
-    "secondaryColor": "#F2F4F0",
-    "secondaryTextColor": "#0F4433",
-    "secondaryBorderColor": "#0F4433",
-    "tertiaryColor": "#FFF0B8",
-    "tertiaryTextColor": "#0F4433",
-    "tertiaryBorderColor": "#C9993A",
-    "lineColor": "#0F4433",
-    "textColor": "#0F4433",
+    "primaryTextColor": "#222222",
+    "primaryBorderColor": "#222222",
+    "secondaryColor": "#F7F7F7",
+    "secondaryTextColor": "#222222",
+    "secondaryBorderColor": "#DDDDDD",
+    "tertiaryColor": "#E7F4EE",
+    "tertiaryTextColor": "#075A3E",
+    "tertiaryBorderColor": "#0B7A55",
+    "lineColor": "#6A6A6A",
+    "textColor": "#222222",
     "mainBkg": "#FFFFFF",
-    "nodeBorder": "#0F4433",
-    "clusterBkg": "#F2F4F0",
-    "clusterBorder": "#D8DED8",
+    "nodeBorder": "#222222",
+    "clusterBkg": "#F7F7F7",
+    "clusterBorder": "#DDDDDD",
     "edgeLabelBackground": "#FFFFFF",
     "labelBackground": "#FFFFFF",
-    "titleColor": "#0F4433",
+    "titleColor": "#222222",
     "actorBkg": "#FFFFFF",
-    "actorBorder": "#0F4433",
-    "actorTextColor": "#0F4433",
-    "actorLineColor": "#4A6B5E",
-    "signalColor": "#0F4433",
-    "signalTextColor": "#0F4433",
-    "noteBkgColor": "#FFF0B8",
-    "noteTextColor": "#0F4433",
-    "noteBorderColor": "#C9993A",
-    "activationBkgColor": "#F2F4F0",
-    "activationBorderColor": "#0F4433",
+    "actorBorder": "#222222",
+    "actorTextColor": "#222222",
+    "actorLineColor": "#C1C1C1",
+    "signalColor": "#222222",
+    "signalTextColor": "#222222",
+    "noteBkgColor": "#E7F4EE",
+    "noteTextColor": "#075A3E",
+    "noteBorderColor": "#0B7A55",
+    "activationBkgColor": "#F7F7F7",
+    "activationBorderColor": "#222222",
     "sequenceNumberColor": "#FFFFFF",
     "stateBkg": "#FFFFFF",
-    "stateLabelColor": "#0F4433",
-    "nodeTextColor": "#0F4433",
-    "stateBorder": "#0F4433",
-    "transitionColor": "#0F4433",
-    "transitionLabelColor": "#0F4433",
-    "compositeBackground": "#F2F4F0",
-    "altBackground": "#F2F4F0",
+    "stateLabelColor": "#222222",
+    "nodeTextColor": "#222222",
+    "stateBorder": "#222222",
+    "transitionColor": "#6A6A6A",
+    "transitionLabelColor": "#222222",
+    "compositeBackground": "#F7F7F7",
+    "altBackground": "#F7F7F7",
 }
 
 
@@ -85,8 +85,8 @@ def diagram_id(source: str) -> str:
 
 def font_face() -> str:
     return (
-        '@font-face{font-family:"Archivo Variable";font-weight:100 900;font-stretch:62% 125%;'
-        f'src:url("{ARCHIVO.as_uri()}") format("woff2-variations")}}'
+        '@font-face{font-family:"Figtree Variable";font-weight:300 900;'
+        f'src:url("{FIGTREE.as_uri()}") format("woff2-variations")}}'
     )
 
 
@@ -105,7 +105,7 @@ async def main() -> int:
             blocks[diagram_id(match.group(1))] = match.group(1).strip()
     OUT.mkdir(parents=True, exist_ok=True)
 
-    page_html = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_face()} body{{font-family:'Archivo Variable'}}</style></head><body><div id='out'></div></body></html>"
+    page_html = f"<!doctype html><html><head><meta charset='utf-8'><style>{font_face()} body{{font-family:'Figtree Variable'}}</style></head><body><div id='out'></div></body></html>"
 
     async with async_playwright() as p:
         chrome = os.environ.get("CHROME")
