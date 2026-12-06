@@ -10,6 +10,7 @@ import Shredder from "../components/bits/Shredder.tsx";
 import { api } from "../lib/api.ts";
 import { onLinkClick } from "../lib/router.ts";
 import { getItemSlot } from "../lib/deckClient.ts";
+import { drawWishImage, wishImageName } from "../lib/wishImage.ts";
 
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -18,6 +19,8 @@ export function CardPage({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
   const [stage, setStage] = useState<"card" | "shredding" | "deleted">("card");
   const [deleteError, setDeleteError] = useState<string>();
+  const [image, setImage] = useState<Blob>();
+  const [imageState, setImageState] = useState<"idle" | "working" | "saved" | "failed">("idle");
 
   useEffect(() => {
     api
@@ -25,6 +28,26 @@ export function CardPage({ token }: { token: string }) {
       .then((c) => setCard(c ?? null))
       .catch(() => setCard(null));
   }, [token]);
+
+  // Draw the picture once the page is idle, so "Save as image" can share it straight
+  // away (phones only allow sharing a file right after a tap).
+  useEffect(() => {
+    if (!card) return;
+    let alive = true;
+    const run = () => {
+      drawWishImage(card)
+        .then((blob) => alive && setImage(blob))
+        .catch(() => undefined);
+    };
+    // Safari has no requestIdleCallback.
+    const hasIdle = typeof window.requestIdleCallback === "function";
+    const id = hasIdle ? window.requestIdleCallback(run, { timeout: 2_500 }) : window.setTimeout(run, 800);
+    return () => {
+      alive = false;
+      if (hasIdle) window.cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+  }, [card]);
 
   if (stage === "deleted") {
     return (
@@ -87,6 +110,38 @@ export function CardPage({ token }: { token: string }) {
       await navigator.share({ title: `${card.name}'s wish card`, text, url: location.href });
     } catch {
       // cancelled
+    }
+  };
+  const saveImage = async () => {
+    setImageState("working");
+    try {
+      const blob = image ?? (await drawWishImage(card));
+      const file = new File([blob], wishImageName(card.name), { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `${card.name}'s wish card` });
+          setImageState("idle");
+          return;
+        } catch (error) {
+          if ((error as Error).name === "AbortError") {
+            setImageState("idle");
+            return;
+          }
+          // Sharing a file wasn't allowed here: download it instead.
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setImageState("saved");
+      setTimeout(() => setImageState("idle"), 2_500);
+    } catch {
+      setImageState("failed");
     }
   };
   const remove = async () => {
@@ -195,6 +250,9 @@ export function CardPage({ token }: { token: string }) {
               <Icon name="share" /> Share
             </button>
           )}
+          <button type="button" className="btn" onClick={() => void saveImage()} disabled={imageState === "working"} aria-describedby="image-note">
+            <Icon name={imageState === "saved" ? "copied" : "image"} /> {imageState === "saved" ? "Saved" : imageState === "working" ? "Drawing…" : "Save as image"}
+          </button>
           <HoldButton
             className="hold-delete"
             onHold={() => void remove()}
@@ -220,6 +278,11 @@ export function CardPage({ token }: { token: string }) {
             {deleteError}
           </p>
         )}
+        <p className="fine" id="image-note">
+          {imageState === "failed"
+            ? "Couldn't draw the picture on this browser. Copy as text instead."
+            : "The picture shows your gifts and Tinsel's read, not the link, so you can post it anywhere."}
+        </p>
         <p className="fine">A private link: only people you share it with can see it. Deleted automatically on 31 January 2027.</p>
       </article>
       <p className="after-card">

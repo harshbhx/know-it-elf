@@ -3360,3 +3360,56 @@ button.gift:focus-visible .gift-photo {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Print ──────────────────────────────────────────────────────────────
+   A wish card prints as a clean page for the fridge: no header, footer or
+   buttons, photos in colour, three wants in a row. */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  .topnav,
+  .footer,
+  .legal,
+  .wish-actions,
+  .after-card,
+  .wish .fine,
+  .banner,
+  .toast {
+    display: none !important;
+  }
+
+  body {
+    background: var(--color-canvas);
+  }
+
+  .wish {
+    max-width: none;
+    padding: 0;
+  }
+
+  .wish-wants {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-6);
+  }
+
+  .wish section,
+  .wish-wants li,
+  .wish-elf {
+    break-inside: avoid;
+  }
+
+  .gift-photo,
+  .gift-photo img,
+  .rank-badge,
+  .wish-elf {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .gift-photo img {
+    opacity: 1 !important;
+  }
+}
