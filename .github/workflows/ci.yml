@@ -38,5 +38,72 @@ jobs:
           npx vite build
           node scripts/postbuild.mjs
           npm run docs -- --strict
+      - name: Bundle sizes
+        run: |
+          {
+            echo "### Bundle sizes"
+            echo
+            echo "| File | Size | Gzipped |"
+            echo "| --- | ---: | ---: |"
+            for f in dist/assets/*.js dist/assets/*.css; do
+              raw=$(wc -c < "$f"); gz=$(gzip -9c "$f" | wc -c)
+              awk -v n="$(basename "$f")" -v r="$raw" -v g="$gz" 'BEGIN { printf "| %s | %.1f kB | %.1f kB |\n", n, r / 1024, g / 1024 }'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: End to end (WebSockets, restart drill, real restart)
         run: npm run e2e
+
+  browser:
+    name: Browser (tours, CSP, accessibility)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Build the site
+        run: |
+          npx vite build
+          node scripts/postbuild.mjs
+          npm run docs -- --strict
+      - name: Install Playwright and Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Start the site with the local Netlify Server stand-in
+        env:
+          AI_KILL: "1"
+          KIE_STORE: memory
+        run: |
+          nohup npx tsx scripts/dev-server.ts --static --port 8788 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8788/api/health > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: Solo tour (desktop)
+        run: python scripts/browser/solo_tour.py
+        env:
+          KIE_SHOTS: shots
+      - name: Party tour (a TV and three phones)
+        run: python scripts/browser/party_tour.py
+        env:
+          KIE_SHOTS: shots
+      - name: Content Security Policy play-through
+        run: python scripts/browser/security_check.py
+      - name: Accessibility scan (axe)
+        run: python scripts/browser/a11y_scan.py
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ github.sha }}
+          path: |
+            shots/
+            server.log
+          retention-days: 14
+
