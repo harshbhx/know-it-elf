@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import deckJson from "../../data/deck.json" with { type: "json" };
 import { Icon } from "../components/Icon.tsx";
 import { CatalogPage, GiftTile, LETTERS, Shell } from "../components/ui.tsx";
-import { CoalMark, PlayerDot, RankMark, TinselSeal, type AvatarColor, type Rank } from "../components/Marks.tsx";
+import { CoalGlyph, CoalMark, FavouriteBadge, PlayerDot, RankMark, TinselSeal, type AvatarColor, type Rank } from "../components/Marks.tsx";
 import type { Card, Seat, Slot } from "../../shared/types.ts";
-import { api, type Stats } from "../lib/api.ts";
+import { api, type MostWanted, type Stats } from "../lib/api.ts";
 import { SLOT_NAMES } from "../lib/format.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import type { IconName } from "../lib/icons.ts";
 import { scenePhoto } from "../lib/photos.ts";
-import { onLinkClick } from "../lib/router.ts";
+import { navigate, onLinkClick } from "../lib/router.ts";
+import { saveJoinDraft } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
 
 // ── The demo: one round, played out on a real board ─────────────────────
@@ -204,7 +205,10 @@ function priceLine(tiers: number[]): string {
   return `${inr(Math.min(...prices))} to ${inr(Math.max(...prices))}`;
 }
 
-function DeckBrowser() {
+const cardOf = (item: DeckItem): Card => ({ id: item.id, name: item.name, slot: item.slot, icon: item.icon, tags: item.tags });
+const itemById = new Map(DECK.items.map((item) => [item.id, item]));
+
+function DeckBrowser({ favourites }: { favourites: Set<string> }) {
   const [kind, setKind] = useState<Slot | "all">("all");
   const [open, setOpen] = useState(false);
   const items = useMemo(() => (kind === "all" ? MIXED : DECK.items.filter((i) => i.slot === kind)), [kind]);
@@ -231,7 +235,11 @@ function DeckBrowser() {
       <ul className="deck-grid" aria-label={kind === "all" ? "Every gift" : `${SLOT_NAMES[kind]} gifts`}>
         {shown.map((item) => (
           <li key={item.id}>
-            <GiftTile card={{ ...item, tags: item.tags }} label={item.name} />
+            <GiftTile
+              card={cardOf(item)}
+              label={favourites.has(item.id) ? `${item.name}, a giftee favourite` : item.name}
+              badge={favourites.has(item.id) ? <FavouriteBadge /> : undefined}
+            />
             <span className="deck-price">{priceLine(item.tiers)}</span>
           </li>
         ))}
@@ -244,6 +252,121 @@ function DeckBrowser() {
         </div>
       )}
     </>
+  );
+}
+
+// ── Join from the front page ────────────────────────────────────────────
+
+/**
+ * The Airbnb search bar, repurposed (DESIGN.md, "Join pill"): room code and
+ * name, then the red orb. It hands the name to /join and joins straight away.
+ */
+function JoinPill() {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string>();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const room = code.trim().toUpperCase();
+    if (!/^[A-Z]{4,6}$/.test(room)) {
+      setError("Type the 4-letter room code from the TV.");
+      return;
+    }
+    if (/[AEIOUY]/.test(room)) {
+      setError("Room codes never have vowels. Check the code on the TV.");
+      return;
+    }
+    unlockAudio();
+    // With the name field on screen, join straight away; on a phone (no name
+    // field here) /join asks for a name first, with the code filled in.
+    if (nameRef.current?.offsetParent) saveJoinDraft({ room, name: name.trim() });
+    navigate(`/join/${room}`);
+  };
+  return (
+    <>
+      <form className="join-pill" onSubmit={submit} aria-label="Join a party" noValidate>
+        <label className="join-seg">
+          <span>Room code</span>
+          <input
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.replace(/[^a-z]/gi, "").toUpperCase());
+              setError(undefined);
+            }}
+            placeholder="On the TV"
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={6}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "join-error" : undefined}
+          />
+        </label>
+        <label className="join-seg">
+          <span>Your name</span>
+          <input
+            ref={nameRef}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Or get an elf name"
+            maxLength={14}
+            autoComplete="nickname"
+          />
+        </label>
+        <button type="submit" className="join-orb" aria-label="Join the party">
+          <Icon name="arrow" size={20} />
+          <span>Join</span>
+        </button>
+      </form>
+      {error && (
+        <p className="join-error" id="join-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+// ── What giftees actually want (live, from the server) ──────────────────
+
+/** Shown once enough boards have been revealed for the counts to mean something. */
+const MIN_BOARDS = 5;
+
+function WantedSection({ data }: { data: MostWanted }) {
+  const wanted = data.wanted.filter((w) => itemById.has(w.id));
+  const coal = data.coal.filter((c) => itemById.has(c.id));
+  return (
+    <section className="section wrap" aria-labelledby="wanted-title">
+      <div className="section-head">
+        <div>
+          <h2 id="wanted-title">What giftees actually want</h2>
+          <p>
+            The game server counts every reveal from every party and solo game: {data.boards.toLocaleString("en")} boards ranked so far. These gifts
+            get ranked highest when they come up.
+          </p>
+        </div>
+      </div>
+      <ul className="deck-grid wanted-grid">
+        {wanted.map((w, i) => (
+          <li key={w.id}>
+            <GiftTile card={cardOf(itemById.get(w.id)!)} label={w.name} badge={i < 3 ? <FavouriteBadge /> : undefined} />
+            <span className="deck-price">
+              {w.first > 0 ? `Ranked 1st on ${w.first} of ${w.shown} boards` : `In the top three on ${w.top3} of ${w.shown} boards`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {coal.length > 0 && (
+        <p className="wanted-coal">
+          <CoalGlyph size={24} />
+          <span>
+            <b>Most often the coal:</b> {coal.map((c) => c.name.toLowerCase()).join(", ")}.
+          </span>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -300,12 +423,19 @@ const STEPS = [
 
 export function Landing() {
   const [stats, setStats] = useState<Stats>();
+  const [wanted, setWanted] = useState<MostWanted>();
   useEffect(() => {
     api
       .stats()
       .then(setStats)
       .catch(() => undefined);
+    api
+      .mostWanted()
+      .then(setWanted)
+      .catch(() => undefined);
   }, []);
+  const showWanted = !!wanted && wanted.boards >= MIN_BOARDS && wanted.wanted.length >= 3;
+  const favourites = useMemo(() => new Set(showWanted ? wanted!.wanted.slice(0, 3).map((w) => w.id) : []), [wanted, showWanted]);
   const g = stats?.global;
   const tally = g && g.humanTurnsWon + g.elfTurnsWon > 0 ? g : undefined;
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -330,12 +460,7 @@ export function Landing() {
               <Icon name="host" size={20} /> Host a party on a TV
             </a>
           </div>
-          <p className="join-line">
-            <Icon name="join" size={18} /> Got a room code?
-            <a href="/join" onClick={go}>
-              Join from your phone
-            </a>
-          </p>
+          <JoinPill />
           <p className="hero-fine">A solo game takes about four minutes. No sign-up, nothing to install.</p>
         </div>
         <Demo />
@@ -376,8 +501,10 @@ export function Landing() {
             <p>Every board deals eight of these at one budget. Practical things, experiences, treats and a few wildcards, for Indian and global budgets.</p>
           </div>
         </div>
-        <DeckBrowser />
+        <DeckBrowser favourites={favourites} />
       </section>
+
+      {showWanted && <WantedSection data={wanted!} />}
 
       <section className="section wrap" aria-labelledby="seal-title">
         <div className="split seal-split">

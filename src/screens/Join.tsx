@@ -7,15 +7,19 @@ import { ConnectionBanner, LEAD_MS, PickBoard, RankBoard, STEP_MS } from "../com
 import { buzz } from "../lib/haptics.ts";
 import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
-import { clearSession, loadSession, saveSession } from "../lib/storage.ts";
+import { clearSession, loadSession, saveSession, takeJoinDraft } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
 import { useGame, useWakeLock } from "../lib/socket.ts";
 
 export function Join({ code }: { code?: string }) {
   const session = code ? loadSession("player", code) : undefined;
-  const [joined, setJoined] = useState<{ room: string; name: string; line: string } | undefined>(
-    session?.seatToken && code ? { room: code, name: "", line: "" } : undefined,
-  );
+  const [joined, setJoined] = useState<{ room: string; name: string; line: string } | undefined>(() => {
+    if (!code) return undefined;
+    if (session?.seatToken) return { room: code, name: "", line: "" };
+    // Came from the join pill on the front page: join straight away.
+    const draft = takeJoinDraft(code);
+    return draft ? { room: code, name: draft.name, line: "" } : undefined;
+  });
   const [room, setRoom] = useState(code ?? "");
   const [name, setName] = useState("");
   const [line, setLine] = useState("");

@@ -227,6 +227,12 @@ components:
     typography: "{typography.badge}"
     rounded: "{rounded.full}"
     padding: 4px 10px
+  favourite-badge:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    padding: 4px 12px
   gift-wrap:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.canvas}"
@@ -571,6 +577,7 @@ The heart of the system. A 1:1 photo with 14 px corners; the letter key (A to H)
 | Coal badge | An ink circle with a thumbs-down, the photo greyed out | The gift they'd hate |
 | Avatar | A 28 to 32 px circle in the player's colour with their initial and a white ring | Who guessed this gift |
 | Tinsel chip | A green pill with a lock and "Tinsel" | Tinsel's sealed guess |
+| Giftee favourite | A white pill with bold text at the top left, Airbnb's "Guest favourite" | One of the three gifts giftees rank highest, counted by the server from every reveal |
 
 Ranks are numerals and shapes as well as colour, so nothing depends on colour alone.
 

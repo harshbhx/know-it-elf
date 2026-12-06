@@ -245,6 +245,7 @@ export function GiftTile({
   label,
   current,
   wrap,
+  badge,
 }: {
   card: Card;
   letter?: string;
@@ -261,6 +262,8 @@ export function GiftTile({
   current?: boolean;
   /** Gift wrap over the photo during the reveal; it comes off when `open` turns true. */
   wrap?: { open: boolean; look: number; big?: boolean };
+  /** A small badge in the photo's top-left corner (when there's no letter key). */
+  badge?: ReactNode;
 }) {
   const className = ["gift", selected && "is-marked", coal && "is-coal", dimmed && "is-dimmed", miss && "is-miss", current && "is-current"]
     .filter(Boolean)
@@ -270,7 +273,7 @@ export function GiftTile({
       <span className="gift-photo">
         <GiftPhoto card={card} />
         {wrap && <GiftWrap {...wrap} />}
-        {letter && <span className="gift-key">{letter}</span>}
+        {letter ? <span className="gift-key">{letter}</span> : badge}
         {marks && <span className="gift-marks">{marks}</span>}
         {dots && <span className="gift-dots">{dots}</span>}
       </span>

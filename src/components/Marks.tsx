@@ -175,3 +175,11 @@ export function TinselSeal({ size = 30, chip = false, title }: { size?: number; 
 export function YouMark({ children }: { children: ReactNode }) {
   return <mark className="you-mark">{children}</mark>;
 }
+
+/**
+ * Airbnb's "Guest favourite", for gifts: a white pill at the photo's top left on
+ * gifts that giftees rank highest, as counted by the server from every reveal.
+ */
+export function FavouriteBadge() {
+  return <span className="fav-badge">Giftee favourite</span>;
+}

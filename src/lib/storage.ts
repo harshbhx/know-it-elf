@@ -49,3 +49,28 @@ export function saveSession(kind: "solo" | "player" | "host", session: Omit<Sess
 export function clearSession(kind: "solo" | "player" | "host", room?: string): void {
   forget(room ? `kie:${kind}:${room}` : `kie:${kind}`);
 }
+
+/**
+ * The front page's join pill hands the room and name to /join in session
+ * storage (never in the URL), and /join joins straight away. One use only.
+ */
+export function saveJoinDraft(draft: { room: string; name: string }): void {
+  try {
+    sessionStorage.setItem("kie:join-draft", JSON.stringify({ ...draft, at: Date.now() }));
+  } catch {
+    // ignore
+  }
+}
+
+export function takeJoinDraft(room: string): { name: string } | undefined {
+  try {
+    const raw = sessionStorage.getItem("kie:join-draft");
+    sessionStorage.removeItem("kie:join-draft");
+    if (!raw) return undefined;
+    const draft = JSON.parse(raw) as { room?: unknown; name?: unknown; at?: unknown };
+    if (draft.room !== room || typeof draft.at !== "number" || Date.now() - draft.at > 60_000) return undefined;
+    return { name: typeof draft.name === "string" ? draft.name.slice(0, 14) : "" };
+  } catch {
+    return undefined;
+  }
+}
