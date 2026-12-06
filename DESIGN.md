@@ -227,6 +227,10 @@ components:
     typography: "{typography.badge}"
     rounded: "{rounded.full}"
     padding: 4px 10px
+  gift-wrap:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.canvas}"
+    rounded: "{rounded.md}"
   rank-badge:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.on-dark}"
@@ -569,6 +573,10 @@ The heart of the system. A 1:1 photo with 14 px corners; the letter key (A to H)
 | Tinsel chip | A green pill with a lock and "Tinsel" | Tinsel's sealed guess |
 
 Ranks are numerals and shapes as well as colour, so nothing depends on colour alone.
+
+### Gift wrap
+
+The reveal opens on a board of wrapped presents. Three papers from the palette, in turn: Ribbon red with a white ribbon and pinstripes, ink with a Ribbon ribbon and dots, and white with a Ribbon ribbon and soft stripes; a bow sits where the ribbons cross. Each mark unwraps its gift: the bow lifts, the ribbon slides off and the paper splits from the middle (`--motion-slow`, `--ease-enter`). The 1st choice comes off slower and further and the photo lifts for a moment. Gifts nobody picked come unwrapped last, then dim. Player avatars and Tinsel's chip sit on top of the paper, so you can see who picked what before it opens. With reduced motion the paper simply goes.
 
 ### Side card and lock-in card
 

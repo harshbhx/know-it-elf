@@ -244,6 +244,7 @@ export function GiftTile({
   disabled,
   label,
   current,
+  wrap,
 }: {
   card: Card;
   letter?: string;
@@ -258,6 +259,8 @@ export function GiftTile({
   label?: string;
   /** The mark that just landed, during the reveal. */
   current?: boolean;
+  /** Gift wrap over the photo during the reveal; it comes off when `open` turns true. */
+  wrap?: { open: boolean; look: number; big?: boolean };
 }) {
   const className = ["gift", selected && "is-marked", coal && "is-coal", dimmed && "is-dimmed", miss && "is-miss", current && "is-current"]
     .filter(Boolean)
@@ -266,6 +269,7 @@ export function GiftTile({
     <>
       <span className="gift-photo">
         <GiftPhoto card={card} />
+        {wrap && <GiftWrap {...wrap} />}
         {letter && <span className="gift-key">{letter}</span>}
         {marks && <span className="gift-marks">{marks}</span>}
         {dots && <span className="gift-dots">{dots}</span>}
@@ -296,6 +300,30 @@ export function GiftTile({
     >
       {body}
     </button>
+  );
+}
+
+/**
+ * Wrapping paper over a gift photo. Three looks from the palette: red paper
+ * with a white ribbon, ink paper with a red ribbon, white paper with a red
+ * ribbon. When `open` turns true the bow lifts, the ribbon slides off and the
+ * paper splits apart (instantly with reduced motion).
+ */
+export function GiftWrap({ open, look, big }: { open: boolean; look: number; big?: boolean }) {
+  return (
+    <span className={`giftwrap giftwrap-${look % 3}${big ? " giftwrap-big" : ""}`} data-open={open ? "" : undefined} aria-hidden="true">
+      <span className="giftwrap-half giftwrap-l" />
+      <span className="giftwrap-half giftwrap-r" />
+      <span className="giftwrap-ribbon giftwrap-v" />
+      <span className="giftwrap-ribbon giftwrap-h" />
+      <svg className="giftwrap-bow" viewBox="0 0 64 44" focusable="false">
+        <path d="M32 21C27 9 15 1 8.5 5.5 2 10 6.5 21 32 21z" />
+        <path d="M32 21C37 9 49 1 55.5 5.5 62 10 57.5 21 32 21z" />
+        <path d="M29.5 23 21 41l6.2-1.6 3.6 4.1L33 23z" />
+        <path d="M34.5 23 43 41l-6.2-1.6-3.6 4.1L31 23z" />
+        <circle cx="32" cy="21.5" r="5.2" />
+      </svg>
+    </span>
   );
 }
 

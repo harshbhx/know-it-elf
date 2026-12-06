@@ -626,6 +626,155 @@ button.gift:focus-visible .gift-photo {
   opacity: 0.4;
 }
 
+/* ── Gift wrap (the reveal) ─────────────────────────────────────────────
+   Every gift on the board is wrapped when the reveal starts. Each mark
+   unwraps its gift: the bow lifts, the ribbon slides off and the paper
+   splits. The 1st choice comes off slower and further. */
+
+.giftwrap {
+  --paper: var(--color-primary);
+  --paper-line: color-mix(in srgb, var(--color-primary) 86%, var(--color-scrim));
+  --ribbon: var(--color-canvas);
+  --ribbon-edge: color-mix(in srgb, var(--color-canvas) 82%, var(--color-scrim));
+  --open-ms: 520ms;
+  --spread: 104%;
+  --tilt: 7deg;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--ribbon);
+  pointer-events: none;
+}
+
+.giftwrap-1 {
+  --paper: var(--color-ink);
+  --paper-line: color-mix(in srgb, var(--color-canvas) 14%, var(--color-ink));
+  --ribbon: var(--color-primary);
+  --ribbon-edge: var(--color-primary-active);
+}
+
+.giftwrap-2 {
+  --paper: var(--color-canvas);
+  --paper-line: color-mix(in srgb, var(--color-primary) 16%, var(--color-canvas));
+  --ribbon: var(--color-primary);
+  --ribbon-edge: var(--color-primary-active);
+}
+
+.giftwrap-half {
+  position: absolute;
+  top: -2%;
+  bottom: -2%;
+  width: 51%;
+  background: repeating-linear-gradient(135deg, var(--paper) 0 12px, var(--paper-line) 12px 14px);
+  transition: transform var(--open-ms) var(--ease-enter) 180ms;
+}
+
+.giftwrap-1 .giftwrap-half {
+  background:
+    radial-gradient(circle, var(--paper-line) 0 2px, transparent 2.5px) 0 0 / 16px 16px,
+    var(--paper);
+}
+
+.giftwrap-2 .giftwrap-half {
+  background: repeating-linear-gradient(45deg, var(--paper) 0 10px, var(--paper-line) 10px 20px);
+}
+
+.giftwrap-l {
+  left: 0;
+  transform-origin: 0 100%;
+}
+
+.giftwrap-r {
+  right: 0;
+  transform-origin: 100% 100%;
+}
+
+.giftwrap-ribbon {
+  position: absolute;
+  background: var(--ribbon);
+  box-shadow:
+    inset 0 0 0 1px var(--ribbon-edge),
+    0 0 0 1px color-mix(in srgb, var(--color-scrim) 8%, transparent);
+  transition: transform var(--motion-slow) var(--ease-standard) 60ms;
+}
+
+.giftwrap-v {
+  top: -2%;
+  bottom: -2%;
+  left: 50%;
+  width: 13%;
+  transform: translateX(-50%);
+}
+
+.giftwrap-h {
+  top: 50%;
+  right: -2%;
+  left: -2%;
+  height: 13%;
+  transform: translateY(-50%);
+}
+
+.giftwrap-bow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46%;
+  fill: currentColor;
+  stroke: var(--ribbon-edge);
+  stroke-width: 1.2;
+  transform: translate(-50%, -49%);
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-scrim) 22%, transparent));
+  transition:
+    transform var(--motion-medium) var(--ease-pop),
+    opacity var(--motion-medium) var(--ease-standard);
+}
+
+.giftwrap[data-open] {
+  visibility: hidden;
+  transition: visibility 0s linear calc(var(--open-ms) + 260ms);
+}
+
+.giftwrap[data-open] .giftwrap-bow {
+  opacity: 0;
+  transform: translate(-50%, -110%) scale(1.25) rotate(-14deg);
+}
+
+.giftwrap[data-open] .giftwrap-v {
+  transform: translate(-50%, -106%);
+}
+
+.giftwrap[data-open] .giftwrap-h {
+  transform: translate(106%, -50%);
+}
+
+.giftwrap[data-open] .giftwrap-l {
+  transform: translateX(calc(var(--spread) * -1)) rotate(calc(var(--tilt) * -1));
+}
+
+.giftwrap[data-open] .giftwrap-r {
+  transform: translateX(var(--spread)) rotate(var(--tilt));
+}
+
+.giftwrap-big {
+  --open-ms: 820ms;
+  --spread: 112%;
+  --tilt: 14deg;
+}
+
+/* The 1st choice lifts off the page as its wrap comes away. */
+.gift.is-current.is-marked .gift-photo:has(.giftwrap-big[data-open]) {
+  animation: lift 1.1s var(--ease-pop) both;
+}
+
+@keyframes lift {
+  40% {
+    transform: scale(1.045);
+    box-shadow: var(--shadow-float);
+  }
+}
+
 .photo-fallback {
   display: grid;
   place-items: center;
@@ -3045,6 +3194,10 @@ button.gift:focus-visible .gift-photo {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .giftwrap[data-open] {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

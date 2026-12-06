@@ -424,6 +424,10 @@ export function TimerRing({ remainingMs, totalMs = 30_000, paused }: { remaining
 // ── Reveal ──────────────────────────────────────────────────────────────
 
 export const STEP_MS = 1_600;
+/** The board sits wrapped for this long before the first mark lands. */
+export const LEAD_MS = 700;
+/** Gifts nobody picked or ranked come unwrapped this long after the last mark. */
+const REST_MS = 1_400;
 
 const STEP_TITLES = { coal: "Coal", miss: "Missed", third: "3rd choice", second: "2nd choice", first: "1st choice" } as const;
 
@@ -457,16 +461,25 @@ export function RevealTheatre({
   const turn = view.turn!;
   const reveal = turn.reveal!;
   const total = reveal.steps.length;
-  const startShown = Math.min(total, Math.floor(view.phaseElapsedMs / STEP_MS) + 1);
+  const elapsed = view.phaseElapsedMs;
+  const startShown = elapsed < LEAD_MS ? 0 : Math.min(total, Math.floor((elapsed - LEAD_MS) / STEP_MS) + 1);
   const [shown, setShown] = useState(startShown);
+  const [restOpen, setRestOpen] = useState(elapsed > LEAD_MS + total * STEP_MS);
   const [verified, setVerified] = useState<boolean>();
   const doneRef = useRef(false);
+  const boardRef = useRef<HTMLDivElement>(null);
   const key = `${turn.index}`;
   const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
 
   useEffect(() => {
     setShown(startShown);
+    setRestOpen(elapsed > LEAD_MS + total * STEP_MS);
     doneRef.current = false;
+    // Bring the wrapped board into view: after locking in, the page is often scrolled down to the button.
+    const board = boardRef.current;
+    if (board && board.getBoundingClientRect().top < 0) {
+      board.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
   }, [key]);
 
   useEffect(() => {
@@ -477,13 +490,20 @@ export function RevealTheatre({
       }
       return;
     }
-    const id = setTimeout(() => setShown((n) => n + 1), STEP_MS);
+    const id = setTimeout(() => setShown((n) => n + 1), shown === 0 ? LEAD_MS : STEP_MS);
     return () => clearTimeout(id);
   }, [shown, total]);
 
   useEffect(() => {
+    if (shown < total || restOpen) return;
+    const id = setTimeout(() => setRestOpen(true), REST_MS);
+    return () => clearTimeout(id);
+  }, [shown, total, restOpen]);
+
+  useEffect(() => {
     const step = reveal.steps[shown - 1];
     if (!step) return;
+    sfx.rustle();
     if (step.kind === "coal") sfx.thud();
     else if (step.kind === "miss") sfx.whoosh();
     else sfx.chime(step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3);
@@ -531,7 +551,7 @@ export function RevealTheatre({
   }
 
   return (
-    <div className="reveal" aria-live="polite">
+    <div className="reveal" aria-live="polite" ref={boardRef}>
       <CatalogPage title={title} meta={meta} className="is-reveal">
         <div className="board" role="list" aria-label="The board, as revealed so far">
           {turn.board.map((card, i) => {
@@ -547,7 +567,8 @@ export function RevealTheatre({
                 miss={m.miss}
                 selected={!!m.rank}
                 current={m.current}
-                dimmed={allShown && !m.rank && !m.coal && !m.miss}
+                wrap={{ open: marks.has(card.id) || restOpen, look: i, big: m.rank === 1 }}
+                dimmed={allShown && restOpen && !m.rank && !m.coal && !m.miss}
                 label={`${LETTERS[i]}: ${card.name}${m.rank ? `, ${RANK_WORDS[m.rank]} choice` : m.coal ? ", coal" : ""}${pickers.length ? `, picked by ${joinNames(pickers.map(nameOf))}` : ""}${elfHere ? ", Tinsel's guess" : ""}`}
                 marks={m.rank ? <RankMark rank={m.rank} /> : m.coal ? <CoalMark /> : undefined}
                 dots={

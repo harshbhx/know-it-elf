@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
 import { CoalMark, PlayerDot, RankMark, TinselSeal, avatarColors, type AvatarColor } from "../components/Marks.tsx";
 import { GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
-import { ConnectionBanner, PickBoard, RankBoard } from "../components/game.tsx";
+import { ConnectionBanner, LEAD_MS, PickBoard, RankBoard, STEP_MS } from "../components/game.tsx";
+import { buzz } from "../lib/haptics.ts";
 import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
 import { clearSession, loadSession, saveSession } from "../lib/storage.ts";
@@ -317,32 +318,90 @@ function PhoneBody({
         </section>
       );
     }
+    // Your result waits until the TV unwraps your pick, so the phone never spoils the reveal.
+    const myStep = myPick ? reveal.steps.findIndex((step) => step.cardIds.includes(myPick)) : -1;
     return (
-      <section className="page phone-card">
-        <h1>{pts === undefined ? "You didn't pick in time" : pts >= 3 ? "Nailed it" : pts > 0 ? "Close" : pts < 0 ? "Coal. Ouch." : "Missed it"}</h1>
-        {pickedIndex >= 0 && mySeat && (
-          <div className="mini-tile">
-            <GiftTile
-              card={turn.board[pickedIndex]!}
-              letter={LETTERS[pickedIndex]}
-              selected={typeof myRank === "number"}
-              coal={myRank === "coal"}
-              marks={typeof myRank === "number" ? <RankMark rank={myRank} /> : myRank === "coal" ? <CoalMark /> : undefined}
-              dots={<PlayerDot seat={mySeat} colors={colors} />}
-            />
-          </div>
+      <PhoneResult
+        key={turn.index}
+        revealAt={view.phase === "scores" || myStep < 0 ? 0 : LEAD_MS + myStep * STEP_MS}
+        elapsed={view.phaseElapsedMs}
+        buzzAs={pts === undefined ? undefined : pts > 0 ? "win" : pts < 0 ? "coal" : "tap"}
+      >
+        {(ready) => (
+          <section className="page phone-card" aria-live="polite">
+            <h1>
+              {!ready
+                ? "Watch the TV"
+                : pts === undefined
+                  ? "You didn't pick in time"
+                  : pts >= 3
+                    ? "Nailed it"
+                    : pts > 0
+                      ? "Close"
+                      : pts < 0
+                        ? "Coal. Ouch."
+                        : "Missed it"}
+            </h1>
+            {pickedIndex >= 0 && mySeat && (
+              <div className="mini-tile">
+                <GiftTile
+                  card={turn.board[pickedIndex]!}
+                  letter={LETTERS[pickedIndex]}
+                  selected={ready && typeof myRank === "number"}
+                  coal={ready && myRank === "coal"}
+                  current={ready}
+                  wrap={{ open: ready, look: pickedIndex, big: myRank === 1 }}
+                  marks={!ready ? undefined : typeof myRank === "number" ? <RankMark rank={myRank} /> : myRank === "coal" ? <CoalMark /> : undefined}
+                  dots={<PlayerDot seat={mySeat} colors={colors} />}
+                />
+              </div>
+            )}
+            {!ready && <p className="dim">Your pick comes out of its wrapping in a moment.</p>}
+            {ready && pts !== undefined && (
+              <p className={`points big${pts < 0 ? " is-minus" : pts > 0 ? " is-plus" : ""}`}>
+                {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"}
+                {reveal.elfBeaters.includes(me!) && <span className="beat-note"> and +1 for beating the elf</span>}
+              </p>
+            )}
+            {ready && (
+              <p className="dim">
+                {giftee ? `${giftee.name}'s` : "Their"} 1st choice was {first.name}.
+              </p>
+            )}
+          </section>
         )}
-        {pts !== undefined && (
-          <p className={`points big${pts < 0 ? " is-minus" : pts > 0 ? " is-plus" : ""}`}>
-            {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"}
-            {reveal.elfBeaters.includes(me!) && <span className="beat-note"> and +1 for beating the elf</span>}
-          </p>
-        )}
-        <p className="dim">
-          {giftee ? `${giftee.name}'s` : "Their"} 1st choice was {first.name}.
-        </p>
-      </section>
+      </PhoneResult>
     );
   }
   return null;
+}
+
+/**
+ * Renders `children(false)` until `revealAt` ms into the reveal (the moment
+ * the TV unwraps this player's pick), then `children(true)`, with a buzz.
+ * The same tile stays on screen, so its wrapping comes off in place.
+ */
+function PhoneResult({
+  revealAt,
+  elapsed,
+  buzzAs,
+  children,
+}: {
+  revealAt: number;
+  elapsed: number;
+  buzzAs?: Parameters<typeof buzz>[0];
+  children: (ready: boolean) => React.ReactNode;
+}) {
+  const [ready, setReady] = useState(() => elapsed >= revealAt);
+  useEffect(() => {
+    if (ready) return;
+    const id = setTimeout(() => {
+      setReady(true);
+      if (buzzAs) buzz(buzzAs);
+    }, revealAt - elapsed);
+    return () => clearTimeout(id);
+    // Timed once per turn (the parent keys this by turn), so later views don't restart the clock.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <>{children(ready)}</>;
 }
