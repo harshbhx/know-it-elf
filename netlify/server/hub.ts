@@ -8,7 +8,7 @@ import { aiMode, aiStats, cardRead, tinselRank } from "./ai.ts";
 import { INSTANCE_ID, STARTED_AT, isRoomCode, newRoomCode, newSalt, newToken, randomSeed, sha256 } from "./runtime.ts";
 import { bump, flushStats, getStats } from "./stats.ts";
 import { flushGifts, tallyRevealedTurn } from "./gifts.ts";
-import { Counter, RateLimit } from "./limits.ts";
+import { Counter, RateLimit, networkKey } from "./limits.ts";
 import { keys, kv } from "./store.ts";
 
 export interface SocketLike {
@@ -27,6 +27,8 @@ interface Conn {
   seatId?: string;
   isHost: boolean;
   ip: string;
+  /** The network the limits count this socket under (undefined: the address isn't known). */
+  net?: string;
   country?: string;
   messages: number[];
   helloTimer?: ReturnType<typeof setTimeout>;
@@ -60,8 +62,12 @@ export const LIMITS = {
   /** One household (a party on one Wi-Fi) needs about ten; reconnects briefly double that. */
   socketsPerIp: 24,
   maxRooms: 80,
-  /** New solo games per IP per ten minutes. */
-  soloRoomsPerIp: 8,
+  /**
+   * New solo games per network per ten minutes. Generous on purpose: rooms
+   * nobody is connected to are put away when the server fills, so this only
+   * stops churn, and an office of people trying the game shares one address.
+   */
+  soloRoomsPerIp: 12,
   /** A room with nobody connected for this long can be put away (saved to Blobs) to make room. */
   evictAfterMs: 60_000,
   failedHellos: 5,
@@ -110,9 +116,10 @@ export function atCapacity(): boolean {
   return openConns >= LIMITS.maxSockets;
 }
 
-/** One address can't hold more than its share of the server's sockets. */
+/** One network can't hold more than its share of the server's sockets. */
 export function tooManyFrom(ip: string): boolean {
-  return socketsByIp.get(ip) >= LIMITS.socketsPerIp;
+  const net = networkKey(ip);
+  return net !== undefined && socketsByIp.get(net) >= LIMITS.socketsPerIp;
 }
 
 // ── Rooms ───────────────────────────────────────────────────────────────
@@ -235,12 +242,13 @@ export function attach(socket: SocketLike, meta: { ip: string; country?: string 
     role: "player",
     isHost: false,
     ip: meta.ip,
+    net: networkKey(meta.ip),
     country: meta.country,
     messages: [],
     failedHellos: 0,
   };
   openConns += 1;
-  socketsByIp.add(meta.ip);
+  if (conn.net) socketsByIp.add(conn.net);
   conn.helloTimer = setTimeout(() => {
     if (!conn.room) close(conn, 4000, "No hello");
   }, LIMITS.helloTimeoutMs);
@@ -249,7 +257,7 @@ export function attach(socket: SocketLike, meta: { ip: string; country?: string 
   };
   socket.onclose = () => {
     openConns = Math.max(0, openConns - 1);
-    socketsByIp.remove(conn.ip);
+    if (conn.net) socketsByIp.remove(conn.net);
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     detach(conn);
   };
@@ -415,7 +423,9 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
   const room = typeof message.room === "string" ? message.room.toUpperCase() : undefined;
 
   if (role === "solo" && !room) {
-    if (!soloRoomsByIp.hit(conn.ip)) throw new engine.GameError("slow-down", "That's a lot of solo games. Try again in a few minutes.");
+    if (conn.net && !soloRoomsByIp.hit(conn.net)) {
+      throw new engine.GameError("slow-down", "That's a lot of solo games. Try again in a few minutes.");
+    }
     if (!(await makeSpace())) throw new engine.GameError("busy", "The workshop is full right now. Try again in a minute!");
     const { currency, region } = currencyForCountry(conn.country);
     const code = newRoomCode(taken, 6);

@@ -13,7 +13,7 @@ import * as hub from "./hub.ts";
 import { INSTANCE_ID, STARTED_AT, maybeContext, deployPrefix } from "./runtime.ts";
 import { flushStats } from "./stats.ts";
 import { flushGifts, mostWanted } from "./gifts.ts";
-import { RateLimit } from "./limits.ts";
+import { RateLimit, networkKey } from "./limits.ts";
 import { sha256 } from "./runtime.ts";
 import { keys, kv } from "./store.ts";
 
@@ -49,7 +49,8 @@ app.get("/api/boot", (c) => {
 app.post("/api/rooms", async (c) => {
   const meta = clientMeta(c.req.raw);
   if (hub.isShuttingDown()) return c.json({ error: "restarting", message: "The elves are moving the workshop. Try again in a few seconds." }, 503);
-  if (!roomsPerMinute.hit(meta.ip) || !roomsPerHour.hit(meta.ip)) {
+  const net = networkKey(meta.ip);
+  if (net && (!roomsPerMinute.hit(net) || !roomsPerHour.hit(net))) {
     return c.json({ error: "slow-down", message: "That's a lot of parties. Try again in a minute." }, 429);
   }
   try {

@@ -1,6 +1,28 @@
-// Per-key sliding-window limits (keys are client IPs), kept in memory.
-// A party shares one IP (everyone is on the same Wi-Fi), so the numbers are
-// set for a household, not for a single device.
+// Per-network limits, kept in memory. A party shares one IP (everyone is on
+// the same Wi-Fi), so the numbers are set for a household, not for a single
+// device.
+
+/**
+ * The key a client's limits are counted under: an IPv4 address, or the /64
+ * an IPv6 address belongs to (one household or phone gets a whole /64, so
+ * counting single IPv6 addresses would let one device rotate past every
+ * limit). Undefined when the address isn't known: then only the server-wide
+ * caps apply, so a missing header can never lock everyone out together.
+ */
+export function networkKey(ip: string | undefined): string | undefined {
+  const value = (ip ?? "").trim().toLowerCase();
+  if (!value || value === "unknown") return undefined;
+  const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(value)) return value;
+  if (!value.includes(":")) return undefined;
+  // Expand "::" so the first four groups are the network.
+  const [head, tail] = value.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail !== undefined && tail !== "" ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
 
 export class RateLimit {
   private hits = new Map<string, number[]>();

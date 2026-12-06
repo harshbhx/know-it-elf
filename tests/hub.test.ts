@@ -2,6 +2,7 @@
 // network, filling the server with rooms, and spamming restart drills.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as hub from "../netlify/server/hub.ts";
+import { networkKey } from "../netlify/server/limits.ts";
 import { memoryKV, setKV } from "../netlify/server/store.ts";
 import type { ServerMessage } from "../shared/types.ts";
 
@@ -137,6 +138,31 @@ describe("hub defences", () => {
     await tick();
     expect(back.errors()).toContain("slow-down");
     expect(back.closed).toBeUndefined();
+  });
+
+  it("counts IPv6 by /64, and never limits an address it doesn't know", async () => {
+    expect(networkKey("203.0.113.7")).toBe("203.0.113.7");
+    expect(networkKey("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(networkKey("2001:db8:85a3:12:8a2e:370:7334:1")).toBe("2001:db8:85a3:12::/64");
+    expect(networkKey("2001:0db8:85a3:0012::9")).toBe("2001:db8:85a3:12::/64");
+    expect(networkKey("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(networkKey("unknown")).toBeUndefined();
+    expect(networkKey("")).toBeUndefined();
+    // Two addresses in one /64 share a limit.
+    const held = Array.from({ length: hub.LIMITS.socketsPerIp }, (_, i) => connect(`2001:db8:85a3:12::${i + 1}`));
+    expect(hub.tooManyFrom("2001:db8:85a3:12::ffff")).toBe(true);
+    for (const socket of held) socket.close();
+    // An unknown address only meets the server-wide caps.
+    const unknown = Array.from({ length: hub.LIMITS.socketsPerIp + 5 }, () => connect("unknown"));
+    expect(hub.tooManyFrom("unknown")).toBe(false);
+    for (const socket of unknown) socket.close();
+    for (let i = 0; i < hub.LIMITS.soloRoomsPerIp + 2; i++) {
+      const socket = connect("unknown");
+      socket.receive({ t: "hello", role: "solo" });
+      await tick();
+      expect(socket.welcome()).toBeTruthy();
+      socket.close();
+    }
   });
 
   it("doesn't put the AI's error text in the public stats", async () => {
