@@ -4,11 +4,11 @@ Know-It-Elf is a static React app plus one long-running game server on **Netlify
 
 ```mermaid
 flowchart TB
-  B["Browsers<br/>TV · phones · solo"]
+  B["Browsers<br/>TV, phones, solo"]
   CDN["Netlify CDN<br/>the React app in dist/"]
   subgraph NS["Netlify Server"]
     API["Hono routes<br/>/api/*"]
-    HUB["hub.ts<br/>rooms · sockets · timers"]
+    HUB["hub.ts<br/>rooms, sockets, timers"]
     ENG["shared/engine.ts<br/>the rules, pure"]
   end
   BL[("Netlify Blobs<br/>store: know-it-elf")]

@@ -55,8 +55,8 @@ The [under-the-hood page](https://elf.byharsh.cv/how) shows these numbers live, 
 flowchart TB
   B["TV, phones and solo players"]
   CDN["Netlify CDN<br/>the React app"]
-  S["Netlify Server<br/>rooms · timers · sealed picks · elf notebook"]
-  BL[("Netlify Blobs<br/>snapshots · wish cards · stats")]
+  S["Netlify Server<br/>rooms, timers, sealed picks, elf notebook"]
+  BL[("Netlify Blobs<br/>snapshots, wish cards, stats")]
   GW["Netlify AI Gateway<br/>Gemini"]
   B -- "pages" --> CDN
   B -- "WebSocket" --> S
