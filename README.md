@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://elf.byharsh.cv"><img src="public/og.png" alt="Know-It-Elf: Find out who really knows you. A board of eight gift photos with rank badges, friends' avatars and Tinsel the elf's sealed guess." width="100%"></a>
+  <a href="https://elf.byharsh.cv"><img src="docs/images/readme/intro.gif" alt="From the film: wrapped presents turn over on a dark stage and come out as real gift photos while the words Stop guessing gifts are struck through and Start knowing them lands; the cards fly past into a white page where the Know-It-Elf mark and name open." width="100%"></a>
 </p>
 
 # Know-It-Elf
@@ -8,11 +8,21 @@
 
 A holiday party game for 2 to 8 friends and one AI elf. One player secretly ranks the gifts they'd actually want from a board of eight. Everyone else guesses on their phones, and so does Tinsel, the elf, who locks in its guess before anything is revealed. The reveal shows who knows you best, and everyone leaves with a wish list the group has double-checked.
 
-**Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
+**Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Watch it:** [the film, 1 min 55 s](https://film.byharsh.cv). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
 
 [![CI](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml) [![CodeQL](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml) [![Status](https://elf-status.byharsh.cv/badge.svg)](https://elf-status.byharsh.cv)
 
 Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, Gifting) on **Netlify Server**.
+
+<!-- github-only -->
+<div align="center">
+
+<a href="https://film.byharsh.cv"><img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: a TV shows the room code BZJC while a phone joins; the giftee ranks a top three on a phone; the TV unwraps every pick and the camera leans in on the scores and on Tinsel's checked seal; a wish card scrolls on a phone beside the TV's finale."></a>
+
+<sub><b>The film, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server. <a href="https://film.byharsh.cv">Watch it at film.byharsh.cv</a>, or <a href="https://github.com/harshbhx/know-it-elf/releases/download/v1.1.0/know-it-elf-film.mp4">download the MP4</a>.</sub>
+
+</div>
+<!-- /github-only -->
 
 ![The front page: "Find out who really knows you", two buttons, and a board of gift photos where a round plays out with rank badges, avatars and Tinsel's sealed guess](docs/images/landing.webp)
 
@@ -51,6 +61,10 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 ## How it uses Netlify
 
 **Netlify Server is the referee.** One long-running Node process holds every room in memory and does the things a stateless function can't:
+
+<!-- github-only -->
+<p align="center"><img src="docs/images/readme/arch.gif" width="88%" alt="From the film, voiced by Netlify Server: One server runs the party with, then a plus that is clicked; icons for WebSockets, timers, Netlify Blobs, AI Gateway, the CDN and more burst onto two orbits while a count rolls to 7 jobs, one process; then a list lights up row by row: hold every room in memory on Netlify Server, run every turn's clock with timers, keep picks secret with SHA-256 seals, talk to every phone at once over WebSockets."></p>
+<!-- /github-only -->
 
 | Feature | What it does here |
 |---|---|
@@ -157,7 +171,7 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - [Privacy](docs/PRIVACY.md): what we keep, for how long, and what the AI sees
 - [Security review](docs/SECURITY-REVIEW.md): how we attacked it, what we fixed and what keeps watch
 - [Contributing](AGENTS.md): commands, rules and invariants, for people and coding agents
-- [Submission](docs/SUBMISSION.md): the Netlify Unwrapped form and the video script
+- [Submission](docs/SUBMISSION.md): the Netlify Unwrapped form and the film
 
 ## Credits
 
@@ -167,7 +181,19 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Figtree and JetBrains Mono (SIL Open Font License), self-hosted with Fontsource. Confetti: [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC). Animation: [Motion](https://motion.dev) (MIT).
 - Animated components (the seal check, the score counter, tap sparks, hold-to-delete and the shredder) are adapted from [React Bits](https://reactbits.dev) by David Haz, under its MIT + Commons Clause licence, which is kept in [`src/components/bits/LICENSE.md`](src/components/bits/LICENSE.md). They're used here as part of the game and aren't offered for reuse on their own.
 - The logo, the marks and Tinsel's hat are original SVG, and every sound is synthesised in the browser.
+- The film: motion from three [getdesign.md](https://getdesign.md) video templates built on HyperFrames (Product Explainer, Plus Burst and Editorial Hop), bought and restyled with this design system; voices by [Sarvam](https://www.sarvam.ai) Bulbul; the music and sounds made in code; the footage recorded from the real game with scripted players.
 
 ## License
 
 The code is [MIT](LICENSE) © 2026 Harsh Bhanushali. The photos keep their own licences, listed in [`data/photos.json`](data/photos.json).
+
+<!-- github-only -->
+<br>
+<div align="center">
+
+<a href="https://elf.byharsh.cv"><img src="docs/images/readme/outro.gif" width="100%" alt="The end card: the Know-It-Elf mark and name, Find out who really knows you typed beneath, gift photos floating round it, and a cursor that clicks Play free, which turns green in a burst of confetti beside elf.byharsh.cv."></a>
+
+<sub>Built by <a href="https://github.com/harshbhx">Harsh Bhanushali</a> for Netlify Unwrapped 2026, under the MIT licence.</sub>
+
+</div>
+<!-- /github-only -->
