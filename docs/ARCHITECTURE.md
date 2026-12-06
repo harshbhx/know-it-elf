@@ -100,7 +100,7 @@ export const config: Config = {
 | DELETE | `/api/card/:token` | Deletes a wish card, with the owner's key in `X-Card-Key` | 204 (also for an unknown card); 403 without the right key |
 | * | `/api/*` | Anything else | 404 JSON |
 
-Everything else sends `Cache-Control: no-store`; wish cards also send `X-Robots-Tag: noindex`. The two read-only routes send `Netlify-CDN-Cache-Control: public, durable, max-age=…, stale-while-revalidate=…`: one copy shared by every edge, refreshed in the background. Someone who only reads the front page or `/how` is answered by the CDN and doesn't wake the server (see [What it costs to run](#what-it-costs-to-run)). Each deploy clears those copies.
+Everything else sends `Cache-Control: no-store`; wish cards also send `X-Robots-Tag: noindex`. The two read-only routes send `Netlify-CDN-Cache-Control: public, durable, max-age=…, stale-while-revalidate=…`: one copy shared by every edge, refreshed in the background. They also send `Netlify-Vary: query=v`, keying the cache on a parameter the app never sends, so a random query string can't skip the copy and reach the server. Someone who only reads the front page or `/how` is answered by the CDN and doesn't wake the server (see [What it costs to run](#what-it-costs-to-run)). Each deploy clears those copies.
 
 ### Lifecycle hooks
 
@@ -308,7 +308,7 @@ flowchart TD
 | Mode | `gateway` when Netlify injects `GEMINI_API_KEY` (AI Gateway); `direct` when `KIE_GEMINI_KEY` is set (local development); `off` with neither, or with `AI_KILL=1`; `napping` after repeated errors; `resting` once the day's calls are used |
 | Model | `gemini-3.5-flash-lite` (env `TINSEL_MODEL`), falling back to `gemini-3.1-flash-lite` (env `TINSEL_FALLBACK_MODEL`) if the first is not found |
 | Timeout | 4 s per call (env `TINSEL_TIMEOUT_MS`) |
-| Rate cap | 60 calls a minute, and 3,000 a day (UTC, env `TINSEL_DAILY_CALLS`), per instance. The daily count starts again after a restart, so it's a ceiling on a bad day rather than an exact budget |
+| Rate cap | 60 calls a minute, and 3,000 a day (UTC, env `TINSEL_DAILY_CALLS`), per instance. The rooms one network opened share at most 300 of the day's calls (env `TINSEL_NETWORK_DAILY_CALLS`), so one bot can't spend them all. The counts start again after a restart, so they're a ceiling on a bad day rather than an exact budget |
 | Circuit breaker | 3 errors within a minute: 10 minutes of heuristic only |
 | Output | JSON schema: `ranking` (3 card ids) and `read` (one line), temperature 0.4, at most 220 tokens |
 | Wish-card line | A second schema: one sentence, at most 140 characters, 120 tokens |
@@ -336,7 +336,7 @@ The local key is named `KIE_GEMINI_KEY` on purpose: Netlify doesn't inject AI Ga
 | Snapshot restore window | 2 h | `hub.LIMITS.snapshotMaxAgeMs` |
 | Idle room in memory | 45 min, or 1 min when the server is full | `hub.LIMITS.idleRoomMs`, `evictAfterMs` |
 | Quiet room with screens connected | paused after 20 min with no moves (close 4005) | `hub.LIMITS.quietRoomMs` |
-| AI calls | 60 a minute, 3,000 a day | `ai.ts` |
+| AI calls | 60 a minute, 3,000 a day, and 300 a day for the rooms one network opened | `ai.ts` (`allowCall`) |
 
 - **Tokens** are 128-bit random values (`base64url`, 22 characters). The server stores only their SHA-256 hashes. A seat token is the only way to act as that seat; the host token is the only way to drive a party.
 - **Wish-card links** are unguessable 128-bit tokens. Malformed tokens get a 404 before storage is touched. Deleting needs the owner's key as well as the link.
@@ -357,13 +357,13 @@ Netlify bills in credits: 15 per production deploy, a little per GB of bandwidth
 |---|---|
 | `scale: { max: 1 }`, `size: "small"` | At most one 1 GB instance, whatever the plan |
 | Scale to zero | An instance stops 5 minutes after its last request and connection. Quiet rooms close their sockets after 20 minutes (4005) and hidden tabs after 3, so a forgotten TV or phone doesn't keep it running |
-| CDN-cached reads | `/api/stats` and `/api/gifts` are answered from Netlify's durable cache, so readers don't wake the server |
+| CDN-cached reads | `/api/stats` and `/api/gifts` are answered from Netlify's durable cache, whatever the query string, so readers don't wake the server |
 | `/how` polls only while visible | Every 5 seconds, and not at all in a background tab |
 | Static caching | Hashed files under `/assets/` are `immutable` for a year; photos are cached for a week, in two WebP sizes so a browser only fetches the big one when the screen needs it |
-| The cheapest model, with limits | `gemini-3.5-flash-lite`, 4 s timeouts, 60 calls a minute and 3,000 a day; past those, the heuristic elf plays for free |
+| The cheapest model, with limits | `gemini-3.5-flash-lite`, 4 s timeouts, 60 calls a minute, 3,000 a day and 300 a day per network; past those, the heuristic elf plays for free |
 | Builds only when the site changes | `scripts/netlify-ignore.sh` (the `ignore` command in `netlify.toml`) skips production deploys when a commit only touches CI, tests, the browser checks, the status worker or `SECURITY.md`. Deploy Previews are free, so pull requests still get one |
 
-The status page at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) runs on Cloudflare Workers, not Netlify. It checks the static pages every 10 minutes (the CDN answers) and the game server only every 3 hours, because each of those checks wakes it. See [`ops/status`](../ops/status/README.md).
+The status page at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) runs on Cloudflare Workers, not Netlify. It checks the static pages every 10 minutes (the CDN answers) and the game server only every 3 hours, because each of those checks wakes it. Its own visitors cost almost nothing: each page sits in Cloudflare's edge cache for a minute, one address gets 120 requests a minute, and other paths never touch KV. See [`ops/status`](../ops/status/README.md).
 
 ## The front end
 

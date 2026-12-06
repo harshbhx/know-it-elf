@@ -16,7 +16,7 @@ Everything we thought could go wrong at a real party, what the game does about i
 | A socket connects but never says hello | Closed with 4000 after 10 s | `hub.attach` | |
 | The server is at 150 sockets | `/ws` answers 503; clients back off and retry | `index.ts` | |
 | One network opens dozens of sockets | The 25th socket from one IP gets a 429; everyone else can still connect | `hub.tooManyFrom` | unit "caps the sockets one network can hold", e2e |
-| A phone sits in a pocket with the game open | After 3 minutes hidden, the tab closes its own socket so the server can sleep. Showing it again reconnects at once, to the same seat | `socket.ts` nap timer | |
+| A phone sits in a pocket with the game open | After 3 minutes hidden, the tab closes its own socket so the server can sleep. Showing it again reconnects at once, to the same seat. A tab opened in the background starts its timer at once | `socket.ts` nap timer | |
 | A TV is left on the finale overnight | After 20 minutes with no moves, the server closes the room's sockets with 4005. The screen says "Paused while nobody was playing" and a tap on Resume reconnects it | `hub.sweep`, `ConnectionBanner` | unit "pauses a room that's gone quiet" |
 | Too many solo games from one network | The 13th `hello` in 10 minutes gets `slow-down`, and the client stops retrying instead of hammering the server | `hub.hello`, `socket.ts` `FATAL` | unit "limits how many solo games one network starts" |
 
@@ -94,6 +94,7 @@ Everything we thought could go wrong at a real party, what the game does about i
 | The model id is retired | Retries with the fallback model | `ai.generate` | |
 | More than 60 calls a minute | Extra calls skip the AI | `ai.allowCall` | unit "keeps the per-minute limit" |
 | 3,000 calls in a day (a flood of games, or a bot) | Mode `resting`: the heuristic plays until midnight UTC, and `/how` says "Done for today" | `ai.allowCall`, `ai.aiMode` | unit "stops calling for the rest of the UTC day" |
+| One network's rooms make 300 calls in a day | Its rooms use the heuristic until midnight UTC; everyone else keeps the AI | `ai.allowCall` (per-network share), `Entry.net` in `hub.ts` | unit "lets one network spend only its share" |
 | The model returns ids that aren't on the board, duplicates, or fewer than two | Invalid ids are dropped; under two valid ids, the heuristic is used | `engine.validateElfRanking` | unit "keeps unique ids that are on the board" |
 | The model's line is rude, long or empty | Filtered and capped; a stock line is used instead | `ai.tinselRank`, `cardRead` | |
 | We need to switch the AI off in a hurry | Set `AI_KILL=1` and redeploy | `ai.configuredMode` | chaos 7 |

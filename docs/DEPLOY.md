@@ -43,7 +43,7 @@ cd ops/status
 npx wrangler@4 deploy
 ```
 
-Wrangler adds the `elf-status` custom domain (DNS record and certificate) itself. Netlify never builds `ops/`.
+Wrangler adds the `elf-status` custom domain (DNS record and certificate) itself, and the rate limiter needs no setup beyond its `[[ratelimits]]` block. Netlify never builds `ops/`.
 
 ## Environment variables
 
@@ -56,6 +56,7 @@ None are required in production. These exist for emergencies and experiments:
 | `TINSEL_FALLBACK_MODEL` | `gemini-3.1-flash-lite` | Used if the first model isn't found |
 | `TINSEL_TIMEOUT_MS` | `4000` | Per-call AI timeout |
 | `TINSEL_DAILY_CALLS` | `3000` | AI calls per UTC day; past it, Tinsel uses the heuristic until midnight UTC. `0` turns the AI off without a redeploy of the code |
+| `TINSEL_NETWORK_DAILY_CALLS` | `300` | AI calls per UTC day for the rooms one network opened |
 
 > [!CAUTION]
 > **Never set `GEMINI_API_KEY` on Netlify.** AI Gateway only injects its own `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` when they aren't already set, so a key of your own would silently replace the Gateway. For local development use `KIE_GEMINI_KEY` instead, which the code reads separately.

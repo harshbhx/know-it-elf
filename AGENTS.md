@@ -55,7 +55,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 13. **Typed text goes through `tidyText`** (`shared/names.ts`) before it's stored or shown: names and lines can carry invisible, flipped or stacked characters.
 14. **Secrets stay with their owner.** Seat tokens, the host token and wish-card keys go only to the socket they belong to, and the server keeps only their hashes. `viewFor()` has tests for this.
 15. **One network can't fill the server.** Keep the per-IP limits in `hub.LIMITS` and `index.ts` when adding a way to open rooms or sockets.
-16. **Let the server sleep.** One instance (`scale: { max: 1 }`), because rooms live in memory. Don't add anything that keeps it awake when nobody plays: no keep-alive pings, no polling from hidden tabs, no timers that fetch. Read-only routes that anyone can see go through the CDN (`Netlify-CDN-Cache-Control`); per-player data never does. AI calls stay behind `allowCall` (60 a minute, `TINSEL_DAILY_CALLS` a day).
+16. **Let the server sleep.** One instance (`scale: { max: 1 }`), because rooms live in memory. Don't add anything that keeps it awake when nobody plays: no keep-alive pings, no polling from hidden tabs, no timers that fetch. Read-only routes that anyone can see go through the CDN (`Netlify-CDN-Cache-Control`); per-player data never does. AI calls stay behind `allowCall` (60 a minute, `TINSEL_DAILY_CALLS` a day, `TINSEL_NETWORK_DAILY_CALLS` per network), with the room's `net` passed along.
 17. **Skipped builds must be safe.** `scripts/netlify-ignore.sh` skips production deploys (15 credits each) for paths the site isn't built from. Add a path there only if the build never reads it; when unsure, leave it out.
 
 ## Where things are
