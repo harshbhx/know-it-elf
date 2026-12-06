@@ -24,6 +24,7 @@ import StatusMark from "./bits/StatusMark.tsx";
 import type { Card, Seat, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
 import { sfx, unlockAudio } from "../lib/sound.ts";
+import { buzz } from "../lib/haptics.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { celebrate } from "../lib/celebrate.ts";
 
@@ -60,6 +61,30 @@ export interface RankDraft {
 }
 
 /** The giftee's page: rank a 1st, 2nd and 3rd choice; optionally mark one as coal. */
+/**
+ * On a keyboard, the letter on each gift selects it (A to H), as long as the
+ * focus isn't in a text field and no modifier key is held.
+ */
+function useLetterKeys(board: Card[], onKey: (card: Card) => void, enabled: boolean): void {
+  const latest = useRef(onKey);
+  latest.current = onKey;
+  useEffect(() => {
+    if (!enabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.key.length !== 1) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      const index = LETTERS.indexOf(event.key.toUpperCase());
+      const card = index >= 0 ? board[index] : undefined;
+      if (!card) return;
+      event.preventDefault();
+      latest.current(card);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [board, enabled]);
+}
+
 export function RankBoard({
   board,
   onSeal,
@@ -84,6 +109,7 @@ export function RankBoard({
 
   const tap = (id: string) => {
     unlockAudio();
+    buzz("tap");
     if (coalMode) {
       if (order.includes(id)) return;
       setCoal(coal === id ? undefined : id);
@@ -101,6 +127,8 @@ export function RankBoard({
     setOrder(next);
     sfx.chime((next.length as 1 | 2 | 3) ?? 3);
   };
+
+  useLetterKeys(board, (card) => tap(card.id), !disabled);
 
   const ready = order.length === 3;
   const hint = coalMode
@@ -170,6 +198,7 @@ export function RankBoard({
           disabled={!ready || disabled}
           onClick={() => {
             sfx.rustle();
+            buzz("lock");
             onSeal({ first: order[0]!, second: order[1]!, third: order[2]!, ...(coal ? { coal } : {}) });
           }}
         >
@@ -200,6 +229,12 @@ export function PickBoard({
 }) {
   const [choice, setChoice] = useState<string>();
   useEffect(() => setChoice(undefined), [board.map((c) => c.id).join()]);
+  const choose = (id: string) => {
+    unlockAudio();
+    buzz("tap");
+    setChoice(id);
+  };
+  useLetterKeys(board, (card) => choose(card.id), !disabled);
   const seat = me ?? { id: "you", kind: "human" as const, name: "You", connected: true, joinedAt: 0 };
   const color = avatarFor(seat, colors).bg;
   return (
@@ -216,10 +251,7 @@ export function PickBoard({
                 key={card.id}
                 card={card}
                 letter={LETTERS[i]}
-                onSelect={() => {
-                  unlockAudio();
-                  setChoice(card.id);
-                }}
+                onSelect={() => choose(card.id)}
                 selected={choice === card.id}
                 disabled={disabled}
                 dots={choice === card.id ? <PlayerDot seat={seat} colors={colors} /> : undefined}
@@ -239,6 +271,7 @@ export function PickBoard({
           disabled={!choice || disabled}
           onClick={() => {
             sfx.rustle();
+            buzz("lock");
             onSeal(choice!);
           }}
         >
@@ -454,6 +487,7 @@ export function RevealTheatre({
     if (step.kind === "coal") sfx.thud();
     else if (step.kind === "miss") sfx.whoosh();
     else sfx.chime(step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3);
+    if (mySeatId && step.pickers.includes(mySeatId)) buzz(step.kind === "coal" ? "coal" : step.kind === "miss" ? "tap" : "win");
     // A human guessed the giftee's favourite: the one moment worth confetti.
     if (step.kind === "first" && step.pickers.some((id) => names.get(id)?.kind === "human")) celebrate("hit");
   }, [shown]);

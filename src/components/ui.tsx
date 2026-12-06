@@ -285,7 +285,15 @@ export function GiftTile({
     );
   }
   return (
-    <button type="button" className={className} onClick={onSelect} disabled={disabled} aria-pressed={selected} aria-label={name}>
+    <button
+      type="button"
+      className={className}
+      onClick={onSelect}
+      disabled={disabled}
+      aria-pressed={selected}
+      aria-label={name}
+      aria-keyshortcuts={letter}
+    >
       {body}
     </button>
   );
