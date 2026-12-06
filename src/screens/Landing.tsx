@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent }
 import deckJson from "../../data/deck.json" with { type: "json" };
 import { Icon } from "../components/Icon.tsx";
 import { CatalogPage, GiftTile, LETTERS, Shell } from "../components/ui.tsx";
-import { CoalGlyph, CoalMark, FavouriteBadge, PlayerDot, RankMark, TinselSeal, type AvatarColor, type Rank } from "../components/Marks.tsx";
+import { CoalGlyph, CoalMark, PlayerDot, RankMark, TinselSeal, type AvatarColor, type Rank } from "../components/Marks.tsx";
 import type { Card, Seat, Slot } from "../../shared/types.ts";
 import { api, type MostWanted, type Stats } from "../lib/api.ts";
 import { SLOT_NAMES } from "../lib/format.ts";
@@ -97,6 +97,8 @@ function Demo() {
                   key={card.id}
                   card={card}
                   letter={LETTERS[i]}
+                  listItem
+                  note={rank ? `${["", "1st", "2nd", "3rd"][rank]} choice` : isCoal ? "coal" : undefined}
                   selected={!!rank}
                   coal={isCoal}
                   marks={rank ? <RankMark rank={rank} /> : isCoal ? <CoalMark /> : undefined}
@@ -235,11 +237,7 @@ function DeckBrowser({ favourites }: { favourites: Set<string> }) {
       <ul className="deck-grid" aria-label={kind === "all" ? "Every gift" : `${SLOT_NAMES[kind]} gifts`}>
         {shown.map((item) => (
           <li key={item.id}>
-            <GiftTile
-              card={cardOf(item)}
-              label={favourites.has(item.id) ? `${item.name}, a giftee favourite` : item.name}
-              badge={favourites.has(item.id) ? <FavouriteBadge /> : undefined}
-            />
+            <GiftTile card={cardOf(item)} badge={favourites.has(item.id) ? FAVOURITE : undefined} />
             <span className="deck-price">{priceLine(item.tiers)}</span>
           </li>
         ))}
@@ -333,6 +331,8 @@ function JoinPill() {
 
 /** Shown once enough boards have been revealed for the counts to mean something. */
 const MIN_BOARDS = 5;
+/** Airbnb's "Guest favourite", for gifts (DESIGN.md, Marks). */
+const FAVOURITE = "Giftee favourite";
 
 function WantedSection({ data }: { data: MostWanted }) {
   const wanted = data.wanted.filter((w) => itemById.has(w.id));
@@ -351,7 +351,7 @@ function WantedSection({ data }: { data: MostWanted }) {
       <ul className="deck-grid wanted-grid">
         {wanted.map((w, i) => (
           <li key={w.id}>
-            <GiftTile card={cardOf(itemById.get(w.id)!)} label={w.name} badge={i < 3 ? <FavouriteBadge /> : undefined} />
+            <GiftTile card={cardOf(itemById.get(w.id)!)} badge={i < 3 ? FAVOURITE : undefined} />
             <span className="deck-price">
               {w.first > 0 ? `Ranked 1st on ${w.first} of ${w.shown} boards` : `In the top three on ${w.top3} of ${w.shown} boards`}
             </span>

@@ -29,6 +29,7 @@
   function close() {
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
     selected = -1;
   }
 
@@ -37,6 +38,7 @@
     if (items.length === 0) return;
     selected = (i + items.length) % items.length;
     items.forEach((li, n) => li.setAttribute("aria-selected", String(n === selected)));
+    input.setAttribute("aria-activedescendant", items[selected].id);
     items[selected].scrollIntoView({ block: "nearest" });
   }
 

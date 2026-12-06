@@ -70,7 +70,7 @@ export function App() {
         <Shell>
           <section className="missing">
             <div aria-hidden="true">
-              <GiftTile card={{ id: "w05", name: "This page", slot: "wildcard", icon: "Book", tags: [] }} letter="?" coal marks={<CoalMark />} />
+              <GiftTile card={{ id: "w05", name: "This page", slot: "wildcard", icon: "Book", tags: [] }} letter="?" coal note="marked as coal" marks={<CoalMark />} />
             </div>
             <div>
               <h1>This page isn't in the catalog</h1>

@@ -20,7 +20,7 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 
 ## How a round works
 
-| | |
+| Step | What happens |
 |---|---|
 | **1. Rank in secret** | One player is the giftee. A board of eight brand-free gifts appears at one budget (₹ in India, $ elsewhere). On their phone, the giftee picks a 1st, 2nd and 3rd choice, and can mark one gift as coal: the one they'd hate. |
 | **2. Everyone guesses** | Everyone else picks the one gift they'd give. Tinsel guesses too, first, and the TV shows the SHA-256 fingerprint of its guess straight away. |

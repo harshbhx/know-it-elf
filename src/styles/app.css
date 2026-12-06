@@ -564,6 +564,7 @@ button.gift:disabled {
   border-radius: var(--radius-md);
   background: var(--color-surface-strong);
   isolation: isolate;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .gift-photo img {
@@ -622,8 +623,13 @@ button.gift:focus-visible .gift-photo {
   filter: saturate(0.45);
 }
 
-.gift.is-dimmed {
+/* Gifts nobody ranked or picked fade back after the reveal; the text stays readable. */
+.gift.is-dimmed .gift-photo {
   opacity: 0.4;
+}
+
+.gift.is-dimmed .gift-name {
+  color: var(--color-muted);
 }
 
 /* ── Gift wrap (the reveal) ─────────────────────────────────────────────
@@ -2213,7 +2219,7 @@ button.gift:focus-visible .gift-photo {
   overflow: hidden;
   padding: var(--spacing-1) var(--spacing-3);
   border-radius: var(--radius-full);
-  background: rgb(255 255 255 / 0.14);
+  background: var(--color-tinsel-deep);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;

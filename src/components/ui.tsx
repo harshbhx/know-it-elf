@@ -242,51 +242,68 @@ export function GiftTile({
   dimmed,
   miss,
   disabled,
-  label,
+  note,
   current,
   wrap,
   badge,
+  listItem,
 }: {
   card: Card;
   letter?: string;
   onSelect?: () => void;
+  /** Rank badge or coal, top right. Shown, not read: say it in `note`. */
   marks?: ReactNode;
+  /** Who picked it, bottom left. Shown, not read: say it in `note`. */
   dots?: ReactNode;
   selected?: boolean;
   coal?: boolean;
   dimmed?: boolean;
   miss?: boolean;
   disabled?: boolean;
-  label?: string;
+  /** What the marks and dots say, for screen readers ("ranked 1st, picked by Riya"). */
+  note?: string;
   /** The mark that just landed, during the reveal. */
   current?: boolean;
   /** Gift wrap over the photo during the reveal; it comes off when `open` turns true. */
   wrap?: { open: boolean; look: number; big?: boolean };
-  /** A small badge in the photo's top-left corner (when there's no letter key). */
-  badge?: ReactNode;
+  /** A short badge at the photo's top left when there's no letter key ("Giftee favourite"). */
+  badge?: string;
+  /** Inside a role="list" board. Otherwise the tile is a labelled group. */
+  listItem?: boolean;
 }) {
   const className = ["gift", selected && "is-marked", coal && "is-coal", dimmed && "is-dimmed", miss && "is-miss", current && "is-current"]
     .filter(Boolean)
     .join(" ");
+  const kind = SLOT_NAMES[card.slot];
+  // The name starts with what's written on the tile (WCAG 2.5.3, label in name), then the state.
+  const name = `${letter ? `${letter} ` : ""}${badge ? `${badge}: ` : ""}${card.name}, ${kind}${note ? `, ${note}` : ""}`;
   const body = (
     <>
       <span className="gift-photo">
         <GiftPhoto card={card} />
         {wrap && <GiftWrap {...wrap} />}
-        {letter ? <span className="gift-key">{letter}</span> : badge}
-        {marks && <span className="gift-marks">{marks}</span>}
-        {dots && <span className="gift-dots">{dots}</span>}
+        {/* The trailing spaces keep the words apart for tools that read the text without layout (they hang at the line end, so nothing moves). */}
+        {letter ? <span className="gift-key">{letter} </span> : badge ? <span className="fav-badge">{badge} </span> : null}
+        {marks && (
+          <span className="gift-marks" aria-hidden="true">
+            {marks}
+          </span>
+        )}
+        {dots && (
+          <span className="gift-dots" aria-hidden="true">
+            {dots}
+          </span>
+        )}
       </span>
       <span className="gift-text">
-        <span className="gift-name">{card.name}</span>
-        <span className="gift-kind">{SLOT_NAMES[card.slot]}</span>
+        <span className="gift-name">{card.name} </span>
+        <span className="gift-kind">{kind}</span>
       </span>
     </>
   );
-  const name = label ?? `${letter ? `${letter}: ` : ""}${card.name}`;
   if (!onSelect) {
     return (
-      <div className={className} role="listitem" aria-label={name}>
+      <div className={className} role={listItem ? "listitem" : "group"} aria-label={name}>
         {body}
       </div>
     );

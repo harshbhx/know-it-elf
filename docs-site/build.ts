@@ -353,11 +353,11 @@ function layout(page: Page, r: Rendered, prev?: Page, next?: Page): string {
 <a class="skip" href="#content">Skip to content</a>
 <header class="dh">
   <button class="menu" type="button" aria-label="Open the docs menu" aria-controls="sidebar" aria-expanded="false">${icon("menu", 22)}</button>
-  <a class="brand" href="${BASE}/" aria-label="Know-It-Elf docs, home">${svg(React.createElement(Wordmark))}<span class="badge">Docs</span></a>
+  <a class="brand" href="${BASE}/">${svg(React.createElement(Wordmark))}<span class="badge">Docs</span></a>
   <div class="search" role="search">
     <label class="sr-only" for="q">Search the docs</label>
     <span class="search-icon">${icon("search", 18)}</span>
-    <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-controls="results" aria-expanded="false">
+    <input id="q" type="search" role="combobox" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="results" aria-expanded="false">
     <kbd>/</kbd>
     <ul id="results" class="results" role="listbox" hidden></ul>
   </div>

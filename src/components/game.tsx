@@ -160,7 +160,7 @@ export function RankBoard({
                   coal={isCoal}
                   disabled={disabled}
                   marks={rank >= 0 ? <RankMark rank={(rank + 1) as Rank} /> : isCoal ? <CoalMark /> : undefined}
-                  label={`${LETTERS[i]}: ${card.name}${rank >= 0 ? `, ranked ${RANK_WORDS[(rank + 1) as Rank]}` : isCoal ? ", marked as coal" : ""}`}
+                  note={rank >= 0 ? `ranked ${RANK_WORDS[(rank + 1) as Rank]}` : isCoal ? "marked as coal" : undefined}
                 />
               );
             })}
@@ -255,7 +255,7 @@ export function PickBoard({
                 selected={choice === card.id}
                 disabled={disabled}
                 dots={choice === card.id ? <PlayerDot seat={seat} colors={colors} /> : undefined}
-                label={`${LETTERS[i]}: ${card.name}${choice === card.id ? ", your pick" : ""}`}
+                note={choice === card.id ? "your pick" : undefined}
               />
             ))}
           </div>
@@ -551,7 +551,7 @@ export function RevealTheatre({
   }
 
   return (
-    <div className="reveal" aria-live="polite" ref={boardRef}>
+    <div className="reveal" ref={boardRef}>
       <CatalogPage title={title} meta={meta} className="is-reveal">
         <div className="board" role="list" aria-label="The board, as revealed so far">
           {turn.board.map((card, i) => {
@@ -569,7 +569,16 @@ export function RevealTheatre({
                 current={m.current}
                 wrap={{ open: marks.has(card.id) || restOpen, look: i, big: m.rank === 1 }}
                 dimmed={allShown && restOpen && !m.rank && !m.coal && !m.miss}
-                label={`${LETTERS[i]}: ${card.name}${m.rank ? `, ${RANK_WORDS[m.rank]} choice` : m.coal ? ", coal" : ""}${pickers.length ? `, picked by ${joinNames(pickers.map(nameOf))}` : ""}${elfHere ? ", Tinsel's guess" : ""}`}
+                listItem
+                note={
+                  [
+                    m.rank ? `${RANK_WORDS[m.rank]} choice` : m.coal ? "coal" : m.miss ? "not in the top three" : undefined,
+                    pickers.length ? `picked by ${joinNames(pickers.map(nameOf))}` : undefined,
+                    elfHere ? "Tinsel's guess" : undefined,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || undefined
+                }
                 marks={m.rank ? <RankMark rank={m.rank} /> : m.coal ? <CoalMark /> : undefined}
                 dots={
                   pickers.length > 0 || elfHere ? (
@@ -589,7 +598,7 @@ export function RevealTheatre({
       </CatalogPage>
 
       <div className="reveal-side">
-        <ol className="reveal-list">
+        <ol className="reveal-list" aria-live="polite">
           {visible.map((step, i) => {
             const cards = step.cardIds.map((id) => cardById.get(id)).filter(Boolean) as Card[];
             const who = step.pickers.map(nameOf);

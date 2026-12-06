@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
-import { CoalMark, PlayerDot, RankMark, TinselSeal, avatarColors, type AvatarColor } from "../components/Marks.tsx";
+import { CoalMark, PlayerDot, RANK_WORDS, RankMark, TinselSeal, avatarColors, type AvatarColor } from "../components/Marks.tsx";
 import { GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
 import { ConnectionBanner, LEAD_MS, PickBoard, RankBoard, STEP_MS } from "../components/game.tsx";
 import { buzz } from "../lib/haptics.ts";
@@ -361,6 +361,15 @@ function PhoneBody({
                   coal={ready && myRank === "coal"}
                   current={ready}
                   wrap={{ open: ready, look: pickedIndex, big: myRank === 1 }}
+                  note={
+                    !ready
+                      ? "your pick, still wrapped"
+                      : typeof myRank === "number"
+                        ? `your pick, their ${RANK_WORDS[myRank]} choice`
+                        : myRank === "coal"
+                          ? "your pick, their coal"
+                          : "your pick, not in their top three"
+                  }
                   marks={!ready ? undefined : typeof myRank === "number" ? <RankMark rank={myRank} /> : myRank === "coal" ? <CoalMark /> : undefined}
                   dots={<PlayerDot seat={mySeat} colors={colors} />}
                 />
