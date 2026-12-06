@@ -55,11 +55,29 @@ const svg = (el: React.ReactElement) => renderToStaticMarkup(el);
 const icon = (name: IconName, size = 18) => svg(React.createElement(Icon, { name, size }));
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** HTML without its tags. Repeats until nothing changes, so "<scr<b>ipt>" can't turn into a tag. */
+function stripTags(html: string, gap = ""): string {
+  let text = html;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, gap);
+  } while (text !== previous);
+  return text;
+}
+
+/** Links to the game's own site aren't external, whatever follows the host. */
+function isOwnSite(href: string): boolean {
+  try {
+    return new URL(href).origin === new URL(SITE).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** GitHub's heading slugs, so links like ARCHITECTURE.md#restarts keep working. */
 function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/<[^>]+>/g, "")
+  return stripTags(text.toLowerCase())
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .trim()
     .replace(/\s/g, "-");
@@ -179,7 +197,7 @@ async function render(page: Page): Promise<Rendered> {
         const n = used.get(id) ?? 0;
         used.set(id, n + 1);
         if (n > 0) id = `${id}-${n}`;
-        if (token.depth <= 3) headings.push({ depth: token.depth, text: inner.replace(/<[^>]+>/g, ""), id });
+        if (token.depth <= 3) headings.push({ depth: token.depth, text: stripTags(inner), id });
         return `<h${token.depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${token.depth}>\n`;
       },
       code(token: Tokens.Code) {
@@ -190,7 +208,7 @@ async function render(page: Page): Promise<Rendered> {
       },
       link(this: { parser: { parseInline: (t: Tokens.Generic[]) => string } }, token: Tokens.Link) {
         const href = rewriteHref(token.href, page.file);
-        const external = /^https?:/.test(href) && !href.startsWith(SITE);
+        const external = /^https?:/.test(href) && !isOwnSite(href);
         const inner = this.parser.parseInline(token.tokens);
         return `<a href="${escapeHtml(href)}"${external ? ' rel="noopener"' : ""}>${inner}${external ? `<span class="ext">${icon("external", 13)}</span>` : ""}</a>`;
       },
@@ -232,14 +250,13 @@ async function render(page: Page): Promise<Rendered> {
 }
 
 function plain(html: string): string {
-  return html
-    .replace(/<svg[\s\S]*?<\/svg>/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
+  // &amp; is decoded last, so "&amp;lt;" stays "&lt;" instead of becoming "<".
+  return stripTags(html.replace(/<svg[\s\S]*?<\/svg>/g, " "), " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
