@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://elf.byharsh.cv"><img src="docs/images/readme/intro.gif" alt="From the film: on a dark stage a red present unwraps into a scented candle trio, the words Oh, thanks. I love it. rise beside it, and the game's coal mark lands and greys it out; then a white page opens out of it onto a board of eight presents that unwrap into gifts, the Know-It-Elf name appears and the giftee's top three land." width="100%"></a>
+  <a href="https://elf.byharsh.cv"><img src="docs/images/readme/intro.gif" alt="From the film: on a dark stage three presents unwrap one after another, into scented candles, fuzzy socks and a learn-to-juggle kit; beside each one a friend's speech bubble says Oh, thanks!, I love them! or You shouldn't have..., and the game's coal mark stamps the photo grey. The camera pulls back on all three, then a white page opens onto a board of eight presents that unwrap into gifts while the giftee's top three land." width="100%"></a>
 </p>
 
 # Know-It-Elf
@@ -17,7 +17,7 @@ Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, 
 <!-- github-only -->
 <div align="center">
 
-<img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: a TV shows the room code BZJC while a phone joins; the giftee ranks a top three on a phone; the TV unwraps every pick and the camera leans in on the scores and on Tinsel's checked seal; a wish card scrolls on a phone beside the TV's finale.">
+<img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: the room code BZJC flies from the TV into a phone that joins; the giftee ranks a top three on a phone while the picks land on a podium; the TV unwraps every pick while a card fills in the points, 3, 2 and 1, and Tinsel's sealed guess is checked against its fingerprint: same guess; a wish card scrolls on a phone beside the TV's finale.">
 
 <sub><b>The film, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server.</sub>
 
@@ -63,7 +63,7 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 **Netlify Server is the referee.** One long-running Node process holds every room in memory and does the things a stateless function can't:
 
 <!-- github-only -->
-<p align="center"><img src="docs/images/readme/arch.gif" width="88%" alt="From the film, voiced by Netlify Server: One server runs the party with, then a plus that is clicked; icons for WebSockets, timers, Netlify Blobs, AI Gateway, the CDN and more burst onto two orbits while a count rolls to 7 jobs, one process; then a list lights up row by row: hold every room in memory on Netlify Server, run every turn's clock with timers, keep picks secret with SHA-256 seals, talk to every phone at once over WebSockets."></p>
+<p align="center"><img src="docs/images/readme/arch.gif" width="88%" alt="From the film, a diagram of the real server: a TV and three phones talk over WebSockets to Netlify Server, which holds three rooms with their seats, turn clocks and sealed picks; Tinsel's request goes out to Netlify AI Gateway and comes back as a sealed guess. Then Netlify restarts the server: the sockets close with code 1012, each room flies to Netlify Blobs as a snapshot, a new instance starts, the rooms come back with the same clocks and the phones reconnect to the same seats."></p>
 <!-- /github-only -->
 
 | Feature | What it does here |
@@ -181,7 +181,7 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Figtree and JetBrains Mono (SIL Open Font License), self-hosted with Fontsource. Confetti: [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC). Animation: [Motion](https://motion.dev) (MIT).
 - Animated components (the seal check, the score counter, tap sparks, hold-to-delete and the shredder) are adapted from [React Bits](https://reactbits.dev) by David Haz, under its MIT + Commons Clause licence, which is kept in [`src/components/bits/LICENSE.md`](src/components/bits/LICENSE.md). They're used here as part of the game and aren't offered for reuse on their own.
 - The logo, the marks and Tinsel's hat are original SVG, and every sound is synthesised in the browser.
-- The film: the opening and the end card are made from the game's own UI (its CSS, wrapping paper, gift photos and marks); the server and proof scenes use two [getdesign.md](https://getdesign.md) video templates built on HyperFrames (Plus Burst and Editorial Hop), bought and restyled with this design system; voices by [Sarvam](https://www.sarvam.ai) Bulbul; the music and sounds made in code; the footage recorded from the real game with scripted players.
+- The film: the opening, the end card and the server diagrams are made from the game's own UI (its CSS, wrapping paper, gift photos and marks); the proof scene uses a [getdesign.md](https://getdesign.md) video template built on HyperFrames (Editorial Hop), bought and restyled with this design system; voices by [Sarvam](https://www.sarvam.ai) Bulbul; the music and sounds made in code; the footage recorded from the real game with scripted players.
 
 ## License
 
