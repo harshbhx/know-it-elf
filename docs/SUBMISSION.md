@@ -29,34 +29,47 @@ The form has no video field. If a judge or a post wants one, use the film on You
 
 ## The film
 
-**1 min 55 s, 1920 × 1080 at 30 fps, captions burned in and as a separate track, about -15 LUFS.** Recorded from the real game (a local build) with scripted players: a 1080p TV and four phones, filmed at once and paced to the narration. Three voices from Sarvam Bulbul: a narrator, Tinsel, and Netlify Server for the parts about the server. The opening and the end card are made from the game's own UI: its CSS, wrapping paper, gift photos and marks, so a present unwraps into a gift nobody wanted at the start and into the giftee's real first choice at the end. The server and proof scenes use two bought getdesign.md video templates (HyperFrames), restyled with this design system. The music and sounds are made in code and dip under every line.
+**1 min 55 s, 1920 × 1080 at 30 fps, captions burned in and as a separate track, about -15 LUFS.** Recorded from the real game (a local build) with scripted players: a 1080p TV and four phones, filmed at once and paced to the narration. Three voices from Sarvam Bulbul: a narrator, Tinsel, and Netlify Server for the parts about the server. The opening, the end card and the server diagrams are made from the game's own UI: its CSS, wrapping paper, gift photos and marks. It opens on three presents that unwrap into gifts nobody wanted, each with a polite "thanks", and ends on one that unwraps into the giftee's real first choice. The proof scene uses a bought getdesign.md video template (HyperFrames), restyled with this design system. The music and sounds are made in code: every landing has a sound, and the music dips under every line.
 
 | Time | Chapter | What's on screen |
 |---|---|---|
-| 0:00 | What it is | A present unwraps into a gift nobody wanted ("Oh, thanks. I love it.") and gets the coal; a board of eight unwraps while the giftee's top three, friends' guesses and Tinsel's sealed guess land; then the name and "Find out who really knows you" |
-| 0:15 | One TV, every phone | The TV lobby with the room code, a phone joining |
-| 0:22 | Rank in secret | The giftee's phone: a top three and the coal |
-| 0:32 | Everyone guesses | A friend picks; the camera leans in on Tinsel's sealed guess |
-| 0:39 | The reveal | The TV unwraps every pick; the scores; Tinsel's seal checked |
-| 0:50 | The wish card | The finale on the TV and a wish card on a phone |
-| 0:57 | Netlify Server, the referee | Seven jobs, one process: rooms, clocks, seals, WebSockets, AI Gateway, Blobs, the CDN |
-| 1:17 | Restarts don't end the party | The real restart drill: snapshot to Blobs, close with 1012, same seats |
-| 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds, a server that sleeps |
-| 1:42 | Play it | elf.byharsh.cv, solo or a party, then the end card: a present unwraps into the giftee's real first choice |
+| 0:00 | What it is | Three presents unwrap into gifts nobody wanted, each with a polite lie ("Oh, thanks!", "I love them!", "You shouldn't have...") and the coal mark; a board of eight unwraps while the giftee's top three, friends' guesses and Tinsel's sealed guess land; then the name and "Find out who really knows you" |
+| 0:15 | How a round plays | The room code flies from the TV to a phone that joins; the giftee ranks a top three (the picks land on a podium) and marks the coal; a friend picks, and Tinsel seals its guess first |
+| 0:39 | The reveal and the wish card | The TV unwraps every pick while the points fill in (3, 2, 1) and Tinsel's seal is checked: same guess; the finale on the TV and a wish card on a phone |
+| 0:57 | Netlify Server, the referee | A diagram of the real server: one process holding three rooms with their seats, clocks and sealed picks; the TV and phones on WebSockets; Tinsel through Netlify AI Gateway |
+| 1:18 | Restarts don't end the party | The same diagram restarts: the sockets close with 1012, every room goes to Netlify Blobs, a new instance starts and the phones come back to the same seats |
+| 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds with all 20 findings fixed, a server that sleeps |
+| 1:42 | Play it | elf.byharsh.cv, solo or a party, a QR code, then the end card: a present unwraps into the giftee's real first choice |
 
 Where it lives: on YouTube only, uploaded by Harsh with the title, description and chapters below, so watching it costs nothing on Netlify. The README's GIFs are cut from it.
 
-**For YouTube, if you post it there:**
+**For YouTube.** Paste the description as it is: YouTube makes chapters only from timestamps that start their own line, begin at 00:00 and are each at least 10 seconds apart, which is why short scenes share a chapter.
 
-> **Title:** Know-It-Elf: find out who really knows you (Netlify Unwrapped 2026)
->
-> **Description:** A holiday party game on Netlify Server. One friend secretly ranks the gifts they'd actually want; everyone else, and an AI elf called Tinsel, race to guess. Everyone leaves with a wish card their friends double-checked.
->
-> Play: https://elf.byharsh.cv · Code: https://github.com/harshbhx/know-it-elf · Built for Netlify Unwrapped 2026 (Week 1, Gifting).
->
-> 0:00 What it is · 0:15 One TV, every phone · 0:22 Rank in secret · 0:32 Everyone guesses · 0:39 The reveal · 0:50 The wish card · 0:57 Netlify Server, the referee · 1:17 Restarts don't end the party · 1:30 Built like a real product · 1:42 Play it
->
-> Recorded from the real game with scripted players. Voices: Sarvam Bulbul. Opening and end card made from the game's own UI; two scenes use getdesign.md video templates.
+Title:
+
+```text
+Know-It-Elf: find out who really knows you (Netlify Unwrapped 2026)
+```
+
+Description:
+
+```text
+A holiday party game on Netlify Server. One friend secretly ranks the gifts they'd actually want; everyone else, and an AI elf called Tinsel, race to guess. Everyone leaves with a wish card their friends double-checked.
+
+Play: https://elf.byharsh.cv
+Code: https://github.com/harshbhx/know-it-elf
+Built for Netlify Unwrapped 2026 (Week 1, Gifting).
+
+00:00 What it is
+00:15 How a round plays
+00:39 The reveal and the wish card
+00:57 Netlify Server, the referee
+01:18 Restarts don't end the party
+01:30 Built like a real product
+01:42 Play it
+
+Recorded from the real game with scripted players. Voices: Sarvam Bulbul. The opening, the end card and the server diagrams are made from the game's own UI; the proof scene uses a getdesign.md video template.
+```
 
 ## After submitting
 
