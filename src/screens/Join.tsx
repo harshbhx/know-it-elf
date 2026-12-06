@@ -163,7 +163,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
       <header className="me-bar">
         {mySeat && <Avatar seat={mySeat} size={40} colors={colors} />}
         <span className="me-name">
-          {mySeat?.name}
+          <span className="me-name-text">{mySeat?.name}</span>
           <small>Room {view.code}</small>
         </span>
         <span className="me-score" aria-label={`${me ? (view.scores[me] ?? 0) : 0} points`}>

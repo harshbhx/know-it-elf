@@ -1064,6 +1064,19 @@ button.gift:focus-visible .gift-photo {
   font-style: italic;
 }
 
+/* Lines are typed by players too: one long unbroken word wraps instead of widening the page. */
+h1,
+h2,
+h3,
+.giftee-line,
+.giftee-note,
+.phone-line,
+.notebook li,
+.wish-arche,
+.wish-elf p {
+  overflow-wrap: anywhere;
+}
+
 .giftee-note {
   display: flex;
   align-items: center;
@@ -1759,8 +1772,17 @@ button.gift:focus-visible .gift-photo {
 
 .me-name {
   display: grid;
+  min-width: 0;
   font-weight: 600;
   line-height: 1.25;
+}
+
+/* Names are typed by players: a long one ends in an ellipsis instead of pushing things off screen. */
+.me-name-text,
+.seat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .me-name small,
@@ -1772,6 +1794,7 @@ button.gift:focus-visible .gift-photo {
 
 .me-score {
   display: grid;
+  flex: none;
   justify-items: end;
   margin-left: auto;
   font-size: 22px;
