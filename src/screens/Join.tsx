@@ -379,13 +379,26 @@ function PhoneBody({
             {ready && pts !== undefined && (
               <p className={`points big${pts < 0 ? " is-minus" : pts > 0 ? " is-plus" : ""}`}>
                 {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"}
-                {reveal.elfBeaters.includes(me!) && <span className="beat-note"> and +1 for beating the elf</span>}
               </p>
             )}
             {ready && (
-              <p className="dim">
-                {giftee ? `${giftee.name}'s` : "Their"} 1st choice was {first.name}.
-              </p>
+              // The 1st choice and Tinsel's result come last on the TV, so they wait for it too.
+              <PhoneResult
+                key={`last-${turn.index}`}
+                revealAt={view.phase === "scores" ? 0 : LEAD_MS + (reveal.steps.length - 1) * STEP_MS}
+                elapsed={view.phaseElapsedMs}
+              >
+                {(last) =>
+                  last ? (
+                    <p className="dim">
+                      {reveal.elfBeaters.includes(me!) && <span className="beat-note">+1 for beating the elf. </span>}
+                      {giftee ? `${giftee.name}'s` : "Their"} 1st choice was {first.name}.
+                    </p>
+                  ) : (
+                    <p className="dim">{giftee ? `${giftee.name}'s` : "Their"} 1st choice is still wrapped on the TV.</p>
+                  )
+                }
+              </PhoneResult>
             )}
           </section>
         )}
