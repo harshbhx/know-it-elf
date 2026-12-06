@@ -29,7 +29,7 @@ The form has no video field. If a judge or a post wants one, use the film: [film
 
 ## The film
 
-**1 min 55 s, 1920 × 1080 at 30 fps, captions burned in and as a separate track, about -15 LUFS.** Recorded from the real game (a local build) with scripted players: a 1080p TV and four phones, filmed at once and paced to the narration. Three voices from Sarvam Bulbul: a narrator, Tinsel, and Netlify Server for the parts about the server. The motion comes from three bought getdesign.md video templates (HyperFrames), restyled with this design system; the music and sounds are made in code and dip under every line.
+**1 min 55 s, 1920 × 1080 at 30 fps, captions burned in and as a separate track, about -15 LUFS.** Recorded from the real game (a local build) with scripted players: a 1080p TV and four phones, filmed at once and paced to the narration. Three voices from Sarvam Bulbul: a narrator, Tinsel, and Netlify Server for the parts about the server. The opening and the end card are made from the game's own UI: its CSS, wrapping paper, gift photos and marks, so a present unwraps into a gift nobody wanted at the start and into the giftee's real first choice at the end. The server and proof scenes use two bought getdesign.md video templates (HyperFrames), restyled with this design system. The music and sounds are made in code and dip under every line.
 
 | Time | Chapter | What's on screen |
 |---|---|---|
@@ -56,7 +56,7 @@ Where it lives: [film.byharsh.cv](https://film.byharsh.cv) (a Cloudflare Worker 
 >
 > 0:00 What it is · 0:15 One TV, every phone · 0:22 Rank in secret · 0:32 Everyone guesses · 0:39 The reveal · 0:50 The wish card · 0:57 Netlify Server, the referee · 1:17 Restarts don't end the party · 1:30 Built like a real product · 1:42 Play it
 >
-> Recorded from the real game with scripted players. Voices: Sarvam Bulbul. Motion: getdesign.md video templates.
+> Recorded from the real game with scripted players. Voices: Sarvam Bulbul. Opening and end card made from the game's own UI; two scenes use getdesign.md video templates.
 
 ## After submitting
 

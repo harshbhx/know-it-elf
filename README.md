@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://elf.byharsh.cv"><img src="docs/images/readme/intro.gif" alt="From the film: wrapped presents turn over on a dark stage and come out as real gift photos while the words Stop guessing gifts are struck through and Start knowing them lands; the cards fly past into a white page where the Know-It-Elf mark and name open." width="100%"></a>
+  <a href="https://elf.byharsh.cv"><img src="docs/images/readme/intro.gif" alt="From the film: on a dark stage a red present unwraps into a scented candle trio, the words Oh, thanks. I love it. rise beside it, and the game's coal mark lands and greys it out; then a white page opens out of it onto a board of eight presents that unwrap into gifts, the Know-It-Elf name appears and the giftee's top three land." width="100%"></a>
 </p>
 
 # Know-It-Elf
@@ -181,7 +181,7 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Figtree and JetBrains Mono (SIL Open Font License), self-hosted with Fontsource. Confetti: [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC). Animation: [Motion](https://motion.dev) (MIT).
 - Animated components (the seal check, the score counter, tap sparks, hold-to-delete and the shredder) are adapted from [React Bits](https://reactbits.dev) by David Haz, under its MIT + Commons Clause licence, which is kept in [`src/components/bits/LICENSE.md`](src/components/bits/LICENSE.md). They're used here as part of the game and aren't offered for reuse on their own.
 - The logo, the marks and Tinsel's hat are original SVG, and every sound is synthesised in the browser.
-- The film: motion from three [getdesign.md](https://getdesign.md) video templates built on HyperFrames (Product Explainer, Plus Burst and Editorial Hop), bought and restyled with this design system; voices by [Sarvam](https://www.sarvam.ai) Bulbul; the music and sounds made in code; the footage recorded from the real game with scripted players.
+- The film: the opening and the end card are made from the game's own UI (its CSS, wrapping paper, gift photos and marks); the server and proof scenes use two [getdesign.md](https://getdesign.md) video templates built on HyperFrames (Plus Burst and Editorial Hop), bought and restyled with this design system; voices by [Sarvam](https://www.sarvam.ai) Bulbul; the music and sounds made in code; the footage recorded from the real game with scripted players.
 
 ## License
 
@@ -191,7 +191,7 @@ The code is [MIT](LICENSE) © 2026 Harsh Bhanushali. The photos keep their own l
 <br>
 <div align="center">
 
-<a href="https://elf.byharsh.cv"><img src="docs/images/readme/outro.gif" width="100%" alt="The end card: the Know-It-Elf mark and name, Find out who really knows you typed beneath, gift photos floating round it, and a cursor that clicks Play free, which turns green in a burst of confetti beside elf.byharsh.cv."></a>
+<a href="https://elf.byharsh.cv"><img src="docs/images/readme/outro.gif" width="100%" alt="The end card: a dark present unwraps into a pottery class for two, the giftee's first choice, and a red 1 and two friends who guessed it land on the photo; beside it the Know-It-Elf mark and name, Find out who really knows you, a Play solo now button and elf.byharsh.cv."></a>
 
 <sub>Built by <a href="https://github.com/harshbhx">Harsh Bhanushali</a> for Netlify Unwrapped 2026, under the MIT licence.</sub>
 
