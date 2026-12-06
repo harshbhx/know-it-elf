@@ -124,5 +124,5 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 
 **Why:** a party game on one small server is easy to knock over: before the fixes, one laptop could fill all 80 rooms in a few seconds and lock everyone out for 45 minutes, or hold all 150 sockets. A judge, a friend or a bored stranger would only need to try once.
 
-**Cost:** per-IP limits that a big party on one Wi-Fi could in theory brush against (set for a household: 24 sockets, 8 solo games per 10 minutes), and a wish card can only be deleted from the device that played.
+**Cost:** per-IP limits that a big party on one Wi-Fi could in theory brush against (set for a household: 24 sockets, 12 solo games per 10 minutes), and a wish card can only be deleted from the device that played.
 

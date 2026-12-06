@@ -204,7 +204,7 @@ If the room isn't in memory, the server tries to restore it from its snapshot fi
 | `locked` | Already sealed | |
 | `no-seat` | Action before joining, or an unknown seat | |
 | `bad-message` | Not JSON, no `t`, unknown `t`, or over 4 KB | |
-| `slow-down` | More than 40 messages in 10 s, a second restart drill within 15 s, or (on `hello`) more than 8 new solo games from one IP in 10 minutes | yes, on `hello` |
+| `slow-down` | More than 40 messages in 10 s, a second restart drill within 15 s, or (on `hello`) more than 12 new solo games from one network in 10 minutes | yes, on `hello` |
 | `server-error` | A bug; logged on the server | |
 
 "Fatal on connect" errors stop the client from retrying when they arrive before the first `welcome`.
@@ -316,9 +316,9 @@ The local key is named `KIE_GEMINI_KEY` on purpose: Netlify doesn't inject AI Ga
 | Message size | 4 KB | `hub.LIMITS.maxMessageBytes` |
 | Messages per socket | 40 per 10 s | `hub.LIMITS.messagesPer10s` |
 | `hello` deadline | 10 s | `hub.LIMITS.helloTimeoutMs` |
-| Sockets per IP | 24 (a party on one Wi-Fi needs about ten) | `hub.LIMITS.socketsPerIp` |
+| Sockets per network | 24 (a party on one Wi-Fi needs about ten). A network is an IPv4 address or an IPv6 /64; an unknown address isn't limited | `hub.LIMITS.socketsPerIp`, `networkKey()` in `limits.ts` |
 | Party rooms per IP | 10 a minute, 40 an hour | `RateLimit` in `index.ts` |
-| Solo games per IP | 8 per 10 minutes | `hub.LIMITS.soloRoomsPerIp` |
+| Solo games per network | 12 per 10 minutes | `hub.LIMITS.soloRoomsPerIp` |
 | Failed `hello`s per socket | 5, then close 4008 | `hub.LIMITS.failedHellos` |
 | Unknown room codes | remembered for 30 s, so guesses don't each read Blobs | `missing` in `hub.ts` |
 | Restart drills | one per room per 15 s | `hub.LIMITS.drillCooldownMs` |
