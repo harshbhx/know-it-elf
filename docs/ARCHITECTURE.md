@@ -86,6 +86,7 @@ export const config: Config = { path: ["/api/*", "/ws"] };
 | POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }`; 429 over 10 per minute per IP; 503 while restarting or full |
 | GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101; 426 without an upgrade header; 503 while restarting or at 150 sockets |
 | GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode, global counters | 200 |
+| GET | `/api/gifts` | What giftees want: per-gift tallies from every revealed board (most wanted, most often coal) | 200, cached 30 s |
 | GET | `/api/card/:token` | A wish card | 200; 404 (bad token format never touches storage) |
 | DELETE | `/api/card/:token` | Deletes a wish card | 204 |
 | * | `/api/*` | Anything else | 404 JSON |
@@ -263,10 +264,11 @@ One Netlify Blobs store, `know-it-elf`, opened with `consistency: "strong"` (fal
 | `<ctx>/snap/<CODE>` | Room snapshot | Phase changes, last socket leaving, drill, shutdown | Restoring a room |
 | `<ctx>/cards/<token>` | Wish card | Finale | `GET /api/card/:token` |
 | `<ctx>/stats/global` | Global counters | 5 s after a change, and on shutdown | `/api/stats` |
+| `<ctx>/stats/gifts` | Per-gift tallies: shown, ranked 1st, top three, coal | 5 s after a reveal, and on shutdown | `/api/gifts` |
 
 `<ctx>` is the deploy context (`production`, `deploy-preview`, `branch-deploy` or `dev`). Site-wide Blobs are shared by every deploy, so without the prefix a Deploy Preview would read and overwrite production's rooms and cards. Every key goes through `keys.*` in `netlify/server/store.ts`.
 
-Stats are merged, not overwritten: a flush re-reads the stored counters and adds this instance's deltas, so a fresh instance can't reset them. If a flush fails, the deltas are kept for the next one.
+Stats are merged, not overwritten: a flush re-reads the stored counters and adds this instance's deltas, so a fresh instance can't reset them. If a flush fails, the deltas are kept for the next one. The gift tallies work the same way, and count each board once: the room remembers how far it has tallied (`talliedThrough`, part of the snapshot), so a restart mid-reveal can't count a board twice. Nani's scripted ranking is never counted.
 
 Locally (`KIE_STORE=memory` or `KIE_STORE=file`), the same interface stores data in memory or in `.dev-blobs/`. If Blobs reports it isn't configured, the server logs a warning and keeps data in memory.
 
@@ -334,5 +336,8 @@ Netlify Server on the Free plan runs **one small instance**. The limits above ke
 - **Fonts**: Figtree (one variable file for every weight) and JetBrains Mono for hashes, self-hosted through Fontsource, so no third-party font requests.
 - **TV niceties**: a QR code to join (`qrcode`), a screen wake lock, and a big countdown ring.
 - **Seal check**: `src/lib/hash.ts` recomputes `SHA-256(pick:salt)` with `crypto.subtle` at every reveal.
+- **The unwrap**: `GiftWrap` in `ui.tsx` is CSS only (three papers from the tokens, a bow in SVG), opened by a `data-open` attribute so the paper comes off with transitions. The reveal waits `LEAD_MS` (0.7 s) before the first mark; phones compute when the TV will reach their pick (`LEAD_MS + step × STEP_MS`, from the server's phase clock) and wait for it (`PhoneResult` in `Join.tsx`).
+- **The wish-card picture**: `src/lib/wishImage.ts` draws the card on a 1080×1920 canvas with the site's own photos, font and token colours, while the page is idle, so phones can open the share sheet straight from the tap.
+- **Small things**: letter keys (A to H) on boards, `navigator.vibrate` buzzes (`src/lib/haptics.ts`, muted with the sound), and print styles for the wish card.
 
 For decisions and trade-offs, see [DECISIONS.md](DECISIONS.md). For failure handling, see [EDGE-CASES.md](EDGE-CASES.md).

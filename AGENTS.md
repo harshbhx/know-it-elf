@@ -64,6 +64,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `netlify/server/hub.ts` | Rooms in memory, sockets, timers, elf decisions, snapshots, drill, shutdown |
 | `netlify/server/ai.ts` | Gemini through AI Gateway, timeout, breaker, kill switch |
 | `netlify/server/store.ts` | Blobs (with memory and file fallbacks) and keys |
+| `netlify/server/gifts.ts` | What giftees want: per-gift tallies from every reveal, `/api/gifts` |
 | `scripts/dev-server.ts` | Local Netlify Server stand-in |
 | `scripts/e2e.ts` | End-to-end checks |
 | `src/` | The React app |
@@ -71,6 +72,8 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `src/components/game.tsx` | Boards, the reveal, scores: loaded only by game screens |
 | `src/components/Marks.tsx` | The marks on a gift photo: rank badges, coal, player avatars, Tinsel's seal and hat |
 | `src/lib/photos.ts` | Gift and scene photo URLs; `photos.generated.ts` holds each photo's tone |
+| `src/lib/wishImage.ts` | Draws a wish card as a 1080×1920 picture |
+| `src/lib/haptics.ts` | Phone buzzes, muted with the sound |
 | `data/photos.json` | Every photo's source, creator and licence (shown on /how#photos) |
 | `public/gifts/` | The 100 gift photos, square WebP at 480 and 960 px |
 | `src/components/bits/` | React Bits components, with their licence. Keep the header comments and `LICENSE.md` |

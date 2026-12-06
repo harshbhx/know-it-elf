@@ -62,10 +62,12 @@ The currency follows the visitor's country (India gets rupees, everyone else get
 |---|---|---|---|
 | **Board** | a moment | a moment | The board appears while Tinsel decides (instant from the heuristic, at most 4 s when it asks the AI). Its sealed hash goes on screen and Sprig and Holly pick. |
 | **Picking** | 30 s clock | no clock | The giftee ranks; givers pick. As soon as everyone connected has locked in, the reveal starts. |
-| **Reveal** | 1.6 s per step + 2.8 s | press Next | Coal → misses → 3rd → 2nd → 1st. Tinsel's pick and salt are published; the browser checks the seal. |
+| **Reveal** | 0.7 s, then 1.6 s per step + 2.8 s | press Next | The board turns into wrapped presents for a beat, with everyone's avatars and Tinsel's chip on the paper. Then each step unwraps its gifts: coal → misses → 3rd → 2nd → 1st, the 1st slowest. Gifts nobody picked come unwrapped last. Tinsel's pick and salt are published; the browser checks the seal. |
 | **Scores** | 6 s | (skipped) | Totals and the Humans vs Elf tally. The host can press Next to move on early. |
 
 After the last turn comes the **finale**: awards and wish cards.
+
+**Phones stay in step with the TV.** During the reveal a guesser's phone shows their pick still wrapped ("Watch the TV") and unwraps it at the moment the TV does, with a buzz on phones that support it. The giftee's 1st choice and the Beat-the-Elf bonus appear on the phone only once the TV has shown them, so nobody's phone spoils the room.
 
 **If the giftee doesn't rank in time**, they get one 15-second grace period. If they still haven't ranked, the turn is skipped (no points for anyone) and the game moves on. Givers who don't pick in time simply score nothing that turn.
 
@@ -140,11 +142,15 @@ Every human who was a giftee at least once gets a **wish card**: a private link 
 - **The elf's read**: one line from Tinsel about their taste.
 - **An archetype**: *Open Book* (friends hit their list at least half the time), *Mystery Box* (15% or less), otherwise *Experience Seeker*, *Cosy Soul* or *Practical Elf* depending on what they ranked highest.
 
-The owner can share the link, copy it, or delete the card for good.
+The owner can share the link, copy the card as text, save it as a picture (a 1080×1920 image for a story or a chat, drawn in the browser, with no link in it), print it, or delete it for good. Deleting needs a key only the owner's device has, so people the link is shared with can look but not delete.
+
+### What giftees actually want
+
+Every revealed board is counted on the server: which gifts were on it, which the giftee ranked 1st or in their top three, and which was the coal. Nani's scripted ranking never counts. Once there are enough boards, the front page shows the gifts giftees rank highest when they come up (a smoothed rate, so one lucky board can't top the list), the top three with a "Giftee favourite" badge, and the gifts most often marked as coal.
 
 ## Names, words and safety
 
-- Names are up to 14 characters, lines up to 40. Control characters and `<` `>` are stripped. Links, phone numbers and blocked words are refused: a refused name is replaced with a generated holiday name (such as "Rosy Ribbon"), and a refused line is dropped.
+- Names are up to 14 characters, lines up to 40, counted as people see them (an emoji is one, and is never split). Control characters, `<` `>`, invisible characters (zero-width spaces, right-to-left overrides) and stacks of more than three accents are stripped. Links, phone numbers and blocked words are refused, and so are the elves' names (Tinsel, Sprig, Holly, Nani), so nobody can pass for the AI: a refused name is replaced with a generated holiday name (such as "Rosy Ribbon"), and a refused line is dropped.
 - Generated names are also used when a name is blank or already taken in the room.
 - Room codes use consonants only (`BCDFGHJKLMNPQRSTVWXZ`), so they can't spell words.
 - Nobody can type a free-text gift idea, so there is nothing to moderate on the board.
@@ -154,6 +160,8 @@ The owner can share the link, copy it, or delete the card for good.
 - Ranks are shown as numerals and shapes (a star for 1st, numbered badges), never colour alone. Coal is greyed, struck through and marked with a ringed coal badge.
 - Animations are turned off for anyone with `prefers-reduced-motion`.
 - Tap targets are at least 44 px. The phone controller works one-handed.
+- On a keyboard, the letter on each gift (A to H) selects it. Phones that support it buzz on taps, lock-ins and results; muting the game mutes the buzzes too.
+- Every gift tile is named by what it shows (its letter, name and kind), then its state ("ranked 1st, picked by Riya"). An axe scan of every screen comes back clean.
 - The TV asks for a screen wake lock so it doesn't sleep mid-game.
 - Every sound is synthesised in the browser with Web Audio. Sound only starts after the first tap, and the mute setting is remembered.
 

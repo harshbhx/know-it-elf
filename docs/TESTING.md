@@ -21,6 +21,7 @@ CI runs everything except the browser tours and chaos checks on every push (`.gi
 |---|---|
 | `engine.test.ts` | Scoring every outcome; a full 4-player party to the finale; two laps and helper elves for small groups; never waiting for a disconnected giver; the silent-giftee grace and skip; removing the giftee mid-turn; late joiners; bad rankings and picks; the 8-player limit; **hiding picks and rankings until the reveal**; Beat-the-Elf only for strictly better humans; spreading awards; the solo arc with its wish card; freezing timers in snapshots; never resuming with less than 5 s; validating the elf's ranking; `waitingFor` |
 | `elves.test.ts` | The word filter (blocks abuse without blocking names like "Gandhi" or words like "skill"); cleaning names and lines; tags from a line; the cold practical guess; learning from a reveal; following the line; stable Sprig and Holly picks; the handicap after two wins and two losses; a 50 to 70% top-pick rate over many turns |
+| `gifts.test.ts` | The most-wanted tallies: a board counts once even when the reveal is sent again or the room is restored, Nani's ranking never counts, and counts add to what another instance wrote |
 | `deck.test.ts` | Unique ids and brand-free, family-safe names; every icon exists in Lucide; coverage for every kind, tier and region; valid 8-card boards for 3,000 seeds; deterministic boards; the solo boards and Nani; budget labels |
 
 ## End to end (`scripts/e2e.ts`)

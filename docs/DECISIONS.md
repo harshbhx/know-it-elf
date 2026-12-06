@@ -109,3 +109,11 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Why:** the Wish Book still looked made-up next to products people use every day. A round of Know-It-Elf is shopping for someone, and the best shopping interfaces sell with photography and restraint, so borrowing a proven marketplace system made every screen read as a real product, and the photos make each gift something you can picture owning. Using a documented system also meant fewer decisions to defend: the rules for type, radius, spacing and elevation came with it.
 
 **Cost:** about 6.6 MB of photos in the repo (each board only loads its eight, about 30 KB each), a credits page to keep in step with the deck, and one more thing to check when adding a gift: it needs a photo with no logos. Airbnb's own font, Cereal, is licensed, so Figtree stands in, and Airbnb's Rausch red was swapped for a red that passes WCAG AA with white text.
+
+## 17. The reveal is an unwrapping, and the server learns what people want
+
+**Decision:** the reveal opens on a board of wrapped presents, and each mark unwraps its gift, worst first. Phones keep a guesser's own pick wrapped until the TV gets to it. The server tallies every revealed board (on the board, ranked 1st, top three, coal) and the front page shows the gifts giftees rank highest.
+
+**Why:** the reveal is the moment the game builds to, and it's a gift exchange, so it should feel like opening presents rather than reading results. Holding each phone's result until the TV unwraps it keeps everyone looking at the same screen at the same moment. The tallies use what only a long-lived server can see, every room at once, and turn hundreds of small choices into something useful for anyone buying a present.
+
+**Cost:** 700 ms more per reveal (the board sits wrapped for a beat), a tally file in Blobs that has to count each board exactly once across restarts, and a section on the front page that only appears once there are enough boards to mean something.

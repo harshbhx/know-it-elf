@@ -24,8 +24,8 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 |---|---|
 | **1. Rank in secret** | One player is the giftee. A board of eight brand-free gifts appears at one budget (₹ in India, $ elsewhere). On their phone, the giftee picks a 1st, 2nd and 3rd choice, and can mark one gift as coal: the one they'd hate. |
 | **2. Everyone guesses** | Everyone else picks the one gift they'd give. Tinsel guesses too, first, and the TV shows the SHA-256 fingerprint of its guess straight away. |
-| **3. The reveal** | Coal, misses, then 3rd, 2nd and 1st. Guessing the 1st choice scores 3, the 2nd 2, the 3rd 1, and picking the coal costs a point. Your browser checks Tinsel's fingerprint. |
-| **4. The wish card** | Every giftee gets a private link: their confirmed wants, the gifts to avoid, what friends got wrong, and Tinsel's read on them. Share it with your Secret Santa, or delete it. |
+| **3. The reveal** | The board turns into wrapped presents, with everyone's picks on the paper. Then they're unwrapped worst first: coal, misses, 3rd, 2nd and, slowest, the 1st choice. Guessing the 1st choice scores 3, the 2nd 2, the 3rd 1, and picking the coal costs a point. Each phone keeps its player's pick wrapped until the TV gets to it, and your browser checks Tinsel's fingerprint. |
+| **4. The wish card** | Every giftee gets a private link: their confirmed wants, the gifts to avoid, what friends got wrong, and Tinsel's read on them. Share the link with your Secret Santa, save it as a picture for a story or a chat (no link in it), print it, or delete it from the device you played on. |
 
 <p>
   <img src="docs/images/tv-reveal.webp" alt="The TV at the reveal: the board of gift photos with rank badges, coal and avatars, and the reveal list beside it with Tinsel's checked seal" width="70%">
@@ -42,6 +42,10 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 |---|---|---|
 | ![The TV lobby: a QR code, the room code in big type, and the players who have joined](docs/images/tv-lobby.webp) | ![A phone picking the one gift to give, with the player's avatar on the chosen photo](docs/images/phone-pick.webp) | ![A wish card: three confirmed wants as photo cards with rank badges, the coal, and Tinsel's read](docs/images/wish-card.webp) |
 
+| The reveal, unwrapping | A phone, in step with the TV | A wish card as a picture |
+|---|---|---|
+| ![The TV mid-reveal: most gifts still wrapped in red, ink and white paper with bows, players' avatars and Tinsel's chip on the paper, one gift coming out of its wrapping](docs/images/tv-unwrap.webp) | ![A phone during the reveal: the player's pick coming out of its wrapping, "Missed it", and a note that the giftee's 1st choice is still wrapped on the TV](docs/images/phone-wait.webp) | ![The wish card drawn as a phone-story picture: the 1st choice big, two more side by side, the coal and Tinsel's read, with no link in it](docs/images/wish-picture.webp) |
+
 ## How it uses Netlify
 
 **Netlify Server is the referee.** One long-running Node process holds every room in memory and does the things a stateless function can't:
@@ -54,7 +58,8 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 | `onShutdown` + `getWebSockets()` | Before an instance stops, every room's clock is frozen, the room is snapshotted to Netlify Blobs and sockets close with code 1012. |
 | Rehydration | The next instance restores a room when its players reconnect, with the same seats, picks and remaining time. |
 | `onHealthCheck` | Reports open rooms and sockets as named metrics. |
-| Netlify Blobs | Room snapshots, wish cards and global stats, with keys scoped to the deploy context so a Deploy Preview never touches production. |
+| Every room at once | Because one process sees every reveal in every room, it counts what giftees actually rank 1st, top three and coal. The tallies go to Blobs, and the front page shows the most wanted gifts (with a "Giftee favourite" badge) once there are enough boards. |
+| Netlify Blobs | Room snapshots, wish cards, global stats and the gift tallies, with keys scoped to the deploy context so a Deploy Preview never touches production. |
 | Netlify AI Gateway | Tinsel's guesses and wish-card lines from Gemini, with no API keys. A 4-second timeout, a circuit breaker and a kill switch fall back to the heuristic elf. |
 
 The [How it's built page](https://elf.byharsh.cv/how) shows these numbers live, and every solo game has a **restart drill** that runs the real snapshot, 1012 and rehydrate path on your own room.
