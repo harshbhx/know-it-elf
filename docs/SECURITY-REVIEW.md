@@ -2,13 +2,14 @@
 
 Before submitting, we attacked the game on purpose (red team), then fixed everything that got through and added a test for each fix (blue team). This page is the record: what was tried, what happened, and what changed.
 
-Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, limits), what players type (names and lines), wish cards, the pages themselves (headers, Content Security Policy) and accessibility.
+Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, limits), what players type (names and lines), wish cards, the pages themselves (headers, Content Security Policy) and accessibility. A second round the same evening covered the cost and monitoring update: the sleeping server, the CDN-cached routes, the AI's daily cap, skipped builds, the status page and CI.
 
 ## Contents
 
 - [How we attacked it](#how-we-attacked-it)
 - [What got through, and the fixes](#what-got-through-and-the-fixes)
 - [Accessibility findings](#accessibility-findings)
+- [Round 2: the cost and monitoring update](#round-2-the-cost-and-monitoring-update)
 - [What held](#what-held)
 - [Accepted risks](#accepted-risks)
 - [Running the checks again](#running-the-checks-again)
@@ -52,6 +53,27 @@ Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, lim
 | Docs: the search box had `aria-expanded` without a combobox role | It's a combobox with `aria-activedescendant` for the highlighted result. |
 | Docs: the logo link's label didn't match its text, and a table had empty headers | The link is named by its text; the README's table has headers. |
 
+## Round 2: the cost and monitoring update
+
+The update that lets the server sleep (paused rooms, napping tabs, CDN-cached reads, the AI's daily cap, skipped builds) and adds the status page and CI checks was attacked the same way: by reading each new path for a way to wake the server, spend money or take something down, then trying it.
+
+| # | What we tried | What happened | Severity | Fix | Test |
+|---|---|---|---|---|---|
+| 14 | Start solo games from one network all day, within the solo-game limit | About 1,700 games a day are allowed per network, at about three AI calls each: one bot could spend the whole day's 3,000 calls, and Tinsel would fall back to the heuristic for everyone until midnight UTC. | Medium | Each network gets a share of the day's calls (300 by default, `TINSEL_NETWORK_DAILY_CALLS`), counted for the rooms it opened. Past its share, its rooms use the heuristic; everyone else keeps the AI. | unit: "lets one network spend only its share of the day's calls" |
+| 15 | Hit the status page's 404s, favicon and other methods in a loop | Every request read Workers KV before looking at the path, and nothing was cached or limited, so a flood could use up the free plan's daily KV reads and take the status page down. | Medium | The worker answers unknown paths, `/favicon.ico` and non-GET methods without reading KV; keeps each page in Cloudflare's edge cache for a minute (one copy whatever the query string); and limits one address to 120 requests a minute with Workers Rate Limiting. | unit: "answers other paths, the favicon and other methods without reading KV", "rate-limits one address" |
+| 16 | Read what the status page logs | Workers Logs stored an invocation log for every visit (its URL and request details) for days, which the privacy note didn't mention. | Low | Invocation logs are off; the worker only logs failed checks, which hold nothing about visitors. Workers Issues groups real failures. | config (`ops/status/wrangler.toml`) |
+| 17 | Add a random query string to `/api/stats` and `/api/gifts` | Each new query string missed the CDN's copy and reached the server, so the cached routes could still be used to keep it awake. | Low | `Netlify-Vary: query=v` keys both routes on a parameter the app never sends, so every query string is answered from the same copy. | e2e checks the header |
+| 18 | Fetch the status badge directly | The SVG was served without a Content Security Policy or `nosniff`. Ours has no scripts, but an SVG is a document. | Low | Every status-page response sends `nosniff`, `no-referrer` and HSTS; the page and the badge also send a CSP that allows no active content. | unit: "rate-limits one address, and sends its safety headers everywhere" |
+| 19 | Open the game in a background tab and never look at it | The tab never fired `visibilitychange`, so it never napped and kept a socket open until the room paused 20 minutes later. | Low | A tab that starts hidden starts its nap timer at once. | by hand |
+| 20 | Change the CI install | `pip install playwright` took whatever version was newest. | Hardening | Pinned to the version the checks were written against. | CI |
+
+What held in round 2:
+
+- **Pausing can't be gamed.** Only real moves count as activity (pings don't), resuming re-binds the seat and counts as activity, so a resumed room isn't paused again a minute later, and nobody can pause another room.
+- **Skipped builds fail safe.** The ignore script builds whenever it can't compare commits, and only skips paths the build never reads.
+- **The CI workflows** use no untrusted input in `run:` steps, run pull requests with a read-only token and no secrets, and CodeQL's `actions` analysis found nothing.
+- **Dependencies:** `npm audit` finds nothing in what ships. The one advisory is in a dev-only tool (the design linter's `zod`, a memory-exhaustion bug on oversized input), which only ever reads our own `DESIGN.md`.
+
 ## What held
 
 - Malformed JSON, unknown message types, `__proto__` keys, binary frames and messages over 4 KB: rejected with `bad-message` or `no-room`, no crash.
@@ -66,6 +88,8 @@ Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, lim
 - **A removed player can join again** as a new seat if they still have the code. The host can remove them again. Locking the room would also lock out late joiners, which parties rely on.
 - **Limits are per instance and per network.** Netlify Server on the Free plan runs one instance, so they hold; someone with many addresses could still fill the server, and a very large party behind one address could in theory reach the socket limit (24). If the server can't see a client's address at all, it doesn't limit that client (only the server-wide caps apply), so a missing address can never lock everyone out together.
 - **A player's line can nudge Tinsel's one-line read.** The line and the read both go through the word filter, and the line is already on the TV for everyone to see, so this adds nothing a player couldn't write themselves.
+- **Anyone can keep the server awake** by requesting an uncached route (`/api/health`) every few minutes. It costs them as much as it costs us, the server-wide limits still apply, and compute is free during Netlify Server's Early Access.
+- **The AI's limits are per instance and reset on a restart**, so a restart in the middle of a bad day gives the day's calls back. One instance and a 300-call share per network keep that small.
 - **The owner key lives on the device that played.** Clearing site data there means the card can no longer be deleted early; it is still deleted on 31 January 2027.
 
 ## Running the checks again
