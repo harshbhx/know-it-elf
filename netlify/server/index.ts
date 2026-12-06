@@ -54,7 +54,7 @@ app.post("/api/rooms", async (c) => {
     return c.json({ error: "slow-down", message: "That's a lot of parties. Try again in a minute." }, 429);
   }
   try {
-    return c.json(await hub.createPartyRoom(meta.country), 201, { "Cache-Control": "no-store" });
+    return c.json(await hub.createPartyRoom(meta.country, net), 201, { "Cache-Control": "no-store" });
   } catch (error) {
     return c.json({ error: "busy", message: (error as Error).message }, 503);
   }

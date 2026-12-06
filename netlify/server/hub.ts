@@ -47,6 +47,8 @@ interface Entry {
   lastPhaseKey: string;
   /** Last time anyone connected, left or sent a message (for evicting idle rooms). */
   lastSeen: number;
+  /** The network that opened the room, for its share of the day's AI calls. Unknown after a restore. */
+  net?: string;
 }
 
 interface Snapshot {
@@ -134,8 +136,8 @@ function taken(code: string): boolean {
   return rooms.has(code);
 }
 
-function newEntry(state: RoomState): Entry {
-  return { state, conns: new Set(), elfBusy: false, finalizing: false, finalized: false, lastPhaseKey: phaseKey(state), lastSeen: now() };
+function newEntry(state: RoomState, net?: string): Entry {
+  return { state, conns: new Set(), elfBusy: false, finalizing: false, finalized: false, lastPhaseKey: phaseKey(state), lastSeen: now(), net };
 }
 
 /**
@@ -170,14 +172,14 @@ function phaseKey(state: RoomState): string {
   return `${state.phase}:${state.turnIndex}`;
 }
 
-export async function createPartyRoom(country?: string): Promise<{ code: string; hostToken: string }> {
+export async function createPartyRoom(country?: string, net?: string): Promise<{ code: string; hostToken: string }> {
   if (!(await makeSpace())) throw new engine.GameError("busy", "The workshop is full right now. Try again in a minute!");
   const { currency, region } = currencyForCountry(country);
   const code = newRoomCode(taken);
   const hostToken = newToken();
   const state = engine.createRoom({ code, mode: "party", seed: randomSeed(), currency, region, now: now() });
   state.hostTokenHash = sha256(hostToken);
-  rooms.set(code, newEntry(state));
+  rooms.set(code, newEntry(state, net));
   return { code, hostToken };
 }
 
@@ -436,7 +438,7 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
     const { currency, region } = currencyForCountry(conn.country);
     const code = newRoomCode(taken, 6);
     const state = engine.createRoom({ code, mode: "solo", seed: randomSeed(), currency, region, now: now() });
-    const entry = newEntry(state);
+    const entry = newEntry(state, conn.net);
     rooms.set(code, entry);
     const seatToken = newToken();
     const seat = engine.addHuman(state, { seatId: "you", tokenHash: sha256(seatToken), name: message.name, line: message.line, now: now() });
@@ -587,6 +589,7 @@ async function decideElf(entry: Entry): Promise<void> {
         notes: engine.notebookLines(state),
         line: ctx.line,
         who: ctx.gifteeName === "Nani" ? "Nani, a 72-year-old grandmother" : "this player",
+        network: entry.net,
       });
       const ranking = ai ? engine.validateElfRanking(ctx.board, ai.ranking) : undefined;
       if (ai && ranking && ranking.length === 3) decision = { ranking, read: ai.read, source: "ai" };
@@ -616,6 +619,7 @@ async function finalize(entry: Entry): Promise<void> {
         notes,
         wants: draft.wants.map((w) => w.name),
         nopes: draft.nopes.map((n) => n.name),
+        network: entry.net,
       }).catch(() => undefined);
       const card = { ...draft, elfRead: read ?? heuristicCardRead(state.notebook[seat.id]) };
       // The player's device gets a key to delete the card; the server keeps only its hash.

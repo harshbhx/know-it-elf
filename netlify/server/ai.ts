@@ -4,6 +4,8 @@
 // switch fall back to the heuristic elf, and the game never waits on the AI.
 // A per-minute and a per-day limit keep a flood of games from running up the
 // AI Gateway bill: past them, Tinsel plays on the heuristic until the next day.
+// One network can only spend a share of the day's calls, so a single bot can't
+// use them all up and leave everyone else with the heuristic.
 import type { GoogleGenAI } from "@google/genai";
 import { isBlocked } from "../../shared/names.ts";
 import type { Card } from "../../shared/types.ts";
@@ -14,12 +16,16 @@ const MODEL = process.env.TINSEL_MODEL ?? "gemini-3.5-flash-lite";
 const FALLBACK_MODEL = process.env.TINSEL_FALLBACK_MODEL ?? "gemini-3.1-flash-lite";
 const TIMEOUT_MS = Number(process.env.TINSEL_TIMEOUT_MS ?? 4_000);
 const MAX_CALLS_PER_MINUTE = 60;
-/** Calls per UTC day (TINSEL_DAILY_CALLS). About 300 parties' worth; each call costs a fraction of a cent. */
-function dailyLimit(): number {
-  const raw = process.env.TINSEL_DAILY_CALLS;
+function limitFromEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
   const n = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : 3_000;
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
+
+/** Calls per UTC day (TINSEL_DAILY_CALLS). About 300 parties' worth; each call costs a fraction of a cent. */
+const dailyLimit = () => limitFromEnv("TINSEL_DAILY_CALLS", 3_000);
+/** Calls per UTC day from rooms one network opened (TINSEL_NETWORK_DAILY_CALLS): a tenth of the day. */
+const networkDailyLimit = () => limitFromEnv("TINSEL_NETWORK_DAILY_CALLS", 300);
 
 function configuredMode(): Exclude<AiMode, "napping" | "resting"> {
   if (process.env.AI_KILL === "1") return "off";
@@ -49,6 +55,7 @@ let napUntil = 0;
 const calls: number[] = [];
 let today = "";
 let callsToday = 0;
+const callsByNetwork = new Map<string, number>();
 export const aiStats = { calls: 0, ok: 0, failed: 0, lastError: "", lastLatencyMs: 0 };
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -58,6 +65,7 @@ function rollDay(now: number): void {
   if (day !== today) {
     today = day;
     callsToday = 0;
+    callsByNetwork.clear();
   }
 }
 
@@ -82,13 +90,20 @@ function recordError(message: string, now: number): void {
   }
 }
 
-export function allowCall(now: number): boolean {
+/**
+ * Whether Tinsel may call the model now. `network` is the network that opened
+ * the room (see networkKey in limits.ts); rooms without one only count against
+ * the server-wide limits.
+ */
+export function allowCall(now: number, network?: string): boolean {
   rollDay(now);
   if (callsToday >= dailyLimit()) return false;
+  if (network && (callsByNetwork.get(network) ?? 0) >= networkDailyLimit()) return false;
   while (calls.length && now - calls[0]! > 60_000) calls.shift();
   if (calls.length >= MAX_CALLS_PER_MINUTE) return false;
   calls.push(now);
   callsToday += 1;
+  if (network) callsByNetwork.set(network, (callsByNetwork.get(network) ?? 0) + 1);
   return true;
 }
 
@@ -98,12 +113,13 @@ export function resetAiLimitsForTests(): void {
   napUntil = 0;
   today = "";
   callsToday = 0;
+  callsByNetwork.clear();
 }
 
-async function generate(prompt: string, system: string, schema: object, maxOutputTokens: number): Promise<unknown> {
+async function generate(prompt: string, system: string, schema: object, maxOutputTokens: number, network?: string): Promise<unknown> {
   const now = Date.now();
   const mode = aiMode(now);
-  if (mode === "off" || mode === "napping" || mode === "resting" || !allowCall(now)) return undefined;
+  if (mode === "off" || mode === "napping" || mode === "resting" || !allowCall(now, network)) return undefined;
   aiStats.calls += 1;
   const started = Date.now();
   const ai = await getClient();
@@ -164,6 +180,8 @@ export interface TinselInput {
   notes: string[];
   line?: string;
   who: string;
+  /** The network that opened the room, for its share of the day's calls. */
+  network?: string;
 }
 
 /** Tinsel's top three for this giftee, or undefined (caller falls back to the heuristic). */
@@ -174,7 +192,7 @@ export async function tinselRank(input: TinselInput): Promise<{ ranking: string[
     notes: input.notes.length ? input.notes : ["(no notes yet)"],
     this_month: input.line ?? null,
   });
-  const out = (await generate(prompt, TINSEL_SYSTEM, RANK_SCHEMA, 220)) as { ranking?: unknown; read?: unknown } | undefined;
+  const out = (await generate(prompt, TINSEL_SYSTEM, RANK_SCHEMA, 220, input.network)) as { ranking?: unknown; read?: unknown } | undefined;
   if (!out || !Array.isArray(out.ranking)) return undefined;
   const read = typeof out.read === "string" ? out.read.replace(/\s+/g, " ").trim().slice(0, 120) : "";
   return {
@@ -190,14 +208,14 @@ const CARD_SCHEMA = {
 };
 
 /** One line for a Wish Card ("the elf's read on you"). */
-export async function cardRead(input: { notes: string[]; wants: string[]; nopes: string[] }): Promise<string | undefined> {
+export async function cardRead(input: { notes: string[]; wants: string[]; nopes: string[]; network?: string }): Promise<string | undefined> {
   const prompt = JSON.stringify({
     task: "Sum up this person's gift taste in one warm, playful sentence for their wish list. Second person ('you'). No names.",
     wants: input.wants,
     nopes: input.nopes,
     notes: input.notes,
   });
-  const out = (await generate(prompt, TINSEL_SYSTEM, CARD_SCHEMA, 120)) as { read?: unknown } | undefined;
+  const out = (await generate(prompt, TINSEL_SYSTEM, CARD_SCHEMA, 120, input.network)) as { read?: unknown } | undefined;
   if (!out || typeof out.read !== "string") return undefined;
   const read = out.read.replace(/\s+/g, " ").trim().slice(0, 140);
   return read && !isBlocked(read) ? read : undefined;
