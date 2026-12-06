@@ -21,7 +21,7 @@ interface Design {
   spacing: Record<string, string>;
 }
 interface Extensions {
-  motion?: Record<string, string>;
+  motion?: Record<string, string | number>;
   shadow?: Record<string, string>;
   font?: Record<string, string>;
 }
@@ -33,9 +33,9 @@ const design = parse(fm[1]!) as Design;
 const ext: Extensions = {};
 for (const block of source.matchAll(/```yaml tokens\n([\s\S]*?)```/g)) {
   const data = parse(block[1]!) as Extensions;
-  for (const [group, values] of Object.entries(data)) {
+  for (const [group, values] of Object.entries(data ?? {})) {
     const key = group as keyof Extensions;
-    ext[key] = { ...(ext[key] ?? {}), ...(values as Record<string, string>) };
+    (ext as Record<string, Record<string, string | number>>)[key] = { ...(ext[key] ?? {}), ...(values as Record<string, string | number>) };
   }
 }
 
@@ -47,6 +47,8 @@ function fontStack(stack: string): string {
     .map((name) => (/\s/.test(name) && !/^["']/.test(name) ? `"${name}"` : name))
     .join(", ");
 }
+/** Motion durations are written as plain numbers of milliseconds in DESIGN.md. */
+const ms = (value: string | number) => (typeof value === "number" ? `${value}ms` : value);
 const px = (value: string | number) => (typeof value === "number" ? (value === 0 ? "0" : `${value}px`) : value);
 const spacingOrder = (a: string, b: string) => Number(a.replace("-", ".")) - Number(b.replace("-", "."));
 
@@ -82,7 +84,7 @@ const css: string[] = [
 ];
 if (ext.motion) {
   css.push("", "  /* Motion */");
-  for (const [k, v] of Object.entries(ext.motion)) css.push(k.startsWith("ease") ? `  --${k}: ${v};` : `  --motion-${k}: ${v};`);
+  for (const [k, v] of Object.entries(ext.motion)) css.push(k.startsWith("ease") ? `  --${k}: ${v};` : `  --motion-${k}: ${ms(v)};`);
 }
 if (ext.shadow) {
   css.push("", "  /* Elevation */");
@@ -122,8 +124,14 @@ const dtcg = {
           Object.entries(ext.motion).map(([k, v]) => [
             k,
             k.startsWith("ease")
-              ? { $type: "cubicBezier", $value: v.replace(/^cubic-bezier\(|\)$/g, "").split(",").map(Number) }
-              : { $type: "duration", $value: v },
+              ? {
+                  $type: "cubicBezier",
+                  $value: String(v)
+                    .replace(/^cubic-bezier\(|\)$/g, "")
+                    .split(",")
+                    .map(Number),
+                }
+              : { $type: "duration", $value: ms(v) },
           ]),
         ),
       }
