@@ -2,16 +2,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { run, type Env } from "../ops/status/src/worker.ts";
 
-function fakeEnv(): Env & { store: Map<string, string> } {
+function fakeEnv(): Env & { store: Map<string, string>; reads: number } {
   const store = new Map<string, string>();
-  return {
+  const env = {
     store,
+    reads: 0,
     SITE: "https://elf.example",
     STATUS: {
-      get: async (key) => store.get(key) ?? null,
-      put: async (key, value) => void store.set(key, value),
+      get: async (key: string) => {
+        env.reads += 1;
+        return store.get(key) ?? null;
+      },
+      put: async (key: string, value: string) => void store.set(key, value),
     },
   };
+  return env;
 }
 
 /** A site where each path answers with the given status (and the health body). */
@@ -112,6 +117,34 @@ describe("status worker", () => {
     env.store.set("samples", JSON.stringify(old));
     await run(env, t0);
     expect(JSON.parse(env.store.get("samples")!)).toHaveLength(3 * 24 * 6);
+  });
+
+  it("answers other paths, the favicon and other methods without reading KV", async () => {
+    const env = fakeEnv();
+    expect((await page(env, "/wp-login.php")).status).toBe(404);
+    expect((await page(env, "/favicon.ico")).status).toBe(204);
+    const post = await worker.fetch(new Request("https://status.example/", { method: "POST" }), env);
+    expect(post.status).toBe(405);
+    expect(env.reads).toBe(0);
+    expect((await page(env, "/api")).status).toBe(200);
+    expect(env.reads).toBe(1);
+  });
+
+  it("rate-limits one address, and sends its safety headers everywhere", async () => {
+    const env = fakeEnv();
+    const seen: string[] = [];
+    env.LIMITER = { limit: async ({ key }) => (seen.push(key), { success: seen.length <= 2 }) };
+    const ask = () => worker.fetch(new Request("https://status.example/badge.svg", { headers: { "cf-connecting-ip": "203.0.113.9" } }), env);
+    const ok = await ask();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(ok.headers.get("content-security-policy")).toContain("default-src 'none'");
+    await ask();
+    const limited = await ask();
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("60");
+    expect(seen).toEqual(["203.0.113.9", "203.0.113.9", "203.0.113.9"]);
+    expect(env.reads).toBe(2);
   });
 
   it("says unknown until every check has run once", async () => {

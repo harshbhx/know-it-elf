@@ -4,6 +4,11 @@
 // on its own subdomain. It fits in Cloudflare's free plan and adds about
 // 300 requests a day to the Netlify site.
 //
+// Visitors are cheap: each page is kept in Cloudflare's edge cache for a
+// minute (so a flood of visits reads KV about once a minute per location),
+// one address gets 120 requests a minute (Workers Rate Limiting), and
+// anything else is answered without touching KV.
+//
 // The front page and the docs are checked every 10 minutes; Netlify's CDN
 // answers those. The game server is checked every few hours (SERVER_EVERY_HOURS,
 // default 3): Netlify Server scales to zero when nobody plays, so each check
@@ -15,12 +20,22 @@ interface KV {
   put(key: string, value: string): Promise<void>;
 }
 
+interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
+interface WaitUntil {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 export interface Env {
   STATUS: KV;
   /** The site to check, e.g. https://elf.byharsh.cv */
   SITE: string;
   /** Hours between game-server checks. */
   SERVER_EVERY_HOURS?: string;
+  /** Workers Rate Limiting binding ([[ratelimits]] in wrangler.toml). */
+  LIMITER?: RateLimiter;
 }
 
 interface Result {
@@ -97,7 +112,10 @@ export async function run(env: Env, when: number): Promise<Sample> {
   const results: Sample["results"] = {};
   await Promise.all(
     CHECKS.filter((c) => c.id !== "server" || serverDue).map(async (c) => {
-      results[c.id] = await check(env.SITE, c.path, c.id === "server");
+      const result = await check(env.SITE, c.path, c.id === "server");
+      results[c.id] = result;
+      // Workers Logs keep only these lines (invocation logs are off): no visitor data.
+      if (!result.ok) console.warn(`[status] ${c.id} down: ${result.status || "no answer"} after ${result.ms} ms`);
     }),
   );
   const sample = { t: when, results };
@@ -197,32 +215,67 @@ function badge(state: "up" | "down" | "unknown"): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + vw}" height="20" role="img" aria-label="status: ${state}"><title>status: ${state}</title><rect width="${lw}" height="20" rx="3" fill="#6A6A6A"/><rect x="${lw - 3}" width="${vw + 3}" height="20" rx="3" fill="${color}"/><rect x="${lw - 3}" width="3" height="20" fill="${color}"/><g font-family="system-ui,sans-serif" font-size="11" text-anchor="middle"><text x="${lw / 2}" y="14" fill="#fff">status</text><text x="${lw + vw / 2}" y="14" fill="${state === "unknown" ? "#222222" : "#fff"}">${state}</text></g></svg>`;
 }
 
+/** Sent with every response. */
+const SECURITY = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "strict-transport-security": "max-age=31536000",
+};
+const NO_ACTIVE_CONTENT = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CACHE = { "cache-control": "public, max-age=60" };
+
+function render(path: string, env: Env, rows: Row[], now: number): Response {
+  if (path === "/api") {
+    return Response.json(
+      { site: env.SITE, checkedFrom: "Cloudflare Workers (Cron Trigger)", checks: rows },
+      { headers: { ...CACHE, ...SECURITY } },
+    );
+  }
+  if (path === "/badge.svg") {
+    const state = rows.some((r) => r.last && !r.last.ok) ? "down" : rows.every((r) => r.last) ? "up" : "unknown";
+    return new Response(badge(state), {
+      headers: { ...CACHE, ...SECURITY, "content-type": "image/svg+xml", "content-security-policy": NO_ACTIVE_CONTENT },
+    });
+  }
+  return new Response(page(env.SITE, rows, now), {
+    headers: { ...CACHE, ...SECURITY, "content-type": "text/html; charset=utf-8", "content-security-policy": NO_ACTIVE_CONTENT },
+  });
+}
+
+/** Cloudflare's edge cache. Missing in Node (the tests) and on workers.dev. */
+function edgeCache(): Cache | undefined {
+  return (globalThis as { caches?: { default?: Cache } }).caches?.default;
+}
+
+const ROUTES = new Set(["/", "/api", "/badge.svg"]);
+
 export default {
   async scheduled(controller: { scheduledTime: number }, env: Env): Promise<void> {
     await run(env, controller.scheduledTime);
   },
 
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: WaitUntil): Promise<Response> {
     const url = new URL(request.url);
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405, headers: { ...SECURITY, allow: "GET, HEAD" } });
+    }
+    if (url.pathname === "/favicon.ico") return new Response(null, { status: 204, headers: { ...SECURITY, "cache-control": "public, max-age=86400" } });
+    if (!ROUTES.has(url.pathname)) return new Response("Not found", { status: 404, headers: SECURITY });
+
+    const visitor = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (env.LIMITER && !(await env.LIMITER.limit({ key: visitor })).success) {
+      return new Response("Too many requests. Try again in a minute.", { status: 429, headers: { ...SECURITY, "retry-after": "60" } });
+    }
+
+    // One cached copy per page, whatever query string is on the request.
+    const cache = edgeCache();
+    const key = new Request(`${url.origin}${url.pathname}`);
+    const hit = await cache?.match(key);
+    if (hit) return hit;
+
     const now = Date.now();
-    const rows = summary(await load(env), now);
-    const cache = { "cache-control": "public, max-age=60" };
-    if (url.pathname === "/api") {
-      return Response.json({ site: env.SITE, checkedFrom: "Cloudflare Workers (Cron Trigger)", checks: rows }, { headers: cache });
-    }
-    if (url.pathname === "/badge.svg") {
-      const state = rows.some((r) => r.last && !r.last.ok) ? "down" : rows.every((r) => r.last) ? "up" : "unknown";
-      return new Response(badge(state), { headers: { ...cache, "content-type": "image/svg+xml" } });
-    }
-    if (url.pathname !== "/") return new Response("Not found", { status: 404 });
-    return new Response(page(env.SITE, rows, now), {
-      headers: {
-        ...cache,
-        "content-type": "text/html; charset=utf-8",
-        "content-security-policy":
-          "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-        "x-content-type-options": "nosniff",
-      },
-    });
+    const response = render(url.pathname, env, summary(await load(env), now), now);
+    if (cache && ctx) ctx.waitUntil(cache.put(key, response.clone()));
+    return response;
   },
 };

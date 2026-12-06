@@ -13,8 +13,9 @@ A Cloudflare Worker that watches https://elf.byharsh.cv from Cloudflare's networ
 - A **Cron Trigger** runs the worker every 10 minutes. It fetches the front page and `/docs/`, which Netlify's CDN answers.
 - The **game server** (`/api/health`) is checked every 3 hours (`SERVER_EVERY_HOURS`). Netlify Server scales to zero when nobody plays, so a check usually wakes it up; the page shows how long that took. Checking more often would keep the server awake for nothing.
 - Results go in **Workers KV** as one JSON value holding the last three days.
-- **Workers Logs** are on, so a failed check can be traced in the Cloudflare dashboard.
-- The page allows no scripts and no other hosts (its own Content Security Policy) and isn't indexed.
+- **Workers Logs** keep the worker's own lines (failed checks only); invocation logs are off, so no visit is logged. **Workers Issues** groups real failures.
+- **Visitors are cheap.** Each page is kept in Cloudflare's **edge cache** (the Cache API) for a minute, one copy whatever the query string; **Workers Rate Limiting** gives one address 120 requests a minute; other paths, the favicon and other methods are answered without reading KV.
+- The page and the badge allow no scripts and no other hosts (their own Content Security Policy), every response sends `nosniff`, `no-referrer` and HSTS, and the page isn't indexed.
 
 It all fits in Cloudflare's free plan: 144 cron runs and 144 KV writes a day. It adds about 300 requests a day to the Netlify site, almost all served from the CDN.
 

@@ -27,6 +27,24 @@ SERVER_EVERY_HOURS = "3"
 binding = "STATUS"
 id = "d7dd6d7556c6481793d44d2fd4373c96"
 
-# Workers Logs, so a failed check can be traced in the dashboard.
+# 120 requests a minute per visitor address, in each Cloudflare location
+# (Workers Rate Limiting). The id is this account's own number for the limiter.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "20261206"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# Workers Logs keep what the worker logs itself (failed checks), not every
+# visitor's request.
 [observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
+
+# Workers Issues groups production failures in the dashboard.
+[observability.issues]
 enabled = true
