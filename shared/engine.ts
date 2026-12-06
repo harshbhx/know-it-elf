@@ -760,6 +760,7 @@ export function viewFor(state: RoomState, viewer: Viewer, now: number): ViewStat
       isGiftee: turn?.gifteeId === viewer.seatId,
       locked: !!turn?.locked.includes(viewer.seatId),
       cardToken: state.cards[viewer.seatId],
+      cardKey: state.cardKeys?.[viewer.seatId],
     };
   }
   return view;

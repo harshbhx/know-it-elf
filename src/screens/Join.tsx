@@ -7,7 +7,7 @@ import { ConnectionBanner, LEAD_MS, PickBoard, RankBoard, STEP_MS } from "../com
 import { buzz } from "../lib/haptics.ts";
 import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
-import { clearSession, loadSession, saveSession, takeJoinDraft } from "../lib/storage.ts";
+import { clearSession, loadSession, saveCardKey, saveSession, takeJoinDraft } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
 import { useGame, useWakeLock } from "../lib/socket.ts";
 
@@ -111,6 +111,12 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   });
   const view = game.state;
   const names = useMemo(() => seatMap(view), [view]);
+  // Keep the key that lets this phone delete its wish card.
+  const cardToken = view?.you?.cardToken;
+  const cardKey = view?.you?.cardKey;
+  useEffect(() => {
+    if (cardToken && cardKey) saveCardKey(cardToken, cardKey);
+  }, [cardToken, cardKey]);
   const colors = useMemo(() => avatarColors(view?.seats ?? []), [view?.seats]);
   useWakeLock(!!view && view.phase !== "finale");
 

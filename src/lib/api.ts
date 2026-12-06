@@ -34,7 +34,15 @@ export const api = {
     if (res.status === 404) return undefined;
     return json<WishCard>(res);
   },
-  deleteCard: (token: string) => fetch(`/api/card/${token}`, { method: "DELETE" }).then((r) => r.ok),
+  /** "ok", "not-owner" (this device didn't make the card) or "failed". */
+  deleteCard: async (token: string, key: string | undefined): Promise<"ok" | "not-owner" | "failed"> => {
+    try {
+      const res = await fetch(`/api/card/${token}`, { method: "DELETE", headers: key ? { "X-Card-Key": key } : {} });
+      return res.ok ? "ok" : res.status === 403 ? "not-owner" : "failed";
+    } catch {
+      return "failed";
+    }
+  },
 };
 
 export interface MostWanted {

@@ -191,6 +191,17 @@ describe("party game", () => {
     expect(JSON.stringify(tv)).not.toContain(turn.elf!.salt!);
   });
 
+  it("sends each wish card's delete key only to its owner", () => {
+    const { state, ids } = party(3);
+    state.cards = { [ids[0]!]: "token-0", [ids[1]!]: "token-1" };
+    state.cardKeys = { [ids[0]!]: "key-0", [ids[1]!]: "key-1" };
+    const own = viewFor(state, { role: "player", seatId: ids[0]! }, 1);
+    expect(own.you!.cardKey).toBe("key-0");
+    expect(JSON.stringify(own)).not.toContain("key-1");
+    expect(JSON.stringify(viewFor(state, { role: "tv" }, 1))).not.toContain("key-");
+    expect(JSON.stringify(viewFor(state, { role: "player", seatId: ids[2]! }, 1))).not.toContain("key-");
+  });
+
   it("only awards Beat-the-Elf to humans who strictly beat Tinsel", () => {
     const { state, ids } = party(3);
     startGame(state, 0);

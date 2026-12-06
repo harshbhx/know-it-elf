@@ -7,12 +7,14 @@
 import { Hono } from "hono";
 import { onHealthCheck, onShutdown, onStart, upgradeWebSocket, type Config } from "@netlify/server";
 import { DECK_VERSION, bandLabel, currencyForCountry } from "../../shared/deck.ts";
+import type { WishCard } from "../../shared/types.ts";
 import { aiMode } from "./ai.ts";
 import * as hub from "./hub.ts";
 import { INSTANCE_ID, STARTED_AT, maybeContext, deployPrefix } from "./runtime.ts";
 import { flushStats } from "./stats.ts";
 import { flushGifts, mostWanted } from "./gifts.ts";
 import { RateLimit } from "./limits.ts";
+import { sha256 } from "./runtime.ts";
 import { keys, kv } from "./store.ts";
 
 const app = new Hono();
@@ -77,20 +79,31 @@ app.get("/api/stats", async (c) => c.json(await hub.statsSnapshot(), 200, { "Cac
 app.get("/api/gifts", async (c) => c.json(await mostWanted(), 200, { "Cache-Control": "public, max-age=30" }));
 
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+type StoredCard = WishCard & { ownerHash?: string };
 
 app.get("/api/card/:token", async (c) => {
   const token = c.req.param("token");
   if (!TOKEN.test(token)) return c.json({ error: "not-found" }, 404);
   clientMeta(c.req.raw);
-  const card = await kv().getJSON(keys.card(token));
-  if (!card) return c.json({ error: "not-found" }, 404);
+  const stored = await kv().getJSON<StoredCard>(keys.card(token));
+  if (!stored) return c.json({ error: "not-found" }, 404);
+  // The owner's key hash stays on the server.
+  const { ownerHash: _ownerHash, ...card } = stored;
   return c.json(card, 200, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
 });
 
+// Only the player the card belongs to can delete it: their device got a key
+// with the card, and it has to match. Anyone else with the link can only look.
 app.delete("/api/card/:token", async (c) => {
   const token = c.req.param("token");
   if (!TOKEN.test(token)) return c.json({ error: "not-found" }, 404);
   clientMeta(c.req.raw);
+  const stored = await kv().getJSON<StoredCard>(keys.card(token));
+  if (!stored) return c.body(null, 204);
+  const key = c.req.header("x-card-key") ?? "";
+  if (stored.ownerHash && (!TOKEN.test(key) || sha256(key) !== stored.ownerHash)) {
+    return c.json({ error: "not-owner", message: "Only the person this card belongs to can delete it." }, 403);
+  }
   await kv().delete(keys.card(token));
   return c.body(null, 204);
 });

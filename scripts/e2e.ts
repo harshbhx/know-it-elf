@@ -141,13 +141,21 @@ async function soloGame(): Promise<void> {
   assert.ok(wanted.wanted.some((w) => w.first > 0), "a 1st choice was tallied");
   const res = await fetch(`${BASE}/api/card/${me.state!.you!.cardToken}`);
   assert.equal(res.status, 200);
-  const card = (await res.json()) as { wants: unknown[]; archetype: string };
+  const card = (await res.json()) as { wants: unknown[]; archetype: string; ownerHash?: string };
   assert.ok(card.wants.length > 0 && card.archetype, "wish card has wants and an archetype");
-  const del = await fetch(`${BASE}/api/card/${me.state!.you!.cardToken}`, { method: "DELETE" });
+  assert.ok(!("ownerHash" in card), "the owner's key hash stays on the server");
+  // Someone the link was shared with can look, but not delete.
+  const token = me.state!.you!.cardToken!;
+  const key = me.state!.you!.cardKey;
+  assert.ok(key, "the player gets a key to delete their card");
+  assert.equal((await fetch(`${BASE}/api/card/${token}`, { method: "DELETE" })).status, 403);
+  assert.equal((await fetch(`${BASE}/api/card/${token}`, { method: "DELETE", headers: { "X-Card-Key": "x".repeat(22) } })).status, 403);
+  assert.equal((await fetch(`${BASE}/api/card/${token}`)).status, 200);
+  const del = await fetch(`${BASE}/api/card/${token}`, { method: "DELETE", headers: { "X-Card-Key": key } });
   assert.equal(del.status, 204);
-  assert.equal((await fetch(`${BASE}/api/card/${me.state!.you!.cardToken}`)).status, 404);
+  assert.equal((await fetch(`${BASE}/api/card/${token}`)).status, 404);
   me.close();
-  console.log("✓ solo game, sealed elf, most-wanted tally, wish card, delete");
+  console.log("✓ solo game, sealed elf, most-wanted tally, wish card, owner-only delete");
 }
 
 async function soloDrill(): Promise<void> {

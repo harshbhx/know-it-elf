@@ -7,7 +7,7 @@ import { TinselSeal, avatarColors } from "../components/Marks.tsx";
 import { CatalogPage, GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
 import { ConnectionBanner, HumansVsElf, Notebook, PickBoard, RankBoard, RevealTheatre, Scoreboard, SealChip } from "../components/game.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
-import { clearSession, loadSession, saveSession } from "../lib/storage.ts";
+import { clearSession, loadSession, saveCardKey, saveSession } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
 import { useGame, useWakeLock } from "../lib/socket.ts";
 
@@ -287,6 +287,10 @@ function UnderTheHood({ code, onDrill, restarts }: { code: string; onDrill: () =
 
 function Finale({ view, me, onAgain }: { view: NonNullable<ReturnType<typeof useGame>["state"]>; me?: string; onAgain: () => void }) {
   const token = view.you?.cardToken;
+  const cardKey = view.you?.cardKey;
+  useEffect(() => {
+    if (token && cardKey) saveCardKey(token, cardKey);
+  }, [token, cardKey]);
   const tinsel = view.scores["elf-tinsel"] ?? 0;
   const mine = me ? (view.scores[me] ?? 0) : 0;
   const beatTheElf = view.humansVsElf.humans > 0;

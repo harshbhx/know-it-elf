@@ -11,6 +11,7 @@ import { api } from "../lib/api.ts";
 import { onLinkClick } from "../lib/router.ts";
 import { getItemSlot } from "../lib/deckClient.ts";
 import { drawWishImage, wishImageName } from "../lib/wishImage.ts";
+import { forgetCardKey, loadCardKey } from "../lib/storage.ts";
 
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -20,6 +21,8 @@ export function CardPage({ token }: { token: string }) {
   const [stage, setStage] = useState<"card" | "shredding" | "deleted">("card");
   const [deleteError, setDeleteError] = useState<string>();
   const [image, setImage] = useState<Blob>();
+  // Only the device that played can delete the card; anyone else with the link can just look.
+  const [ownerKey] = useState(() => loadCardKey(token));
   const [imageState, setImageState] = useState<"idle" | "working" | "saved" | "failed">("idle");
 
   useEffect(() => {
@@ -146,10 +149,16 @@ export function CardPage({ token }: { token: string }) {
   };
   const remove = async () => {
     setDeleteError(undefined);
-    if (!(await api.deleteCard(token))) {
+    const result = await api.deleteCard(token, ownerKey);
+    if (result === "not-owner") {
+      setDeleteError("Only the person this card belongs to can delete it, from the phone or laptop they played on.");
+      return;
+    }
+    if (result === "failed") {
       setDeleteError("Couldn't delete it just now. Check your connection and hold again.");
       return;
     }
+    forgetCardKey(token);
     setStage(reducedMotion() ? "deleted" : "shredding");
   };
 
@@ -253,25 +262,27 @@ export function CardPage({ token }: { token: string }) {
           <button type="button" className="btn" onClick={() => void saveImage()} disabled={imageState === "working"} aria-describedby="image-note">
             <Icon name={imageState === "saved" ? "copied" : "image"} /> {imageState === "saved" ? "Saved" : imageState === "working" ? "Drawing…" : "Save as image"}
           </button>
-          <HoldButton
-            className="hold-delete"
-            onHold={() => void remove()}
-            holdTime={1200}
-            radius={8}
-            size="md"
-            wave={false}
-            glow={false}
-            resetAfter={1600}
-            icon={<Icon name="delete" />}
-            doneIcon={<Icon name="delete" />}
-            doneLabel="Deleting…"
-            backgroundColor={cssColor("var(--color-surface-strong)")}
-            fillColor={cssColor("var(--color-error-text)")}
-            textColor={cssColor("var(--color-ink)")}
-            fillTextColor={cssColor("var(--color-on-dark)")}
-          >
-            Hold to delete
-          </HoldButton>
+          {ownerKey && (
+            <HoldButton
+              className="hold-delete"
+              onHold={() => void remove()}
+              holdTime={1200}
+              radius={8}
+              size="md"
+              wave={false}
+              glow={false}
+              resetAfter={1600}
+              icon={<Icon name="delete" />}
+              doneIcon={<Icon name="delete" />}
+              doneLabel="Deleting…"
+              backgroundColor={cssColor("var(--color-surface-strong)")}
+              fillColor={cssColor("var(--color-error-text)")}
+              textColor={cssColor("var(--color-ink)")}
+              fillTextColor={cssColor("var(--color-on-dark)")}
+            >
+              Hold to delete
+            </HoldButton>
+          )}
         </div>
         {deleteError && (
           <p className="banner" role="alert">
@@ -283,7 +294,11 @@ export function CardPage({ token }: { token: string }) {
             ? "Couldn't draw the picture on this browser. Copy as text instead."
             : "The picture shows your gifts and Tinsel's read, not the link, so you can post it anywhere."}
         </p>
-        <p className="fine">A private link: only people you share it with can see it. Deleted automatically on 31 January 2027.</p>
+        <p className="fine">
+          {ownerKey
+            ? "A private link: only people you share it with can see it. Deleted automatically on 31 January 2027."
+            : "A private link, shared with you. Only the person it belongs to can delete it, and it's deleted automatically on 31 January 2027."}
+        </p>
       </article>
       <p className="after-card">
         <a href="/" onClick={onLinkClick}>

@@ -601,8 +601,11 @@ async function finalize(entry: Entry): Promise<void> {
         nopes: draft.nopes.map((n) => n.name),
       }).catch(() => undefined);
       const card = { ...draft, elfRead: read ?? heuristicCardRead(state.notebook[seat.id]) };
-      await kv().setJSON(keys.card(token), card);
+      // The player's device gets a key to delete the card; the server keeps only its hash.
+      const ownerKey = newToken();
+      await kv().setJSON(keys.card(token), { ...card, ownerHash: sha256(ownerKey) });
       state.cards[seat.id] = token;
+      state.cardKeys = { ...(state.cardKeys ?? {}), [seat.id]: ownerKey };
       written += 1;
     } catch (error) {
       console.error("[hub] wish card failed", error);

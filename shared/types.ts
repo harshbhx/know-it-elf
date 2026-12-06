@@ -184,6 +184,8 @@ export interface RoomState {
   lastActivityAt: number;
   /** Turns already counted in the most-wanted tallies, so a restart never counts one twice. */
   talliedThrough?: number;
+  /** seat id → the key that lets that player delete their wish card (only ever sent to them). */
+  cardKeys?: Record<string, string>;
 }
 
 // ── Wire protocol (JSON over WebSocket, v1) ─────────────────────────────
@@ -221,7 +223,7 @@ export interface ViewState {
   phaseElapsedMs: number;
   awards?: Award[];
   /** This connection's own seat. */
-  you?: { seatId: string; isGiftee: boolean; locked: boolean; cardToken?: string };
+  you?: { seatId: string; isGiftee: boolean; locked: boolean; cardToken?: string; cardKey?: string };
   restored?: { at: number; reason: "shutdown" | "drill" };
   restartsSurvived: number;
   serverNow: number;

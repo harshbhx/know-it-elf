@@ -50,6 +50,20 @@ export function clearSession(kind: "solo" | "player" | "host", room?: string): v
   forget(room ? `kie:${kind}:${room}` : `kie:${kind}`);
 }
 
+/** The key that lets this device delete a wish card it made. */
+export function saveCardKey(token: string, key: string): void {
+  save(`kie:card:${token}`, key);
+}
+
+export function loadCardKey(token: string): string | undefined {
+  const key = load<unknown>(`kie:card:${token}`, undefined);
+  return typeof key === "string" ? key : undefined;
+}
+
+export function forgetCardKey(token: string): void {
+  forget(`kie:card:${token}`);
+}
+
 /**
  * The front page's join pill hands the room and name to /join in session
  * storage (never in the URL), and /join joins straight away. One use only.
