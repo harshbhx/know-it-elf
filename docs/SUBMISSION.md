@@ -1,6 +1,6 @@
 # Submission: Netlify Unwrapped 2026
 
-**Week 1 · theme: Gifting · primitive: Netlify Server.** The Week 1 deadline is **11:59 pm PT on Monday 7 December 2026** (1:29 pm IST on Tuesday 8 December). Submit once, after the go/no-go list in [TESTING.md](TESTING.md#gono-go-before-submitting) passes.
+**Week 1. Theme: Gifting. Primitive: Netlify Server.** The Week 1 deadline is **11:59 pm PT on Monday 7 December 2026** (1:29 pm IST on Tuesday 8 December). Submit once, after the go/no-go list in [TESTING.md](TESTING.md#gono-go-before-submitting) passes.
 
 Judges: Matt Biilmann and Wade Wegner. Criteria: **creativity**, **use of the Netlify primitive**, and **polish**.
 

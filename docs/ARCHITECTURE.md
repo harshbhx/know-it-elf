@@ -83,10 +83,10 @@ export const config: Config = { path: ["/api/*", "/ws"] };
 |---|---|---|---|
 | GET | `/api/health` | Liveness and instance id | 200 `{ ok, instance, uptimeMs, shuttingDown }` |
 | GET | `/api/boot` | Currency and budget band from the visitor's country, AI mode, deck version | 200 |
-| POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }` · 429 over 10 per minute per IP · 503 while restarting or full |
-| GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101 · 426 without an upgrade header · 503 while restarting or at 150 sockets |
+| POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }`; 429 over 10 per minute per IP; 503 while restarting or full |
+| GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101; 426 without an upgrade header; 503 while restarting or at 150 sockets |
 | GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode, global counters | 200 |
-| GET | `/api/card/:token` | A wish card | 200 · 404 (bad token format never touches storage) |
+| GET | `/api/card/:token` | A wish card | 200; 404 (bad token format never touches storage) |
 | DELETE | `/api/card/:token` | Deletes a wish card | 204 |
 | * | `/api/*` | Anything else | 404 JSON |
 
@@ -327,9 +327,11 @@ Netlify Server on the Free plan runs **one small instance**. The limits above ke
 
 - **React 19 + Vite 8**, a 50-line router (`src/lib/router.ts`) and no other runtime framework.
 - **Screens**: `Landing`, `Solo`, `Host` (the TV), `Join` (the phone controller), `Card` (wish card), `How` (under the hood, with live stats and a seal checker).
-- **Art**: every illustration (the logo, the elves, gift boxes, envelopes, wax seals, coal) is original inline SVG in `src/art/Art.tsx`. Gift icons are Phosphor duotone icons, imported one by one (`src/lib/icons.generated.tsx`) so the bundle only carries the ones the deck uses.
+- **Marks and art**: the giftee's marker circles, the coal X, friends' stickers, Tinsel's foil seal and the wordmark are original inline SVG (`src/components/Marks.tsx`, `src/art/Art.tsx`), drawn from seeds so they look hand-made but match on every screen. Gift icons are Lucide icons, imported one by one (`src/lib/icons.generated.tsx`) so the bundle only carries the ones the deck uses.
+- **Animated pieces**: the seal check, the score counter, tap sparks, hold-to-delete and the shredder are React Bits components in `src/components/bits/`, kept with their licence.
+- **Code splitting**: only the landing page ships in the first bundle; every other screen, and the game's heavier pieces (`src/components/game.tsx`, Motion, the QR code), load when you open a game.
 - **Sound**: short synthesised cues (seal, reveal, win) in `src/lib/sound.ts`, using Web Audio. Nothing to download.
-- **Fonts**: Fredoka, Nunito and JetBrains Mono, self-hosted through Fontsource, so no third-party font requests.
+- **Fonts**: Fraunces, Archivo, Caveat and JetBrains Mono, self-hosted through Fontsource, so no third-party font requests. A face only downloads on a screen that uses it.
 - **TV niceties**: a QR code to join (`qrcode`), a screen wake lock, and a big countdown ring.
 - **Seal check**: `src/lib/hash.ts` recomputes `SHA-256(pick:salt)` with `crypto.subtle` at every reveal.
 

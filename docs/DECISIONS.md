@@ -70,7 +70,7 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 
 ## 11. Original art, synthesised sound, self-hosted fonts
 
-**Decision:** all illustrations are hand-written SVG; sounds are generated with Web Audio; fonts are bundled through Fontsource; icons are Phosphor (MIT).
+**Decision:** all illustrations are hand-written SVG; sounds are generated with Web Audio; fonts are bundled through Fontsource; icons are Lucide (ISC). The few animated components we didn't write ourselves come from React Bits and keep their licence beside them.
 
 **Why:** no licensing questions, no third-party requests (good for privacy), a small download and a consistent look.
 
@@ -85,3 +85,19 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Decision:** the docs site at `/docs` is generated at build time from `README.md`, `DESIGN.md`, `AGENTS.md` and `docs/*.md`, with code highlighted and Mermaid diagrams inlined as pre-rendered SVG.
 
 **Why:** GitHub readers and site readers see the same words, so the two can't drift. Highlighting and diagrams at build time keep the pages fast: no client-side Markdown, no 3 MB diagram library.
+
+## 14. The Wish Book: a catalog people mark up
+
+**Decision:** the second version of the design treats every board as a page from a holiday gift catalog. Pages are white and printed in two inks (fir green and marker red). All the colour and motion come from the marks people make: the giftee's red marker circles and coal X, friends' coloured stickers, Tinsel's gold foil seal and a highlighter for "you". Gifts carry letter keys (A to H) that are the same on the TV and every phone.
+
+**Why:** the first version (plum night, gold buttons, cartoon elves) worked, but it read like a generic party-game template. The catalog comes straight from the game's subject, and each mark maps to one player's action, so the screen explains the game without labels: you can see who circled, who guessed and that the elf's guess was sealed. Letter keys let a table talk about the board ("I'd get C") without reading names across a room.
+
+**Cost:** marks are drawn as seeded SVG, which is more code than badges, and red had to give up being a general accent (it's only the giftee's marker and the one primary button). Red on fir fails 3:1, so the primary button carries a white die-cut edge.
+
+## 15. Only the front page in the first download
+
+**Decision:** every screen except the landing page is loaded on demand (`React.lazy`), and the game's heavier pieces (React Bits components, Motion, the QR code) live in `src/components/game.tsx`, which only game screens import.
+
+**Why:** most visitors land on the front page from a link, often on a phone. Splitting cut the first JavaScript download from about 480 KB to about 290 KB (95 KB gzipped); the game chunk loads while you type your name.
+
+**Cost:** a short blank moment the first time a game screen opens on a slow connection.
