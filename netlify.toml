@@ -53,6 +53,17 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Gift and scene photos change only when the deck does: a week in caches.
+[[headers]]
+  for = "/gifts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/photos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
 [[headers]]
   for = "/*"
   [headers.values]
