@@ -1,11 +1,11 @@
 {
   "name": "Know-It-Elf",
   "short_name": "Know-It-Elf",
-  "description": "Can your friends beat the elf at knowing you?",
+  "description": "Circle what you want. See who knew. A holiday party game for friends and one AI elf.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#170a1c",
-  "theme_color": "#170a1c",
+  "background_color": "#0F4433",
+  "theme_color": "#0F4433",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }

@@ -19,6 +19,8 @@ npx tsx scripts/gen-icons.ts   # after changing icons in data/deck.json
 npm run tokens       # after changing DESIGN.md's front matter or its yaml tokens blocks
 npm run lint:design  # check DESIGN.md
 npm run docs         # rebuild the docs site into dist/docs
+npx tsx scripts/brand.ts                     # after changing the logo: rewrites public/favicon.svg
+python3 scripts/browser/brand_assets.py      # then the touch icon and og.png, from the running site
 ```
 
 Before any commit: `npm run typecheck && npm test && npm run e2e && npm run tokens -- --check`.
