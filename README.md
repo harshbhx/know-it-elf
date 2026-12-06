@@ -8,7 +8,7 @@
 
 A holiday party game for 2 to 8 friends and one AI elf. One player secretly ranks the gifts they'd actually want from a board of eight. Everyone else guesses on their phones, and so does Tinsel, the elf, who locks in its guess before anything is revealed. The reveal shows who knows you best, and everyone leaves with a wish list the group has double-checked.
 
-**Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Watch it:** [the film, 1 min 55 s](https://film.byharsh.cv). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
+**Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
 
 [![CI](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml) [![CodeQL](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml) [![Status](https://elf-status.byharsh.cv/badge.svg)](https://elf-status.byharsh.cv)
 
@@ -17,9 +17,9 @@ Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, 
 <!-- github-only -->
 <div align="center">
 
-<a href="https://film.byharsh.cv"><img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: a TV shows the room code BZJC while a phone joins; the giftee ranks a top three on a phone; the TV unwraps every pick and the camera leans in on the scores and on Tinsel's checked seal; a wish card scrolls on a phone beside the TV's finale."></a>
+<img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: a TV shows the room code BZJC while a phone joins; the giftee ranks a top three on a phone; the TV unwraps every pick and the camera leans in on the scores and on Tinsel's checked seal; a wish card scrolls on a phone beside the TV's finale.">
 
-<sub><b>The film, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server. <a href="https://film.byharsh.cv">Watch it at film.byharsh.cv</a>, or <a href="https://github.com/harshbhx/know-it-elf/releases/download/v1.1.0/know-it-elf-film.mp4">download the MP4</a>.</sub>
+<sub><b>The film, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server.</sub>
 
 </div>
 <!-- /github-only -->
