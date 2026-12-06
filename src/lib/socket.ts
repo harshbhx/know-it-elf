@@ -232,6 +232,8 @@ export function useGame(options: {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", wake);
     window.addEventListener("online", wake);
+    // A tab opened in the background never fires visibilitychange: start its nap timer now.
+    if (document.visibilityState === "hidden") onVisible();
     return () => {
       stopped.current = true;
       if (napTimer) clearTimeout(napTimer);
