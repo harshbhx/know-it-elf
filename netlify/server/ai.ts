@@ -2,18 +2,26 @@
 // (Netlify injects GEMINI_API_KEY and GOOGLE_GEMINI_BASE_URL, so there is no key
 // to manage). Every call is optional: a timeout, a circuit breaker and a kill
 // switch fall back to the heuristic elf, and the game never waits on the AI.
+// A per-minute and a per-day limit keep a flood of games from running up the
+// AI Gateway bill: past them, Tinsel plays on the heuristic until the next day.
 import type { GoogleGenAI } from "@google/genai";
 import { isBlocked } from "../../shared/names.ts";
 import type { Card } from "../../shared/types.ts";
 
-export type AiMode = "gateway" | "direct" | "off" | "napping";
+export type AiMode = "gateway" | "direct" | "off" | "napping" | "resting";
 
 const MODEL = process.env.TINSEL_MODEL ?? "gemini-3.5-flash-lite";
 const FALLBACK_MODEL = process.env.TINSEL_FALLBACK_MODEL ?? "gemini-3.1-flash-lite";
 const TIMEOUT_MS = Number(process.env.TINSEL_TIMEOUT_MS ?? 4_000);
 const MAX_CALLS_PER_MINUTE = 60;
+/** Calls per UTC day (TINSEL_DAILY_CALLS). About 300 parties' worth; each call costs a fraction of a cent. */
+function dailyLimit(): number {
+  const raw = process.env.TINSEL_DAILY_CALLS;
+  const n = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 3_000;
+}
 
-function configuredMode(): Exclude<AiMode, "napping"> {
+function configuredMode(): Exclude<AiMode, "napping" | "resting"> {
   if (process.env.AI_KILL === "1") return "off";
   // Our own key (local development only) is named so it can never shadow the Gateway's.
   if (process.env.KIE_GEMINI_KEY) return "direct";
@@ -39,11 +47,26 @@ async function getClient(): Promise<GoogleGenAI> {
 const errors: number[] = [];
 let napUntil = 0;
 const calls: number[] = [];
+let today = "";
+let callsToday = 0;
 export const aiStats = { calls: 0, ok: 0, failed: 0, lastError: "", lastLatencyMs: 0 };
+
+const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
+
+function rollDay(now: number): void {
+  const day = utcDay(now);
+  if (day !== today) {
+    today = day;
+    callsToday = 0;
+  }
+}
 
 export function aiMode(now = Date.now()): AiMode {
   const mode = configuredMode();
-  if (mode !== "off" && now < napUntil) return "napping";
+  if (mode === "off") return mode;
+  if (now < napUntil) return "napping";
+  rollDay(now);
+  if (callsToday >= dailyLimit()) return "resting";
   return mode;
 }
 
@@ -59,17 +82,28 @@ function recordError(message: string, now: number): void {
   }
 }
 
-function allowCall(now: number): boolean {
+export function allowCall(now: number): boolean {
+  rollDay(now);
+  if (callsToday >= dailyLimit()) return false;
   while (calls.length && now - calls[0]! > 60_000) calls.shift();
   if (calls.length >= MAX_CALLS_PER_MINUTE) return false;
   calls.push(now);
+  callsToday += 1;
   return true;
+}
+
+export function resetAiLimitsForTests(): void {
+  calls.length = 0;
+  errors.length = 0;
+  napUntil = 0;
+  today = "";
+  callsToday = 0;
 }
 
 async function generate(prompt: string, system: string, schema: object, maxOutputTokens: number): Promise<unknown> {
   const now = Date.now();
   const mode = aiMode(now);
-  if (mode === "off" || mode === "napping" || !allowCall(now)) return undefined;
+  if (mode === "off" || mode === "napping" || mode === "resting" || !allowCall(now)) return undefined;
   aiStats.calls += 1;
   const started = Date.now();
   const ai = await getClient();

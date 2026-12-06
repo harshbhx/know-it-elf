@@ -45,6 +45,7 @@ export function How() {
     direct: "Gemini (local key)",
     off: "The heuristic elf",
     napping: "Napping (using the fallback)",
+    resting: "Done for today (using the fallback)",
   };
   const n = (value: number, one: string, many = `${one}s`) => `${value.toLocaleString("en")} ${value === 1 ? one : many}`;
 
