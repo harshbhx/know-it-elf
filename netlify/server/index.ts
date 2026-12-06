@@ -78,10 +78,18 @@ app.get("/ws", (c) => {
 // across every edge), so visitors who are only reading don't wake the
 // server: it can stay scaled to zero until someone plays. Browsers don't
 // cache them; every deploy clears the CDN's copies.
+//
+// The CDN's cache key normally includes the whole query string, so
+// "/api/stats?x=1", "?x=2"... would each miss and reach the server. These
+// routes take no parameters: Netlify-Vary keys them on one the app never
+// sends, so any query string is answered from the same cached copy.
+const IGNORE_QUERY = { "Netlify-Vary": "query=v" };
+
 app.get("/api/stats", async (c) =>
   c.json(await hub.statsSnapshot(), 200, {
     "Cache-Control": "no-store",
     "Netlify-CDN-Cache-Control": "public, durable, max-age=3, stale-while-revalidate=30",
+    ...IGNORE_QUERY,
   }),
 );
 
@@ -90,6 +98,7 @@ app.get("/api/gifts", async (c) =>
   c.json(await mostWanted(), 200, {
     "Cache-Control": "public, max-age=30",
     "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=600",
+    ...IGNORE_QUERY,
   }),
 );
 

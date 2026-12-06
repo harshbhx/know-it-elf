@@ -310,8 +310,10 @@ async function main(): Promise<void> {
     assert.equal((await fetch(`${BASE}/api/nope`)).status, 404);
     // Read-only numbers are cached on Netlify's CDN, so readers don't wake the server.
     for (const path of ["/api/gifts", "/api/stats"]) {
-      const cdn = (await fetch(`${BASE}${path}`)).headers.get("netlify-cdn-cache-control") ?? "";
+      const res = await fetch(`${BASE}${path}?bust=${Date.now()}`);
+      const cdn = res.headers.get("netlify-cdn-cache-control") ?? "";
       assert.ok(cdn.includes("durable") && cdn.includes("stale-while-revalidate"), `${path} is cached on the CDN`);
+      assert.equal(res.headers.get("netlify-vary"), "query=v", `${path} ignores query strings in the cache key`);
     }
     assert.equal((await fetch(`${BASE}/api/card/short`)).status, 404);
     await soloGame();
