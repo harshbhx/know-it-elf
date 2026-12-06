@@ -74,10 +74,24 @@ app.get("/ws", (c) => {
   return response;
 });
 
-app.get("/api/stats", async (c) => c.json(await hub.statsSnapshot(), 200, { "Cache-Control": "no-store" }));
+// Read-only numbers are cached on Netlify's CDN ("durable" shares one copy
+// across every edge), so visitors who are only reading don't wake the
+// server: it can stay scaled to zero until someone plays. Browsers don't
+// cache them; every deploy clears the CDN's copies.
+app.get("/api/stats", async (c) =>
+  c.json(await hub.statsSnapshot(), 200, {
+    "Cache-Control": "no-store",
+    "Netlify-CDN-Cache-Control": "public, durable, max-age=3, stale-while-revalidate=30",
+  }),
+);
 
 // What giftees want most and least, from every reveal so far.
-app.get("/api/gifts", async (c) => c.json(await mostWanted(), 200, { "Cache-Control": "public, max-age=30" }));
+app.get("/api/gifts", async (c) =>
+  c.json(await mostWanted(), 200, {
+    "Cache-Control": "public, max-age=30",
+    "Netlify-CDN-Cache-Control": "public, durable, max-age=60, stale-while-revalidate=600",
+  }),
+);
 
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 type StoredCard = WishCard & { ownerHash?: string };
@@ -136,4 +150,13 @@ export default app;
 
 export const config: Config = {
   path: ["/api/*", "/ws"],
+  // Every room lives in this process's memory, so the game needs exactly one
+  // instance: a second one would split a party in two. Free and Personal
+  // plans only allow one anyway; this keeps it true on any plan, and caps
+  // what the server can cost. It still scales to zero when idle.
+  scale: { max: 1 },
+  size: "small",
+  // US East: closest to the judges. Players in India see about 200 ms, which
+  // a turn-based game doesn't notice.
+  region: "cmh",
 };
