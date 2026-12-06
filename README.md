@@ -10,6 +10,8 @@ A holiday party game for 2 to 8 friends and one AI elf. One player secretly rank
 
 **Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
 
+[![CI](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/ci.yml) [![CodeQL](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml/badge.svg)](https://github.com/harshbhx/know-it-elf/actions/workflows/codeql.yml) [![Status](https://elf-status.byharsh.cv/badge.svg)](https://elf-status.byharsh.cv)
+
 Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, Gifting) on **Netlify Server**.
 
 ![The front page: "Find out who really knows you", two buttons, and a board of gift photos where a round plays out with rank badges, avatars and Tinsel's sealed guess](docs/images/landing.webp)

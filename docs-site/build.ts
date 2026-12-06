@@ -164,6 +164,7 @@ async function render(page: Page): Promise<Rendered> {
   if (page.slug === "") {
     source = source.replace(/^<p align="center">[\s\S]*?<\/p>\n+/, ""); // GitHub's banner; the docs home has its own hero
     source = source.replace(/^\*\*Play it:[\s\S]*?\n\n/m, ""); // the hero has these links
+    source = source.replace(/^\[!\[.*\n+/gm, ""); // GitHub's badges come from other hosts, which the site's CSP blocks
   }
   source = callouts(source);
 
