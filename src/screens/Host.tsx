@@ -161,7 +161,7 @@ function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => vo
             {humans.length === 0 ? "Waiting for players…" : `${humans.length} ${humans.length === 1 ? "player" : "players"} in`}
           </h2>
           <button type="button" className="btn btn-primary btn-big" disabled={humans.length === 0} onClick={() => send({ t: "start" })}>
-            <Icon name="play" size={22} weight="fill" /> Start the game
+            <Icon name="play" size={22} filled /> Start the game
           </button>
         </div>
         <div className="seats" style={{ marginTop: 16 }}>
@@ -255,7 +255,7 @@ function Finale({ view }: { view: ViewState }) {
   return (
     <div className="stack" style={{ maxWidth: 900, margin: "0 auto", gap: 22 }}>
       <div className="panel center">
-        <Icon name="trophy" size={56} weight="duotone" color="var(--color-primary)" />
+        <Icon name="trophy" size={56} stroke="fine" color="var(--color-primary)" />
         <h1 style={{ fontSize: "clamp(2rem,5vw,3.2rem)" }}>{humans >= elf ? "The humans know each other best!" : "Tinsel knows you better. Awkward."}</h1>
         <HumansVsElf humans={humans} elf={elf} />
         <p className="dim" style={{ marginTop: 14 }}>Check your phones: everyone has a private wish card to share with their Secret Santa (or their family).</p>

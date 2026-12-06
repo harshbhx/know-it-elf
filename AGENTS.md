@@ -25,7 +25,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 
 ## Design system
 
-`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Phosphor in a screen. One gold primary button per view.
+`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Lucide in a screen. One gold primary button per view.
 
 ## Git rules (the owner's, not optional)
 
@@ -72,4 +72,4 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 
 ## Adding gifts
 
-Edit `data/deck.json` (ids are `p`, `e`, `t`, `c`, `v`, `w`, `s` + number by kind), use an icon name from Phosphor, run `npx tsx scripts/gen-icons.ts`, then `npm test`. Every kind needs at least 2 items per tier and region (4 for practical).
+Edit `data/deck.json` (ids are `p`, `e`, `t`, `c`, `v`, `w`, `s` + number by kind), use an icon name from Lucide (https://lucide.dev/icons), run `npx tsx scripts/gen-icons.ts`, then `npm test`. Every kind needs at least 2 items per tier and region (4 for practical).

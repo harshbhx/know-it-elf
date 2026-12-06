@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as Phosphor from "@phosphor-icons/react";
+import * as Lucide from "lucide-react";
 import { DECK, SLOT_MIX, buildBoard, candidates, soloBoard, NANI, bandLabel } from "../shared/deck.ts";
 import { SLOTS, type Region, type Tier } from "../shared/types.ts";
 
@@ -22,8 +22,8 @@ describe("deck", () => {
     expect(DECK.items.length).toBeGreaterThanOrEqual(100);
   });
 
-  it("uses only icons that exist in Phosphor", () => {
-    const names = new Set(Object.keys(Phosphor));
+  it("uses only icons that exist in Lucide", () => {
+    const names = new Set(Object.keys(Lucide));
     for (const item of DECK.items) expect(names.has(item.icon), `${item.id} → ${item.icon}`).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { Gift } from "@phosphor-icons/react";
+import { Gift } from "lucide-react";
 import { Icon } from "./Icon.tsx";
 import type { Card, Seat, ViewState } from "../../shared/types.ts";
 import { Avatar, Coal, ElfAvatar, Envelope, Logo, SealIcon, Wordmark } from "../art/Art.tsx";
@@ -62,7 +62,7 @@ export function GiftIcon({ card, size = 62 }: { card: Pick<Card, "icon" | "slot"
   const Glyph = GIFT_ICONS[card.icon] ?? Gift;
   return (
     <span className={`gift-icon slot-${card.slot}`} style={{ width: size, height: size }} aria-hidden="true">
-      <Glyph size={size * 0.52} weight="duotone" />
+      <Glyph size={size * 0.52} strokeWidth={1.75} />
     </span>
   );
 }
@@ -357,7 +357,7 @@ export function TimerRing({ remainingMs, totalMs = 30_000, paused }: { remaining
         <circle cx="32" cy="32" r={r} stroke="rgba(255,255,255,.12)" strokeWidth="6" fill="none" />
         <circle cx="32" cy="32" r={r} stroke={secs <= 10 ? "#e2445c" : "#f2c14e"} strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
       </svg>
-      <span className="t-label">{paused ? <Icon name="pause" size={20} weight="fill" label="Paused" /> : secs}</span>
+      <span className="t-label">{paused ? <Icon name="pause" size={20} filled label="Paused" /> : secs}</span>
     </div>
   );
 }

@@ -48,7 +48,7 @@ export function Landing() {
               Play solo now · 4 min
             </a>
             <button type="button" className="btn btn-ghost btn-big" onClick={host} disabled={busy}>
-              <Icon name="host" size={24} weight="duotone" /> {busy ? "Opening a room…" : "Host a party"}
+              <Icon name="host" size={24} stroke="fine" /> {busy ? "Opening a room…" : "Host a party"}
             </button>
           </div>
           <p style={{ marginTop: 14 }}>
@@ -132,7 +132,7 @@ export function Landing() {
           </div>
         </div>
         <p className="row" style={{ justifyContent: "center", marginTop: 18 }}>
-          <span className="chip"><Icon name="sparkle" size={16} weight="fill" /> No sign-up</span>
+          <span className="chip"><Icon name="sparkle" size={16} filled /> No sign-up</span>
           <span className="chip"><Icon name="checklist" size={16} /> 100 brand-free gifts</span>
           <span className="chip">₹ in India, $ elsewhere</span>
           <a className="chip gold" href="/how" onClick={onLinkClick} style={{ textDecoration: "none" }}>

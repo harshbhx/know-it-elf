@@ -30,9 +30,9 @@
     "@google/genai": "^3.7.0",
     "@netlify/blobs": "^11.1.12",
     "@netlify/server": "^0.1.6",
-    "@phosphor-icons/react": "^2.1.10",
     "canvas-confetti": "^1.9.4",
     "hono": "^4.13.23",
+    "lucide-react": "^1.88.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

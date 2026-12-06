@@ -162,7 +162,7 @@ function PhoneBody({ view, me, names, send, onLeave }: { view: ViewState; me?: s
         <h2>That's a wrap!</h2>
         {mine.map((a) => (
           <span key={a.id} className="chip gold" style={{ alignSelf: "center" }}>
-            <Icon name="trophy" size={16} weight="fill" /> {a.title}
+            <Icon name="trophy" size={16} filled /> {a.title}
           </span>
         ))}
         {token ? (

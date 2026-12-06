@@ -234,7 +234,7 @@ function UnderTheHood({ code, onDrill, restarts }: { code: string; onDrill: () =
   return (
     <details className="panel pine" style={{ padding: 16 }} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary style={{ cursor: "pointer", fontWeight: 800, display: "flex", gap: 8, alignItems: "center" }}>
-        <Icon name="server" weight="duotone" /> Under the hood
+        <Icon name="server" stroke="fine" /> Under the hood
       </summary>
       <p className="dim" style={{ fontSize: "0.9rem", marginTop: 10 }}>
         This game lives in the memory of one Netlify Server instance (room <span className="mono">{code}</span>). The button runs the real
