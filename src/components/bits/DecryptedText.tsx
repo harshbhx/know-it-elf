@@ -199,7 +199,7 @@ export default function DecryptedText({
   });
 
   const containerRef = useRef<HTMLSpanElement>(null);
-  const cellsRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const cellsRef = useRef(new Map<number, HTMLSpanElement>());
   const centersRef = useRef<(Point | null)[]>([]);
   const maskRef = useRef<boolean[]>(frame.revealed);
   const heatRef = useRef<number[]>([]);
@@ -427,7 +427,7 @@ export default function DecryptedText({
     if (!node) return;
     const box = node.getBoundingClientRect();
     centersRef.current = chars.map((char, index) => {
-      const cell = cellsRef.current[index];
+      const cell = cellsRef.current.get(index);
       if (isSpace(char) || !cell) return null;
       const rect = cell.getBoundingClientRect();
       return { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top + rect.height / 2 };
@@ -520,7 +520,7 @@ export default function DecryptedText({
     previousRef.current = frame;
     if (effect !== 'flip' || previous.shown === frame.shown || prefersReducedMotion()) return;
     frame.revealed.forEach((revealed, index) => {
-      const node = cellsRef.current[index];
+      const node = cellsRef.current.get(index);
       if (!node || typeof node.animate !== 'function' || isSpace(chars[index] ?? ' ')) return;
       if (!revealed) {
         node.animate(flipFrames(58 + Math.random() * 26, 0.3), {
@@ -640,7 +640,8 @@ export default function DecryptedText({
                   <span
                     key={index}
                     ref={node => {
-                      cellsRef.current[index] = node;
+                      if (node) cellsRef.current.set(index, node);
+                      else cellsRef.current.delete(index);
                     }}
                     className={revealed ? className : encryptedClassName}
                     style={cellStyle(index, revealed)}
