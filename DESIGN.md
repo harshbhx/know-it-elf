@@ -1,148 +1,142 @@
 ---
 version: alpha
-name: know-it-elf
-description: >-
-  The Wish Book. The game is a holiday gift catalog that the table marks up:
-  the giftee circles what they want in red marker and crosses out the coal,
-  friends stick coloured dots on their guesses, and the elf stamps a gold
-  foil seal on its own. Pages are white and printed in two inks, fir green
-  and marker red, and they rest on a fir-green table. Every bit of
-  personality comes from those marks; the page around them stays plain.
+name: Know-It-Elf
+description: A warm, photo-first party game on a clean white canvas. The structure comes from Airbnb's design system (the analysis on getdesign.md) because a round of Know-It-Elf is shopping for someone you love, and Airbnb is the best example of a marketplace that sells with photography and restraint. Real photos of real gifts carry the page; type stays modest; one red, Ribbon (#E31C3F), carries the main action on each screen; Tinsel, the AI elf, gets its own evergreen sub-brand. Every interactive thing is rounded, there is one shadow, and nothing moves unless someone acts or the reveal is running.
 
 colors:
-  primary: "#E3262E"
-  fir: "#0F4433"
-  fir-deep: "#0A3326"
-  fir-soft: "#4A6B5E"
-  fir-line: "#2E6150"
-  on-fir: "#FFFFFF"
-  on-fir-soft: "#B9D3C7"
-  page: "#FFFFFF"
-  page-shade: "#F2F4F0"
-  rule: "#D8DED8"
-  marker: "#E3262E"
-  marker-deep: "#B5161D"
-  on-marker: "#FFFFFF"
-  charcoal: "#33312E"
-  highlighter: "#FFE14D"
-  foil: "#C9993A"
-  foil-light: "#F0D78C"
-  foil-deep: "#8F6A1E"
-  ok: "#0B7A50"
-  sticker-blue: "#2B45D6"
-  sticker-green: "#0A8455"
-  sticker-orange: "#FF8A00"
-  sticker-purple: "#A44BDE"
-  sticker-pink: "#FF5FA2"
-  sticker-teal: "#00A3B4"
-  sticker-kraft: "#8C6A3F"
-  sticker-yellow: "#FFD23F"
-  slot-practical: "#DCEBE3"
-  slot-experience: "#FFE0DA"
-  slot-treat: "#FFF0B8"
-  slot-cozy: "#F3E3F7"
-  slot-voucher: "#DCE6FF"
-  slot-wildcard: "#FFE6CC"
-  slot-safe: "#EDE6DA"
+  primary: "#E31C3F"
+  primary-active: "#C4122F"
+  error-text: "#C13515"
+  tinsel: "#0B7A55"
+  tinsel-deep: "#075A3E"
+  tinsel-soft: "#E7F4EE"
+  ink: "#222222"
+  body: "#3F3F3F"
+  muted: "#6A6A6A"
+  hairline: "#DDDDDD"
+  hairline-soft: "#EBEBEB"
+  border-strong: "#C1C1C1"
+  canvas: "#FFFFFF"
+  surface-soft: "#F7F7F7"
+  surface-strong: "#F2F2F2"
+  on-primary: "#FFFFFF"
+  on-dark: "#FFFFFF"
+  scrim: "#000000"
+  avatar-blue: "#3B5BDB"
+  avatar-teal: "#007A87"
+  avatar-orange: "#FC642D"
+  avatar-plum: "#7B0051"
+  avatar-sun: "#FFB400"
+  avatar-lime: "#8CE071"
+  avatar-slate: "#484848"
+  avatar-sky: "#38BDF8"
 
 typography:
   display-hero:
-    fontFamily: "Fraunces Variable, Fraunces, Georgia, serif"
-    fontSize: 72px
-    fontWeight: 850
-    lineHeight: 0.98
-    letterSpacing: -1.4px
-  display-lg:
-    fontFamily: "Fraunces Variable, Fraunces, Georgia, serif"
-    fontSize: 44px
-    fontWeight: 850
-    lineHeight: 1.02
-    letterSpacing: -0.8px
-  display-md:
-    fontFamily: "Fraunces Variable, Fraunces, Georgia, serif"
-    fontSize: 28px
-    fontWeight: 800
-    lineHeight: 1.1
-    letterSpacing: -0.3px
-  heading-sm:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 19px
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 52px
+    fontWeight: 750
+    lineHeight: 1.06
+    letterSpacing: -1.6px
+  display-xl:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 32px
     fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: -0.6px
+  display-lg:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 22px
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: -0.44px
+  display-sm:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: -0.18px
+  score-display:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 64px
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: -1.5px
+  title-md:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 16px
+    fontWeight: 600
     lineHeight: 1.25
     letterSpacing: 0
-  body:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 17px
+  title-sm:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: 0
+  body-md:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: 0
-  body-strong:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 17px
-    fontWeight: 650
-    lineHeight: 1.5
+  body-sm:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.43
     letterSpacing: 0
   caption:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
     fontSize: 14px
-    fontWeight: 450
-    lineHeight: 1.45
-    letterSpacing: 0.1px
-  fine-print:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
+    fontWeight: 600
+    lineHeight: 1.29
+    letterSpacing: 0
+  caption-sm:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
     fontSize: 13px
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: 0.2px
-  button:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 17px
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: 0.1px
-  item-name:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 17px
-    fontWeight: 700
-    lineHeight: 1.15
+    fontWeight: 400
+    lineHeight: 1.23
     letterSpacing: 0
-  item-key:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
+  badge:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 12px
+    fontWeight: 650
+    lineHeight: 1.18
+    letterSpacing: 0
+  button-md:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 16px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: 0
+  button-sm:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+    fontSize: 14px
+    fontWeight: 600
+    lineHeight: 1.29
+    letterSpacing: 0
+  nav-link:
+    fontFamily: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
     fontSize: 15px
-    fontWeight: 850
-    lineHeight: 1
-    letterSpacing: 0.4px
-  hand:
-    fontFamily: "Caveat Variable, Caveat, cursive"
-    fontSize: 26px
-    fontWeight: 700
-    lineHeight: 1.05
+    fontWeight: 600
+    lineHeight: 1.25
     letterSpacing: 0
-  hand-lg:
-    fontFamily: "Caveat Variable, Caveat, cursive"
-    fontSize: 44px
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: 0
-  mono:
-    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, monospace"
+  code:
+    fontFamily: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace
     fontSize: 14px
     fontWeight: 500
     lineHeight: 1.5
     letterSpacing: 0
-  room-code:
-    fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: 30px
-    fontWeight: 900
-    lineHeight: 1
-    letterSpacing: 6px
 
 rounded:
   none: 0px
-  paper: 3px
-  tag: 6px
-  label: 12px
-  dot: 9999px
+  xs: 4px
+  sm: 8px
+  md: 14px
+  lg: 20px
+  xl: 32px
+  full: 9999px
 
 spacing:
   "0-5": 2px
@@ -150,710 +144,476 @@ spacing:
   "2": 8px
   "3": 12px
   "4": 16px
-  "5": 20px
   "6": 24px
   "8": 32px
-  "10": 40px
   "12": 48px
   "16": 64px
-  "20": 80px
   "24": 96px
 
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-marker}"
-    typography: "{typography.button}"
-    rounded: "{rounded.label}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.button-md}"
+    rounded: "{rounded.sm}"
     padding: 14px 24px
-    height: 52px
-  button-primary-pressed:
-    backgroundColor: "{colors.marker-deep}"
-    textColor: "{colors.on-marker}"
-    typography: "{typography.button}"
-    rounded: "{rounded.label}"
-  button-paper:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.button}"
-    rounded: "{rounded.label}"
-    padding: 14px 22px
-    height: 52px
-  button-on-fir:
-    backgroundColor: "{colors.fir-deep}"
-    textColor: "{colors.on-fir}"
-    typography: "{typography.button}"
-    rounded: "{rounded.label}"
-    padding: 14px 22px
-    height: 52px
-  button-small:
-    backgroundColor: "{colors.page-shade}"
-    textColor: "{colors.fir}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.label}"
-    padding: 8px 14px
-    height: 44px
-  icon-button:
-    backgroundColor: "{colors.fir-deep}"
-    textColor: "{colors.on-fir}"
-    rounded: "{rounded.dot}"
-    size: 44px
-  text-input:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body}"
-    rounded: "{rounded.paper}"
-    padding: 12px 14px
-    height: 52px
-  room-code-input:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.room-code}"
-    rounded: "{rounded.paper}"
-    padding: 10px 14px
-  hero-title:
-    backgroundColor: "{colors.fir}"
-    textColor: "{colors.on-fir}"
-    typography: "{typography.display-hero}"
-  section-title:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.display-lg}"
-  page-title:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.display-md}"
-  heading:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.heading-sm}"
-  fine-print:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir-soft}"
-    typography: "{typography.fine-print}"
-  fir-band:
-    backgroundColor: "{colors.fir}"
-    textColor: "{colors.on-fir}"
-    typography: "{typography.body}"
-  fir-band-muted:
-    backgroundColor: "{colors.fir}"
-    textColor: "{colors.on-fir-soft}"
-    typography: "{typography.caption}"
-  footer:
-    backgroundColor: "{colors.fir-deep}"
-    textColor: "{colors.on-fir-soft}"
-    typography: "{typography.caption}"
+    height: 48px
+  button-primary-active:
+    backgroundColor: "{colors.primary-active}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
+  button-primary-disabled:
+    backgroundColor: "{colors.surface-strong}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.sm}"
+  button-secondary:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button-md}"
+    rounded: "{rounded.sm}"
+    padding: 13px 23px
+    height: 48px
+  button-tertiary-text:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button-md}"
+  icon-button-circle:
+    backgroundColor: "{colors.surface-strong}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.full}"
+    height: 40px
+  top-nav:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.nav-link}"
+    height: 80px
+  product-tab-active:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.nav-link}"
+    rounded: "{rounded.none}"
+  product-tab-inactive:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.muted}"
+    typography: "{typography.nav-link}"
+  join-pill:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.full}"
+    padding: 8px 8px 8px 28px
+    height: 66px
+  join-orb:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+    height: 48px
+  category-tab-active:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button-sm}"
+    rounded: "{rounded.none}"
+  gift-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title-md}"
+    rounded: "{rounded.md}"
+  gift-card-photo:
+    backgroundColor: "{colors.surface-strong}"
+    rounded: "{rounded.md}"
+  key-badge:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    padding: 4px 10px
+  rank-badge:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.title-md}"
+    rounded: "{rounded.full}"
+    height: 36px
+  rank-badge-first:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.full}"
+    height: 36px
+  tinsel-chip:
+    backgroundColor: "{colors.tinsel-soft}"
+    textColor: "{colors.tinsel-deep}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    padding: 4px 10px
+  avatar-blue:
+    backgroundColor: "{colors.avatar-blue}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-teal:
+    backgroundColor: "{colors.avatar-teal}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-orange:
+    backgroundColor: "{colors.avatar-orange}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-plum:
+    backgroundColor: "{colors.avatar-plum}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-sun:
+    backgroundColor: "{colors.avatar-sun}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-lime:
+    backgroundColor: "{colors.avatar-lime}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-slate:
+    backgroundColor: "{colors.avatar-slate}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  avatar-sky:
+    backgroundColor: "{colors.avatar-sky}"
+    textColor: "{colors.ink}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  tinsel-avatar:
+    backgroundColor: "{colors.tinsel}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
+    height: 32px
+  tinsel-notes:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.body}"
+    typography: "{typography.body-md}"
+  error-message:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.error-text}"
+    typography: "{typography.body-sm}"
   divider:
-    backgroundColor: "{colors.rule}"
+    backgroundColor: "{colors.hairline}"
     height: 1px
-  divider-on-fir:
-    backgroundColor: "{colors.fir-line}"
+  divider-soft:
+    backgroundColor: "{colors.hairline-soft}"
     height: 1px
-  inset:
-    backgroundColor: "{colors.page-shade}"
-    textColor: "{colors.fir-soft}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.paper}"
-    padding: 12px 14px
-  catalog-page:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body}"
-    rounded: "{rounded.paper}"
-    padding: 20px
-  gift-tile:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.item-name}"
-    rounded: "{rounded.none}"
-    padding: 12px
-  gift-key:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir-soft}"
-    typography: "{typography.item-key}"
-  gift-photo-practical:
-    backgroundColor: "{colors.slot-practical}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-experience:
-    backgroundColor: "{colors.slot-experience}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-treat:
-    backgroundColor: "{colors.slot-treat}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-cozy:
-    backgroundColor: "{colors.slot-cozy}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-voucher:
-    backgroundColor: "{colors.slot-voucher}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-wildcard:
-    backgroundColor: "{colors.slot-wildcard}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  gift-photo-safe:
-    backgroundColor: "{colors.slot-safe}"
-    textColor: "{colors.fir}"
-    rounded: "{rounded.paper}"
-    size: 64px
-  rank-mark:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.marker}"
-    typography: "{typography.hand-lg}"
-  rank-mark-small:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.marker}"
-    typography: "{typography.hand}"
-  coal-mark:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.charcoal}"
-    typography: "{typography.hand}"
-  sticker-blue:
-    backgroundColor: "{colors.sticker-blue}"
-    textColor: "{colors.page}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-green:
-    backgroundColor: "{colors.sticker-green}"
-    textColor: "{colors.page}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-orange:
-    backgroundColor: "{colors.sticker-orange}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-purple:
-    backgroundColor: "{colors.sticker-purple}"
-    textColor: "{colors.page}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-pink:
-    backgroundColor: "{colors.sticker-pink}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-teal:
-    backgroundColor: "{colors.sticker-teal}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-kraft:
-    backgroundColor: "{colors.sticker-kraft}"
-    textColor: "{colors.page}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  sticker-yellow:
-    backgroundColor: "{colors.sticker-yellow}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.dot}"
-    size: 36px
-  foil-seal:
-    backgroundColor: "{colors.foil}"
-    textColor: "{colors.fir-deep}"
-    rounded: "{rounded.dot}"
-    size: 56px
-  foil-seal-rim:
-    backgroundColor: "{colors.foil-deep}"
-    textColor: "{colors.page}"
-    rounded: "{rounded.dot}"
-  seal-chip:
-    backgroundColor: "{colors.foil-light}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.dot}"
-    padding: 6px 14px 6px 6px
-  seal-chip-verified:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.ok}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.dot}"
-    padding: 6px 14px 6px 6px
-  timer:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.display-md}"
-    rounded: "{rounded.dot}"
-    size: 72px
-  room-code:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.room-code}"
-    rounded: "{rounded.paper}"
-    padding: 16px 24px
-  reveal-step:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body}"
-    rounded: "{rounded.paper}"
-    padding: 14px 16px
-  points-plus:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.ok}"
-    typography: "{typography.display-md}"
-  points-minus:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.marker-deep}"
-    typography: "{typography.display-md}"
-  scoreboard-row:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.none}"
-    padding: 10px 14px
-  scoreboard-row-you:
-    backgroundColor: "{colors.highlighter}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.none}"
-    padding: 10px 14px
-  notebook:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.hand}"
-    rounded: "{rounded.paper}"
-    padding: 18px 20px
-  wish-card:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body}"
-    rounded: "{rounded.paper}"
-    padding: 28px
+  timer-track:
+    backgroundColor: "{colors.border-strong}"
+    rounded: "{rounded.full}"
+  dialog-scrim:
+    backgroundColor: "{colors.scrim}"
+  side-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: 24px
+  score-display-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.score-display}"
+  text-input:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.sm}"
+    padding: 14px 12px
+    height: 56px
   toast:
-    backgroundColor: "{colors.fir-deep}"
-    textColor: "{colors.on-fir}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.label}"
-    padding: 12px 18px
-  banner:
-    backgroundColor: "{colors.highlighter}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.paper}"
-    padding: 10px 14px
-  doc-canvas:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body}"
-  doc-sidebar:
-    backgroundColor: "{colors.page-shade}"
-    textColor: "{colors.fir}"
-    typography: "{typography.caption}"
-  doc-link:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.fir}"
-    typography: "{typography.body-strong}"
-  code-block:
-    backgroundColor: "{colors.fir-deep}"
-    textColor: "{colors.on-fir}"
-    typography: "{typography.mono}"
-    rounded: "{rounded.paper}"
-    padding: 16px 18px
-  inline-code:
-    backgroundColor: "{colors.page-shade}"
-    textColor: "{colors.fir}"
-    typography: "{typography.mono}"
-    rounded: "{rounded.tag}"
-    padding: 1px 5px
-  callout-note:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.sticker-blue}"
-    typography: "{typography.body-strong}"
-  callout-tip:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.ok}"
-    typography: "{typography.body-strong}"
-  callout-important:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.sticker-purple}"
-    typography: "{typography.body-strong}"
-  callout-warning:
-    backgroundColor: "{colors.highlighter}"
-    textColor: "{colors.fir-deep}"
-    typography: "{typography.body-strong}"
-  callout-caution:
-    backgroundColor: "{colors.page}"
-    textColor: "{colors.marker-deep}"
-    typography: "{typography.body-strong}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.sm}"
+    padding: 12px 16px
+  footer:
+    backgroundColor: "{colors.surface-soft}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-sm}"
+    padding: 48px 80px
+  legal-band:
+    backgroundColor: "{colors.surface-soft}"
+    textColor: "{colors.muted}"
+    typography: "{typography.caption-sm}"
 ---
 
 # Know-It-Elf design system
 
-**The Wish Book.** Every holiday, families used to get a fat gift catalog in the mail, and everyone went through it with a pen: circle this, cross that out, write a name in the margin. Know-It-Elf is that catalog, played as a game. Each board is a catalog page of eight gifts. The giftee circles their top three in red marker and crosses out the one they'd hate. Friends stick a coloured dot on the gift they'd give. Tinsel, the elf, stamps a gold foil seal on its guess before anyone sees anything. The reveal is the marks appearing, worst to best.
+## Overview
 
-So the design system is really two things: **a printed page** that stays plain and legible, and **a set of marks** that people make on it. All the colour, motion and personality live in the marks.
+Know-It-Elf is a holiday party game, but what you do in it is shop for someone: you look at eight gifts and decide which one a friend would actually want. So the design borrows from the best shopping experience we know, Airbnb, and treats every round like a page of listings. Real photos of real gifts carry the page. The canvas is pure white (`{colors.canvas}`), headlines and body are near-black ink (`{colors.ink}`), and one red, **Ribbon** (`{colors.primary}`), marks the main action on each screen: Play solo, Lock in my ranking, Start the game.
 
-This file is the single source of truth. The front matter is machine-readable ([design.md](https://getdesign.md) format): `npm run tokens` turns it into `src/styles/tokens.css` and `design/tokens.json`, which both the game (`src/styles/app.css`) and the docs site (`docs-site/`) use. CI fails if the generated files are out of date.
+Tinsel, the AI elf, is the one sub-brand. Airbnb keeps Luxe purple inside Luxe; we keep **Tinsel green** (`{colors.tinsel}`) inside everything Tinsel says or does: its avatar, its sealed guess, its notes. When you see green, the elf is involved.
 
-## Who marks what
+**Key characteristics**
 
-| Who | Mark | Colour | Where it shows |
-|---|---|---|---|
-| The giftee | A marker circle with a handwritten 1, 2 or 3 | `marker` red | Their phone while ranking; everyone's screen during the reveal |
-| The giftee | A scribbled X: the coal, the gift they'd hate | `charcoal` | Same |
-| Each friend | A round sticker with their initial | One of eight `sticker-*` colours, theirs for the whole game | On the gift they picked, once the reveal starts |
-| Tinsel | A gold foil seal with the elf's hat | `foil` | On its guess at the reveal; a small foil chip before that, carrying the hash |
-| You | A highlighter swipe | `highlighter` | Your own row in a scoreboard, your name in a list, keyboard focus |
-
-The rules that keep this readable:
-
-1. **One mark, one meaning.** Red marker is only ever the giftee's ranking (and the one "press this" button per view, because pressing it is the giftee's job: commit). Stickers are only guesses. Foil is only Tinsel. Highlighter is only "you" and focus.
-2. **Marks are drawn, not designed.** Circles wobble and overshoot where they close, the X is two uneven strokes, stickers sit a few degrees off true. Each mark is generated from a seed, so it looks hand-made but is the same on every screen.
-3. **Never colour alone.** Ranks carry a numeral, coal carries an X, stickers carry an initial, the seal carries the word "sealed" next to it.
+- **Photo-first.** Every gift is a 1:1 photo with soft 14 px corners (`{rounded.md}`), a letter key in a white pill on the photo, and two quiet lines underneath: the name, then the kind.
+- **One red per screen.** Ribbon fills the primary button and nothing else that's competing with it. The first-choice badge is red because it's the answer everyone is chasing.
+- **Modest type.** One family, Figtree, at 400 to 800. Headings are small and confident; the photos do the shouting. The only loud type is the score display (64 px), used for room codes and final scores.
+- **Soft shapes.** Buttons 8 px, cards 14 px, pills and avatars fully round. No hard corners on anything you can touch.
+- **One shadow.** Cards are flat on white until they float (hover on a pointer, the toast, the side card). Depth comes from photos and white space.
+- **Calm motion.** Nothing moves on its own except the landing demo and the reveal. Taps answer with a short spark and a sound.
 
 ## Where it comes from
 
-| From | What we took | What we left |
+This system started from Airbnb's DESIGN.md on [getdesign.md](https://getdesign.md/airbnb/design-md), an analysis of airbnb.com's live styles. We kept its structure and rules (the white canvas, the ink scale, the spacing and radius scales, the single shadow, photo-first cards, the pill search bar, the sticky booking card, the 64 px rating display) and changed what makes Airbnb Airbnb:
+
+| Airbnb | Know-It-Elf | Why |
 |---|---|---|
-| **Holiday mail-order catalogs** (the "wish book" era of the 1960s to 80s) | Two-ink printing on white stock; product grids keyed with letters so people can say "I'd get C"; chunky soft serif headlines in the Cooper and Windsor tradition; condensed product names; fine print for the facts | Prices on every item (our budget is one line for the whole page), dense order forms |
-| **Apple** (getdesign.md) | 17 px body text; 44 px touch targets; one interactive accent; press feedback you can feel; whitespace around the thing that matters | SF Pro and SF Symbols (licensed to Apple platforms; we use open fonts and Lucide) |
-| **PostHog** (getdesign.md) | Docs with a sticky sidebar and a reading column of about 70 characters; four callout types; dark code islands on light pages | Its cream canvas and illustration style |
-| **Astryx** (Meta, MIT) | Semantic tokens over raw values; a 4 px spacing scale; motion in named bands; icons addressed by meaning, not by library | Its component library |
+| Airbnb Cereal VF (licensed) | Figtree (open source, OFL) | A friendly geometric sans close to Cereal's proportions, free to ship |
+| Rausch #FF385C | Ribbon #E31C3F | A holiday red, and white text on it passes WCAG AA (4.66:1) where Rausch doesn't |
+| Luxe purple sub-brand | Tinsel green sub-brand | The AI elf is the one thing that needs its own colour |
+| Search bar (Where, When, Who) | Join pill (Room code, Your name) | Joining a room is the one form everyone fills in |
+| Property card | Gift card | A photo, a badge, a heart-sized mark, two lines of text |
+| Reservation card | Lock-in card | The sticky panel that holds your ranking and the one button |
+| Rating display 4.81 | Score display | Big numbers only where a number is the point |
 
-## Color
+Nothing from Airbnb's brand ships: no logo, no wordmark, no Cereal, no Rausch, no copy.
 
-The page is printed in two inks. Everything else on it is a mark someone made.
+## Colors
 
-### Inks and paper
+### Brand
 
-| Token | Hex | Role | Contrast |
-|---|---|---|---|
-| `fir` | #0F4433 | The table every page rests on, and the ink everything is printed in | 11.1:1 on `page` |
-| `fir-deep` | #0A3326 | The footer, code blocks, toasts, text on light stickers | 13.9:1 on `page` |
-| `fir-soft` | #4A6B5E | Secondary ink: item keys, fine print, captions | 5.9:1 on `page` |
-| `fir-line` | #2E6150 | Rules drawn on the table | decorative |
-| `on-fir` / `on-fir-soft` | #FFFFFF / #B9D3C7 | Text on the table | 11.1:1 / 7.0:1 on `fir` |
-| `page` | #FFFFFF | Catalog pages, gift tiles, the wish card | |
-| `page-shade` | #F2F4F0 | Insets, alternate rows, the docs sidebar | |
-| `rule` | #D8DED8 | The grid lines between gifts, dividers on paper | decorative |
-| `marker` | #E3262E | The giftee's marker | 4.6:1 for white text |
-| `primary` | #E3262E | The same red in its other job: the one "press this" button per view | 4.6:1 for white text |
-| `marker-deep` | #B5161D | Pressed primary, the button's printed edge, negative points | 6.8:1 on `page` |
+- **Ribbon** (`{colors.primary}` #E31C3F): primary buttons, the 1st-choice badge, the join orb, links in body copy, the logo. Pressed: `{colors.primary-active}`. Disabled buttons turn `surface-strong` with muted text, so they never look like a faded call to action.
+- **Tinsel green** (`{colors.tinsel}` #0B7A55): Tinsel's avatar and chip, the seal check, Tinsel's notes. `{colors.tinsel-soft}` is the tint behind Tinsel's chips; `{colors.tinsel-deep}` is text on that tint.
 
-Red never sits directly on the table without a white keyline: red on fir is only 2.4:1, so a primary button on `fir` gets a 2 px white edge, like a die-cut label.
+### Surface and text
 
-### Marks
-
-| Token | Hex | Role |
+| Token | Value | Use |
 |---|---|---|
-| `charcoal` | #33312E | The coal X (it's charcoal; it's coal) |
-| `highlighter` | #FFE14D | You: your row, your name, keyboard focus (8.5:1 with `fir` text) |
-| `foil`, `foil-light`, `foil-deep` | #C9993A, #F0D78C, #8F6A1E | Tinsel's seal: a two-stop foil fill with a darker rim. Never used for text on white |
-| `ok` | #0B7A50 | A checked seal, positive points (5.4:1 on `page`) |
+| `canvas` | #FFFFFF | Every page |
+| `surface-soft` | #F7F7F7 | The footer, the hint row, disabled fields |
+| `surface-strong` | #F2F2F2 | Icon buttons, photo placeholders |
+| `hairline` | #DDDDDD | 1 px borders and dividers |
+| `hairline-soft` | #EBEBEB | Dividers inside long pages |
+| `border-strong` | #C1C1C1 | Input outlines, empty avatar slots |
+| `ink` | #222222 | Headings, body, rank badges, selected outlines. Never pure black |
+| `body` | #3F3F3F | Long reading text |
+| `muted` | #6A6A6A | Kinds, meta lines, inactive tabs |
+| `error-text` | #C13515 | Form errors, a broken seal |
 
-### Stickers
+### Players
 
-Each player gets one colour for the whole game, assigned in join order. Text on the sticker is white or `fir-deep`, whichever passes 4.5:1.
+Players are told apart by avatar colour and initial. The colours are Airbnb's 2014 DLS palette (Babu, Arches, Hackberry, Beach, Lima, Hof and friends), which harmonise with the ink scale. White or ink text is chosen per colour for contrast.
 
-| Token | Hex | Initial in |
+| Token | Value | Initial |
 |---|---|---|
-| `sticker-blue` | #2B45D6 | white (7.2:1) |
-| `sticker-green` | #0A8455 | white (4.7:1) |
-| `sticker-orange` | #FF8A00 | `fir-deep` (5.9:1) |
-| `sticker-purple` | #A44BDE | white (4.5:1) |
-| `sticker-pink` | #FF5FA2 | `fir-deep` (4.9:1) |
-| `sticker-teal` | #00A3B4 | `fir-deep` (4.6:1) |
-| `sticker-kraft` | #8C6A3F | white (5.0:1) |
-| `sticker-yellow` | #FFD23F | `fir-deep` (9.6:1) |
+| `avatar-blue` | #3B5BDB | white |
+| `avatar-teal` | #007A87 | white |
+| `avatar-orange` | #FC642D | ink |
+| `avatar-plum` | #7B0051 | white |
+| `avatar-sun` | #FFB400 | ink |
+| `avatar-lime` | #8CE071 | ink |
+| `avatar-slate` | #484848 | white |
+| `avatar-sky` | #38BDF8 | ink |
 
-Red is not a sticker colour: it belongs to the giftee.
-
-### Kinds
-
-Each gift's "photo" is a square of pale tint behind a Lucide icon printed in `fir`, like product shots on coloured backdrops. The tint says what kind of gift it is; the name below says it again in words.
-
-| Kind | Token | Hex |
-|---|---|---|
-| Practical | `slot-practical` | #DCEBE3 |
-| Experience | `slot-experience` | #FFE0DA |
-| Treat | `slot-treat` | #FFF0B8 |
-| Cosy | `slot-cozy` | #F3E3F7 |
-| Voucher | `slot-voucher` | #DCE6FF |
-| Wildcard | `slot-wildcard` | #FFE6CC |
-| Classic | `slot-safe` | #EDE6DA |
+Like Airbnb's ink stars, trophies and points are ink, never gold or yellow.
 
 ## Typography
 
-Four faces, each with one job. All are open-source and self-hosted with Fontsource; a face only downloads on a screen that uses it.
+One family: **Figtree** (variable, 300 to 900), with a system stack underneath. Code uses JetBrains Mono.
 
-| Face | Role | Settings |
-|---|---|---|
-| **Fraunces** (variable, OFL) | Headlines, the wordmark, big numerals in the round sequence, the timer | Weight 800 to 850 and `SOFT` 100: the soft, heavy end of the family, closer to a 1970s catalog headline than to a book serif |
-| **Archivo** (variable, OFL) | Everything you read and press | Normal width for body; `font-stretch: 78%` for gift names (catalog listings run condensed); `112%` and weight 850 for item keys and the room code |
-| **Caveat** (variable, OFL) | Handwriting: the numerals in the marker circles, Tinsel's notes, the giftee's margin notes | Weight 700 |
-| **JetBrains Mono** (OFL) | Only hashes and code | Weight 500 |
+| Token | Size | Weight | Line height | Tracking | Use |
+|---|---|---|---|---|---|
+| `display-hero` | 52 px | 750 | 1.06 | -1.6 px | The landing headline, once |
+| `display-xl` | 32 px | 700 | 1.2 | -0.6 px | Page titles |
+| `display-lg` | 22 px | 600 | 1.2 | -0.44 px | Section titles, board titles |
+| `display-sm` | 20 px | 600 | 1.2 | -0.18 px | Card titles, the reveal list |
+| `score-display` | 64 px | 800 | 1.05 | -1.5 px | Room codes, final scores |
+| `title-md` | 16 px | 600 | 1.25 | 0 | Gift names, list titles |
+| `title-sm` | 15 px | 600 | 1.25 | 0 | Footer heads, small titles |
+| `body-md` | 16 px | 400 | 1.5 | 0 | Running text |
+| `body-sm` | 14 px | 400 | 1.43 | 0 | Meta lines, kinds, fine print |
+| `caption` | 14 px | 600 | 1.29 | 0 | Field labels in the join pill |
+| `caption-sm` | 13 px | 400 | 1.23 | 0 | The legal band |
+| `badge` | 12 px | 650 | 1.18 | 0 | Letter keys, chips |
+| `button-md` | 16 px | 600 | 1.25 | 0 | Buttons |
+| `button-sm` | 14 px | 600 | 1.29 | 0 | Small buttons, category tabs |
+| `nav-link` | 15 px | 600 | 1.25 | 0 | The top nav |
+| `code` | 14 px | 500 | 1.5 | 0 | Hashes, code |
 
-| Token | Size / line | Use |
-|---|---|---|
-| `display-hero` | 72 / 0.98 (clamped down to 44 on phones) | The landing headline |
-| `display-lg` | 44 / 1.02 | Section titles, the finale |
-| `display-md` | 28 / 1.1 | Page titles ("Gifts for Maya"), points, the timer |
-| `heading-sm` | 19 / 1.25 | Headings inside panels |
-| `body` / `body-strong` | 17 / 1.5 | Text and emphasis |
-| `caption` | 14 / 1.45 | Hints, helper text |
-| `fine-print` | 13 / 1.4 | Budget lines, credits, legal |
-| `button` | 17 / 1 | Buttons |
-| `item-name` | 17 / 1.15 condensed (24 on the TV) | Gift names |
-| `item-key` | 15 / 1 expanded | The letter keys A to H |
-| `hand` / `hand-lg` | 26 / 44 | Handwriting |
-| `mono` | 14 / 1.5 | Hashes, code |
-| `room-code` | 30, tracked 6 px (96 on the TV) | Room codes |
-
-Rules:
-
-- **Sentence case everywhere.** No all-caps labels, no tracked-out eyebrows above headings. If something needs a label, it gets a real heading.
-- **Lines stay under about 70 characters** (`max-width: 62ch` on body text).
-- **Numbers that change use tabular figures** (`font-variant-numeric: tabular-nums`) so scores and timers don't jitter.
-- **No arrows glued to links or buttons**, no "A · B · C" strings joined with middle dots. Use a sentence or a list.
+Sentence case everywhere. No all-caps labels and no eyebrows above headings.
 
 ## Layout
 
-- **A page on a table.** The `fir` ground is the table; content that people read or play on sits on white pages with a small paper shadow. Text on the table is short: a headline, a sentence, buttons.
-- **Left-aligned, ragged right**, like catalog copy. Centred text only for single short lines on the TV (the room code, a countdown).
-- **The board is a catalog page**: a header (whose gifts, the budget, which board), then eight tiles in a grid separated by 1 px `rule` lines, 4 × 2 on wide screens and 2 × 4 below 720 px. Each tile has its **letter key** (A to H, top left), the kind (fine print, top right), the photo square and the name. Letters are the same on the TV and every phone, so the table can talk about "C".
-- **Content width** 1200 px; reading column 62ch; TV layout at 1440 px and up uses the whole screen.
-- **Spacing** is a 4 px scale (`--spacing-1` to `--spacing-24`).
+### Spacing
 
-```text
- Landing, wide                                    Landing, phone
- ┌───────────────────────────────────────────┐    ┌──────────────┐
- │ wordmark                   how  docs  ♪  │    │ wordmark   ♪ │
- │ ┌─────────────────┐  ┌──────────────────┐ │    │ headline     │
- │ │ headline        │  │ catalog page     │ │    │ sentence     │
- │ │ sentence        │  │ A  B  C  D       │ │    │ [Play solo]  │
- │ │ [Play solo]     │  │ E  F  G  H       │ │    │ [Host]       │
- │ │ [Host a party]  │  │ caption          │ │    │ page 2 × 4   │
- │ └─────────────────┘  └──────────────────┘ │    │ caption      │
- │ How a round goes: 1 2 3 4  (white page)   │    │ 1 / 2 / 3 / 4│
- │ The elf can't peek (table)                │    │ seal         │
- └───────────────────────────────────────────┘    └──────────────┘
-```
+4 px base with a 2 px micro step. Tokens `0-5` (2), `1` (4), `2` (8), `3` (12), `4` (16), `6` (24), `8` (32), `12` (48), `16` (64), `24` (96).
 
-## Marks
+- **Sections**: 64 px apart on desktop, 48 px on phones.
+- **Gift grids**: 16 px gutters on phones, 24 px on desktop. Dense on purpose: the board should fit on one screen.
+- **Cards**: 24 px inside the side card and the lock-in card; 12 px between a photo and its text.
 
-The signature. Drawn as inline SVG by `src/components/Marks.tsx`.
+### Grid and container
 
-| Mark | Drawing | Motion |
+- Max content width 1280 px; game screens 1200 px; the TV is full width from 1440 px.
+- **Boards** are 2 columns on phones, 4 from 744 px. On a TV the board fills the left two thirds.
+- **Game screens** use Airbnb's listing layout: content on the left, a sticky side card on the right (about a third). On phones the side card becomes a sticky bottom bar holding the one button.
+
+### Breakpoints
+
+| Name | Width | Changes |
 |---|---|---|
-| **Rank circle** | An ellipse around the photo and name, 3.5 px stroke, slightly rotated, with a 10 to 20° overshoot where the stroke closes; the numeral in `hand-lg` at the top right | Drawn with `stroke-dashoffset` over `--motion-draw`, numeral 120 ms after |
-| **Coal X** | Two strokes in `charcoal`, 5 px, each slightly curved, crossing above the photo; the tile behind it greys out to 55% | First stroke, then the second, `--motion-fast` each |
-| **Sticker** | A 36 px dot (52 on the TV) in the player's colour with a 2.5 px white keyline, their initial, a tiny sticker shadow, rotated −8 to 8° | Pressed on: from 125% to 100% with `--ease-stick` |
-| **Foil seal** | A scalloped circle with a two-stop foil fill, a `foil-deep` rim, an elf hat in `foil-deep` and "sealed" beside it | Stamped: from 115% to 100% while its shadow tightens |
-| **Highlighter** | A flat `highlighter` band behind text, slightly skewed, with ragged ends (an SVG mask) | Wipes left to right once, on your own row only |
-
-All marks are deterministic: the wobble comes from a seed (the gift's id plus the mark), so the same circle looks the same on the TV and on every phone.
+| Phone | < 744 px | Top nav shows the logo and icon buttons; boards 2-up; side card becomes a bottom bar |
+| Tablet | 744 to 1127 px | Boards 4-up; side card below the board |
+| Desktop | 1128 to 1439 px | Product tabs in the nav; side card sticky on the right |
+| TV | 1440 px and up, on the host screen | Bigger type, the board and the reveal list side by side, nothing to tap |
 
 ## Elevation
 
-Things are either printed on the page (flat) or resting on the table (a paper shadow). Nothing glows, blurs or floats.
+Airbnb has one shadow and so do we.
 
 ```yaml tokens
 shadow:
-  page: 0 1px 0 rgba(0, 0, 0, 0.06), 0 22px 30px -24px rgba(0, 18, 10, 0.85)
-  sticker: 0 1px 1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.18)
-  press: "0 3px 0 #B5161D"
-  press-paper: "0 3px 0 #0A3326"
-  focus: "0 0 0 3px #FFE14D, 0 0 0 5px #0A3326"
+  float: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0
+  focus: "0 0 0 2px #FFFFFF, 0 0 0 4px #222222"
 font:
-  display: Fraunces Variable, Fraunces, Georgia, serif
-  text: Archivo Variable, Archivo, system-ui, sans-serif
-  hand: Caveat Variable, Caveat, cursive
-  code: "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace"
+  sans: Figtree Variable, Figtree, -apple-system, system-ui, Helvetica Neue, sans-serif
+  mono: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace
 ```
 
 | Level | Treatment | Use |
 |---|---|---|
-| Printed | No shadow | Tiles, rows, text, rules |
-| Sticker | `--shadow-sticker` | Sticker dots, the foil seal |
-| Resting | `--shadow-page` | Catalog pages, the wish card, the notebook, the toast |
-| Pressable | A 3 px printed edge under the button (`--shadow-press`) that disappears when pressed | Buttons |
+| Flat | No shadow | Almost everything |
+| Float | `--shadow-float` | The join pill, the side card, a hovered gift card, menus, the toast |
+| Scrim | `{colors.scrim}` at 50% | Behind dialogs |
+
+Keyboard focus is a 2 px ink ring outside a 2 px white gap (`--shadow-focus`), on every interactive element.
 
 ## Shape
 
-Radius follows the material, not one number for everything.
-
-| Token | Value | Material |
+| Token | Value | Use |
 |---|---|---|
-| `none` | 0 | Tiles inside a page (they're cells of a grid) |
-| `paper` | 3 px | Cut paper: pages, inputs, the wish card, code blocks |
-| `tag` | 6 px | Inline code, small tags |
-| `label` | 12 px | Die-cut labels: every button, the toast |
-| `dot` | 9999 px | Stickers, the seal, icon buttons, the timer |
+| `xs` | 4 px | Inline code |
+| `sm` | 8 px | Buttons, inputs, the toast |
+| `md` | 14 px | Gift photos, cards, the side card |
+| `lg` | 20 px | Feature photos on the landing page |
+| `xl` | 32 px | The QR card on the TV |
+| `full` | 9999 px | Pills, badges, avatars, icon buttons, the join pill |
 
 ## Motion
-
-Motion happens when someone makes a mark, and during the reveal. Nothing else moves on its own: no entrance animations on sections, no hover tilts, no background loops. The landing page has one orchestrated sequence (the catalog demo) and a button to replay it.
 
 ```yaml tokens
 motion:
   # durations in milliseconds
-  fast: 120
-  medium: 320
-  draw: 520
-  slow: 900
-  ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1)
-  ease-marker: cubic-bezier(0.65, 0, 0.35, 1)
-  ease-stick: cubic-bezier(0.3, 1.5, 0.5, 1)
-  ease-exit: cubic-bezier(0.4, 0, 1, 1)
+  fast: 150
+  medium: 250
+  slow: 400
+  reveal-step: 1600
+  ease-standard: cubic-bezier(0.2, 0, 0, 1)
+  ease-enter: cubic-bezier(0, 0, 0.2, 1)
+  ease-pop: cubic-bezier(0.3, 1.4, 0.6, 1)
 ```
 
 | Token | Value | Use |
 |---|---|---|
-| `--motion-fast` | 120 ms | Press, hover, the coal strokes |
-| `--motion-medium` | 320 ms | Stickers, seals, panels opening |
-| `--motion-draw` | 520 ms | A marker circle being drawn |
-| `--motion-slow` | 900 ms | The highlighter wipe on your row at the finale |
-| `--ease-marker` | cubic-bezier(0.65, 0, 0.35, 1) | A hand speeding up and slowing down |
-| `--ease-stick` | cubic-bezier(0.3, 1.5, 0.5, 1) | A small overshoot as a sticker is pressed down |
+| `--motion-fast` | 150 ms | Press, hover, tab underline |
+| `--motion-medium` | 250 ms | Badges landing on a photo, panels |
+| `--motion-slow` | 400 ms | Photos fading in, the score counter |
+| `--motion-reveal-step` | 1600 ms | One reveal step |
+| `--ease-pop` | small overshoot | A badge or avatar landing on a photo |
 
-**The reveal is choreography.** Steps arrive every 1.6 s: coal, misses, 3rd, 2nd, 1st. Each step draws its mark on the page and adds a row to the reveal list, with a sound. With `prefers-reduced-motion`, marks appear finished and the reveal still steps, it just doesn't move.
+**The reveal is the one choreographed moment.** Coal, misses, 3rd, 2nd, 1st arrive 1.6 s apart. Each step lands a badge on a photo, adds a row to the list and plays a sound. With `prefers-reduced-motion`, badges appear without moving and the reveal still steps.
 
-## Sound
+## Photography
 
-Every cue is synthesised with Web Audio (`src/lib/sound.ts`): no files, no licences. Sound starts only after the first tap; mute is one button in the top bar and is remembered.
+Photos are the product. Every one of the 100 gifts has a real photo, picked by hand from openly licensed sources through [Openverse](https://openverse.org): CC0 stock (StockSnap, the WordPress photo directory) first, then Creative Commons photos from Flickr and Wikimedia Commons. Credits for every photo are in `data/photos.json` and on the How it's built page.
 
-| Cue | When | Character |
-|---|---|---|
-| Rustle | A pick or ranking is sealed | A short burst of filtered paper noise |
-| Chime | 3rd, 2nd and 1st are revealed | A bell, brighter for better ranks; 1st adds a third note |
-| Whoosh | The misses are revealed | Soft, airy noise |
-| Thud | The coal is revealed, or marked | A low sine with a little rumble |
-| Tick | Each of the last ten seconds | A tiny square-wave tick |
-
-## Iconography
-
-Icons are addressed **by meaning** through one registry, `src/lib/icons.ts`, rendered by `<Icon name="copy" />` (`src/components/Icon.tsx`). Screens never import the icon library directly.
-
-- **Library**: [Lucide](https://lucide.dev) (ISC), tree-shaken, so the bundle only carries icons in use.
-- **Stroke**: `regular` (2 px) next to text at 18 to 24 px; `fine` (1.5 px) for big decorative icons; `bold` (2.5 px) only on small icons that must read from across a room. Play and pause may be `filled`.
-- **Gift icons** come from the deck: every gift in `data/deck.json` names a Lucide icon, and `npx tsx scripts/gen-icons.ts` writes `src/lib/icons.generated.tsx`. They're drawn in `fir` at 1.5 px inside the kind-tinted photo square.
-- **Always with a label** for actions; an icon alone only for universal controls (mute, close), and then with an `aria-label`.
-
-| Meaning | Lucide icon | Used for |
-|---|---|---|
-| `close`, `miss` | X | Dismiss; a missed guess |
-| `copy` / `copied` | Copy / Check | Copy a link or a wish card |
-| `share` | Share2 | Share a wish card |
-| `delete` | Trash2 | Delete a wish card |
-| `hold` | Hand | Hold-to-confirm buttons |
-| `restart` | RotateCcw | The restart drill |
-| `play` / `pause` | Play / Pause | Start; a paused clock |
-| `host` / `join` | Tv / Smartphone | Host on a TV; join from a phone |
-| `sound` / `muted` | Volume2 / VolumeX | The sound toggle |
-| `seal` / `verified` | Stamp / BadgeCheck | Sealed guesses; a checked seal |
-| `trophy` | Trophy | Awards |
-| `info`, `warning`, `success` | Info, TriangleAlert, CircleCheck | Notices and docs callouts |
-| `external` | SquareArrowOutUpRight | Links that leave the site |
-| `menu`, `search` | Menu, Search | The docs site |
-| `server` | Server | The under-the-hood link |
+- **Square, centered on the gift.** Each photo is cropped to 1:1 around the object and stored as WebP at 480 and 960 px (`public/gifts/`).
+- **Placeholders are the photo's own tone.** While a photo loads, its card shows its average colour, so the grid never flashes white.
+- **No logos, no faces in close-up.** Pick photos where the gift is the subject. Brand names stay off the deck (invariant 8) and off the photos.
+- **People belong on the landing page,** in the round explainer, as small groups having fun, never posed as models.
 
 ## Components
 
-### Ours
+### Buttons
 
-| Component | Where | Notes |
+- **Primary**: Ribbon fill, white text, 8 px radius, 48 px tall (56 px for the big one). One per screen.
+- **Secondary**: white with a 1 px ink outline.
+- **Tertiary**: ink text with an underline on hover.
+- **Icon button**: a 40 px circle on `surface-strong`.
+
+### Top nav
+
+80 px, white, a hairline underneath. Logo and wordmark on the left, product tabs (Play solo, Host a party, Join a game) in the middle with an ink underline under the active one, and How it's built, Docs and Sound on the right. On phones it's 64 px with the logo and icon buttons.
+
+### Join pill
+
+The Airbnb search bar, repurposed: a fully rounded white pill with the float shadow, split by a hairline into **Room code** and **Your name**, ending in the red orb. Each segment has a caption label over its input. On phones it stacks into two 56 px inputs and a full-width button.
+
+### Gift card
+
+The heart of the system. A 1:1 photo with 14 px corners; the letter key (A to H) in a white pill at the top left; marks at the top right where Airbnb puts the heart; guessers' avatars at the bottom left. Below: the name (`title-md`, two lines at most) and the kind (`body-sm`, muted). Selected cards get a 2 px ink outline on the photo. Coal turns the photo grey under a scrim.
+
+### Marks
+
+| Mark | Look | Means |
 |---|---|---|
-| `CatalogPage` | Every board | Header (whose gifts, budget, board number) plus the 8-tile grid |
-| `GiftTile` | Boards, reveal | Key, kind, photo, name; a `button` when it can be picked; marks drawn over it |
-| `RankCircle`, `CoalX`, `Sticker`, `FoilSeal`, `Highlight` | `src/components/Marks.tsx` | The marks |
-| `SealChip` | TV, solo, phone | Foil chip with the first 8 hash characters, then a checked mark |
-| `RevealList` | Reveal | One row per step: the mark, the gift, the guessers' stickers, the points |
-| `Scoreboard` | Between turns, finale | Rows with sticker avatars; your row highlighted |
-| `WishCard` | `/card/…` | A tear-off slip: circled wants, the crossed-out coal, Tinsel's note in handwriting |
-| Buttons | Everywhere | `btn-primary` (marker red, one per view), `btn-paper` (white), `btn-on-fir` (on the table), `btn-small`; all with a printed edge that disappears when pressed |
+| Rank badge | A 36 px circle with the numeral: Ribbon for 1, ink for 2 and 3 | The giftee's 1st, 2nd and 3rd choice |
+| Coal badge | An ink circle with a thumbs-down, the photo greyed out | The gift they'd hate |
+| Avatar | A 28 to 32 px circle in the player's colour with their initial and a white ring | Who guessed this gift |
+| Tinsel chip | A green pill with a lock and "Tinsel" | Tinsel's sealed guess |
+
+Ranks are numerals and shapes as well as colour, so nothing depends on colour alone.
+
+### Side card and lock-in card
+
+Airbnb's reservation card: white, 1 px hairline, float shadow, 14 px radius, 24 px padding, sticky on desktop. It holds whatever the current screen is asking you to do (your three picks so far, the timer, the button) and becomes a sticky bottom bar on phones.
+
+### Score display
+
+64 px numbers with a small label underneath. Used for the room code on the TV, the final scores and the humans-versus-elf tally. Nowhere else.
 
 ### From React Bits
 
-[React Bits](https://reactbits.dev) components live in `src/components/bits/`, adapted to these tokens, with their licence (MIT + Commons Clause: use in an app is fine; the components can't be resold or redistributed on their own). Each one is here because it says something the game needs to say:
+ClickSpark (sparks in the mark's colour when you tap a gift), Counter (rolling scores), DecryptedText (Tinsel's guess unscrambling), HoldButton (hold to delete a wish card), Shredder (the card shredding) and StatusMark (the seal check). They live in `src/components/bits/` with their licence.
 
-| Component | Used for | Why this one |
-|---|---|---|
-| `DecryptedText` | Tinsel's sealed guess turning from its hash into the gift's name at the reveal | A seal opening is literally ciphertext becoming text |
-| `StatusMark` | "Checking the seal" becoming a check (or a cross) | It animates pending, running, done and failed: exactly the seal check's states |
-| `Counter` | Scores rolling on the scoreboard | Digits that roll read as a tally, not a jump |
-| `ClickSpark` | The burst when you tap a gift on a board | Feedback that answers a tap, in the colour of the mark you just made |
-| `HoldButton` | "Hold to delete" on the wish card | Deleting is final, so it takes a deliberate hold, not a tap |
-| `Shredder` | The wish card being shredded once it's deleted | Shows that the card is gone, not hidden |
+## Iconography
 
-## Docs site
-
-The docs (`/docs`) are the same catalog's back pages: white pages, `fir` ink at 17 px in a 70-character column, a `page-shade` sidebar, `fir-deep` code blocks with a custom Shiki theme, highlighter for search hits and the current page, and callouts that use the sticker colours (note blue, tip green, important purple, warning highlighter, caution red). Diagrams are pre-rendered Mermaid SVGs in the same inks. It's built from the Markdown in the repo, so GitHub and the site always say the same thing.
+[Lucide](https://lucide.dev), at 1.75 px stroke, sized 16, 20 or 24 px. Screens ask for icons by meaning (`<Icon name="copy" />`); the registry in `src/lib/icons.ts` maps meanings to Lucide glyphs. The deck no longer draws its gifts with icons; it uses photos. Icons stay for UI actions and the category strip.
 
 ## Voice and tone
 
-- Plain, warm English. Short sentences. Talk to the player as "you".
-- Name things by what players do: "Circle your top three", "Seal my pick", "Hold to delete".
-- An action keeps its name: the button says "Seal my ranking", the status says "Sealed".
-- Errors say what happened and what to do: "That room code doesn't exist. Check the TV and try again."
-- Tinsel is cheeky, never mean, and explains a guess in one line.
-- No trademarks in the UI; credits live on `/how`.
+Plain, warm and short, like a good host. Sentence case. Buttons say what happens: "Lock in my ranking", "Start the game", "Delete my wish card". Errors say what went wrong and what to do. No trademarks and no jokes at a player's expense.
 
 ## Accessibility
 
-- Contrast: every text pair in the front matter meets WCAG AA (`npm run lint:design` checks the components); body text is AAA.
-- Focus: a highlighter ring with a `fir-deep` outer ring (`--shadow-focus`), visible on both paper and the table.
-- Targets: at least 44 × 44 px; gift tiles are much larger.
-- Meaning never by colour alone: numerals, X, initials and words carry every mark.
-- `prefers-reduced-motion`: marks appear finished; React Bits components get their reduced-motion paths; confetti is off.
-- Decorative SVG is `aria-hidden`; marks that carry meaning have labels ("ranked 1st", "coal", "Arjun's pick").
+- Text contrast is at least 4.5:1 (Ribbon on white is 4.66:1; muted on white is 5.41:1).
+- Tap targets are at least 44 px; gift cards are much bigger.
+- Every gift card is a real button with a full label ("C: Pottery class for two, ranked 1st").
+- Focus is always visible (`--shadow-focus`).
+- Animations respect `prefers-reduced-motion`; the reveal still steps.
 
 ## Do and don't
 
-**Do**
-- Put readable things on white pages and keep text on the table short.
-- Use one `btn-primary` per view; on the table, give it its white edge.
-- Change colours, sizes and fonts in this file's front matter, then run `npm run tokens`.
-- Use tokens (`var(--color-fir)`, `var(--spacing-4)`) for every colour, font, radius and space. Tints may be mixed from tokens with `color-mix()`.
-
-**Don't**
-- Don't use red for anything but the giftee's marks and the primary button.
-- Don't give a friend a red sticker, and don't put foil on anything but Tinsel.
-- Don't add glow, blur, gradients as decoration, or a second shadow style.
-- Don't add uppercase labels, middle-dot strings or arrows on buttons.
-- Don't animate things nobody touched.
-- Don't use emoji as icons, or Santa, reindeer or any trademarked character.
-
-## Responsive
-
-| Width | Changes |
-|---|---|
-| ≤ 420 px | The phone controller: one column, the primary action pinned to the bottom, board 2 × 4 |
-| ≤ 720 px | Board 2 × 4; landing hero stacks |
-| ≤ 900 px | Docs sidebar becomes a drawer |
-| ≥ 1200 px | Docs contents rail appears |
-| ≥ 1440 px | TV layout: gift names at 24 px, stickers at 52 px, the room code at 96 px |
+- **Do** let photos carry the page. **Don't** add gradients, glows or decorative shapes.
+- **Do** keep one red button per screen. **Don't** use red for anything decorative.
+- **Do** keep Tinsel green for Tinsel. **Don't** use it for success states that aren't about the elf.
+- **Do** use the one shadow. **Don't** stack shadows or tint them.
+- **Do** write sentence case. **Don't** add all-caps labels, eyebrows or numbered markers on things that aren't steps.
 
 ## Files
 
 | File | What |
 |---|---|
 | `DESIGN.md` | This file: the source of truth |
-| `src/styles/tokens.css` | CSS custom properties generated from the front matter |
-| `design/tokens.json` | The same tokens in W3C design-token (DTCG) format |
-| `src/styles/app.css` | The game's styles, built on the tokens |
-| `src/components/Marks.tsx` | The marks: circles, X, stickers, seal, highlighter |
-| `src/components/ui.tsx`, `src/components/game.tsx` | Shared pieces: the light ones every screen uses, and the game's heavier ones |
-| `src/components/bits/` | React Bits components and their licence |
-| `src/lib/icons.ts`, `src/components/Icon.tsx` | The icon registry (meaning to Lucide icon) and its component |
-| `src/lib/celebrate.ts` | Sticker confetti for a human hitting the 1st choice, and the finale |
-| `src/art/Art.tsx` | The wordmark, the foil seal and other original SVG |
-| `docs-site/` | The docs site's builder, styles and script |
-| `scripts/design-tokens.ts` | Generates the token files (`npm run tokens`; `--check` in CI) |
+| `scripts/design-tokens.ts` | Generates the token files from this file (`npm run tokens`) |
+| `src/styles/tokens.css` | CSS custom properties, used by the game and the docs site |
+| `design/tokens.json` | The same tokens in W3C design-token format |
+| `src/styles/app.css` | The game's styles, built only on the tokens |
+| `data/photos.json` | Every gift photo: file, tone, source, creator, licence |
+| `public/gifts/` | The photos, as WebP |
