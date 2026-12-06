@@ -19,7 +19,7 @@ Judges: Matt Biilmann and Wade Wegner. Criteria: **creativity**, **use of the Ne
 | How the app uses it | One Netlify Server process is the game's referee: it holds every room in memory, runs the clocks, keeps sealed picks secret and syncs the TV and phones over WebSockets, so each phone unwraps its pick at the same moment as the TV. Its `onShutdown` hook snapshots live rooms to Netlify Blobs and closes sockets with 1012, so a deploy or instance replacement mid-turn doesn't end anyone's game. And because it sees every room at once, it counts what giftees actually want across every game and shows it on the front page. |
 | Code (optional) | https://github.com/harshbhx/know-it-elf |
 
-If the form has a field for a video, use the Loom below; for a screenshot, use `docs/images/tv-picking.webp` or `/how`.
+The form has no video field. If a judge or a post wants one, use the film: [film.byharsh.cv](https://film.byharsh.cv), or the MP4 on the [v1.1.0 release](https://github.com/harshbhx/know-it-elf/releases/tag/v1.1.0). For a screenshot, use `docs/images/tv-picking.webp` or `/how`.
 
 ### Longer description (if asked)
 
@@ -27,23 +27,39 @@ If the form has a field for a video, use the Loom below; for a screenshot, use `
 >
 > Netlify Server makes it work: rooms, clocks and secrets live in one long-running process with WebSockets; `onShutdown` snapshots rooms to Netlify Blobs and clients reconnect to a new instance with the same seats, picks and time left. Seeing every room at once, it also tallies what giftees really rank first and shows the favourites on the front page. `/how` shows it live, and every solo game has a restart drill. Tinsel uses Gemini through Netlify AI Gateway with a 4-second timeout and a heuristic fallback. We red-teamed it before submitting (per-network limits, owner-only deletes, a strict CSP, a clean axe scan), and built it to sleep: one small instance, quiet rooms that pause, CDN-cached reads and skipped builds, so it costs next to nothing when nobody is playing. Solo mode takes 4 minutes, no sign-up.
 
-## The 90-second Loom
+## The film
 
-Record at 1080p: the landing page and a solo game on a laptop, then a party with the laptop as the TV and a phone held up to the camera. Keep the cursor visible and the sound on (the reveal stings help).
+**1 min 55 s, 1920 × 1080 at 30 fps, captions burned in and as a separate track, about -15 LUFS.** Recorded from the real game (a local build) with scripted players: a 1080p TV and four phones, filmed at once and paced to the narration. Three voices from Sarvam Bulbul: a narrator, Tinsel, and Netlify Server for the parts about the server. The motion comes from three bought getdesign.md video templates (HyperFrames), restyled with this design system; the music and sounds are made in code and dip under every line.
 
-| Time | Show | Say |
+| Time | Chapter | What's on screen |
 |---|---|---|
-| 0:00 | Landing page | "Unwanted gifts happen because givers shop for the unwrapping, and recipients care whether it's useful. Asking fixes that, but asking is awkward. So I made asking a game." |
-| 0:10 | Start solo, type "training for a marathon", rank board 1 with a coal | "One player ranks eight gifts in secret. Friends guess. And so does Tinsel, an AI elf." |
-| 0:22 | Point at the "Tinsel sealed a guess" chip | "Tinsel commits first: this hash of its pick goes on screen before anything is revealed." |
-| 0:30 | The reveal: the board wraps, then coal, misses, 3rd, 2nd, 1st come out of their paper; "Seal checked" | "The reveal is an unwrapping, worst to best, and my browser checks the hash, so the elf can't cheat. Board 1 it guessed cold." |
-| 0:45 | Board 2 reveal with Tinsel's notebook | "By board 2 it's read the notebook from my reveal, and it gets closer." |
-| 0:55 | Open "Under the hood", press "Restart this game's server" | "It all runs on Netlify Server: rooms, clocks and secrets in one process, synced over WebSockets. On shutdown it snapshots rooms to Netlify Blobs. Watch: same seat, same board." |
-| 1:10 | Cut to TV + phone lobby, a phone joining via QR, one reveal on the TV with the phone unwrapping in step | "With friends, the TV is the board and phones are the controllers, and your phone opens your pick right when the TV does." |
-| 1:20 | The wish card, then "Save as image" | "And everyone leaves with a wish card, as a link or a picture: what they really want, and what friends got wrong. Know-It-Elf, at elf.byharsh.cv." |
+| 0:00 | What it is | Wrapped presents turn into real gift photos; "Stop guessing gifts", then the mark, the name and "Find out who really knows you" |
+| 0:15 | One TV, every phone | The TV lobby with the room code, a phone joining |
+| 0:22 | Rank in secret | The giftee's phone: a top three and the coal |
+| 0:32 | Everyone guesses | A friend picks; the camera leans in on Tinsel's sealed guess |
+| 0:39 | The reveal | The TV unwraps every pick; the scores; Tinsel's seal checked |
+| 0:50 | The wish card | The finale on the TV and a wish card on a phone |
+| 0:57 | Netlify Server, the referee | Seven jobs, one process: rooms, clocks, seals, WebSockets, AI Gateway, Blobs, the CDN |
+| 1:17 | Restarts don't end the party | The real restart drill: snapshot to Blobs, close with 1012, same seats |
+| 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds, a server that sleeps |
+| 1:42 | Play it | elf.byharsh.cv, solo or a party, then the end card |
+
+Where it lives: [film.byharsh.cv](https://film.byharsh.cv) (a Cloudflare Worker streaming from R2, so watching it costs nothing on Netlify), and the MP4, poster and captions on the [v1.1.0 release](https://github.com/harshbhx/know-it-elf/releases/tag/v1.1.0). The README's GIFs are cut from it.
+
+**For YouTube, if you post it there:**
+
+> **Title:** Know-It-Elf: find out who really knows you (Netlify Unwrapped 2026)
+>
+> **Description:** A holiday party game on Netlify Server. One friend secretly ranks the gifts they'd actually want; everyone else, and an AI elf called Tinsel, race to guess. Everyone leaves with a wish card their friends double-checked.
+>
+> Play: https://elf.byharsh.cv · Code: https://github.com/harshbhx/know-it-elf · Built for Netlify Unwrapped 2026 (Week 1, Gifting).
+>
+> 0:00 What it is · 0:15 One TV, every phone · 0:22 Rank in secret · 0:32 Everyone guesses · 0:39 The reveal · 0:50 The wish card · 0:57 Netlify Server, the referee · 1:17 Restarts don't end the party · 1:30 Built like a real product · 1:42 Play it
+>
+> Recorded from the real game with scripted players. Voices: Sarvam Bulbul. Motion: getdesign.md video templates.
 
 ## After submitting
 
 - Lock production deploys (see [DEPLOY.md](DEPLOY.md#during-judging)).
-- Post on X with the live link and the 90-second video (`@netlify`).
+- Post on X with the live link and the film (`@netlify`).
 - Keep the site live and free to play through 31 December 2026 (a rule of the hackathon), with judging on 15 to 17 December.
