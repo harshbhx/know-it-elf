@@ -66,6 +66,26 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers ch
 
 The [How it's built page](https://elf.byharsh.cv/how) shows these numbers live, and every solo game has a **restart drill** that runs the real snapshot, 1012 and rehydrate path on your own room.
 
+### Cheap to run
+
+The server is built to stop when nobody plays, because that's when a forgotten tab would otherwise cost the most.
+
+| Feature | What it saves |
+|---|---|
+| `config`: `scale: { max: 1 }`, `size: "small"`, `region: "cmh"` | One 1 GB instance at most, on any plan. It still scales to zero. |
+| Sleeping rooms | A room with no moves for 20 minutes closes its sockets (code 4005) and a hidden tab lets go after 3 minutes, so Netlify can stop the instance. One tap on Resume brings the game back. |
+| Netlify CDN for API reads | `/api/gifts` and `/api/stats` send `Netlify-CDN-Cache-Control` with `durable` and `stale-while-revalidate`, so people reading the front page or `/how` don't wake the server. |
+| An `ignore` build command | `scripts/netlify-ignore.sh` skips production deploys (15 credits each) when a commit only changes CI, tests or ops. |
+| AI limits | The cheapest Gemini model, a 4-second timeout, 60 calls a minute and 3,000 a day; past those, the heuristic elf plays for free. |
+
+### Around the game
+
+| Where | What |
+|---|---|
+| GitHub Actions | Typecheck, unit and end-to-end tests on every push; a browser job that plays the game in Chromium under the real Content Security Policy, runs axe and keeps the screenshots; bundle sizes in the run summary |
+| GitHub security | CodeQL on every push and weekly, secret scanning with push protection, private vulnerability reporting ([SECURITY.md](SECURITY.md)), and a ruleset that keeps `main` from being force-pushed or deleted |
+| Cloudflare | DNS for `byharsh.cv`, and a status page Worker with a Cron Trigger, Workers KV and Workers Logs at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) ([`ops/status`](ops/status/README.md)) |
+
 ```mermaid
 flowchart TB
   B["TV, phones and solo players"]
@@ -116,6 +136,7 @@ src/                     React app: screens, components, marks, sounds
 public/gifts/            The gift photos (WebP, 480 and 960 px)
 scripts/                 Local server stand-in, end-to-end checks, token and icon generators, browser tours
 tests/                   Unit tests
+ops/status/              The status page, a Cloudflare Worker (Cron Trigger, KV)
 docs/                    Game design, architecture, decisions, edge cases, testing, deploy, privacy
 docs-site/               Builds the docs site from the Markdown (dist/docs)
 design/                  Design tokens in W3C (DTCG) format, generated from DESIGN.md
@@ -134,6 +155,7 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - [Testing](docs/TESTING.md): what's automated, the chaos checks, the go/no-go list
 - [Deploy](docs/DEPLOY.md): Netlify setup, the custom domain, environment variables
 - [Privacy](docs/PRIVACY.md): what we keep, for how long, and what the AI sees
+- [Security review](docs/SECURITY-REVIEW.md): how we attacked it, what we fixed and what keeps watch
 - [Contributing](AGENTS.md): commands, rules and invariants, for people and coding agents
 - [Submission](docs/SUBMISSION.md): the Netlify Unwrapped form and the video script
 

@@ -5,7 +5,7 @@ Four layers, from fastest to slowest. Run the first three before every commit; r
 | Layer | Command | Time | What it proves |
 |---|---|---|---|
 | Types | `npm run typecheck` | ~5 s | The engine, server, protocol and UI agree on every type |
-| Unit | `npm test` | ~2 s | Rules, scoring, elves, filters, deck coverage, snapshots, views, the gift tallies and the server's defences |
+| Unit | `npm test` | ~2 s | Rules, scoring, elves, filters, deck coverage, snapshots, views, the gift tallies, the server's defences, the AI limits and the status worker |
 | End to end | `npm run e2e` | ~20 s | Real WebSockets against the real server entry, including a real restart |
 | Deck | `npm run check:deck` | ~1 s | Every kind, tier and region has enough gifts; icons are generated |
 | Design | `npm run lint:design` and `npm run tokens -- --check` | ~2 s | `DESIGN.md` has no broken references or low-contrast pairs, and the token files match it |
@@ -14,7 +14,7 @@ Four layers, from fastest to slowest. Run the first three before every commit; r
 | Security and accessibility | `python3 scripts/browser/security_check.py` and `a11y_scan.py` | ~1 min each | The game works under the Content Security Policy; only the owner can delete a wish card; axe finds nothing |
 | Chaos checks | by hand, on a Deploy Preview | ~20 min | Netlify itself: Blobs, AI Gateway, restarts, real phones |
 
-CI runs everything except the browser tours and chaos checks on every push (`.github/workflows/ci.yml`).
+CI runs everything except the chaos checks on every push and pull request (`.github/workflows/ci.yml`). Its `browser` job builds the site, starts the local server with the AI off, plays both tours, the CSP check and the axe scan in Chromium, and keeps the screenshots as a build artifact for 14 days. The run's summary lists every JavaScript and CSS file with its gzipped size. CodeQL (`.github/workflows/codeql.yml`) scans the TypeScript and the workflows on every push, every pull request and once a week.
 
 ## Unit tests (`tests/`)
 
@@ -23,7 +23,9 @@ CI runs everything except the browser tours and chaos checks on every push (`.gi
 | `engine.test.ts` | Scoring every outcome; a full 4-player party to the finale; two laps and helper elves for small groups; never waiting for a disconnected giver; the silent-giftee grace and skip; removing the giftee mid-turn; late joiners; bad rankings and picks; the 8-player limit; **hiding picks and rankings until the reveal**; Beat-the-Elf only for strictly better humans; spreading awards; the solo arc with its wish card; freezing timers in snapshots; never resuming with less than 5 s; validating the elf's ranking; `waitingFor` |
 | `elves.test.ts` | The word filter (blocks abuse without blocking names like "Gandhi" or words like "skill"); cleaning names and lines; tags from a line; the cold practical guess; learning from a reveal; following the line; stable Sprig and Holly picks; the handicap after two wins and two losses; a 50 to 70% top-pick rate over many turns |
 | `gifts.test.ts` | The most-wanted tallies: a board counts once even when the reveal is sent again or the room is restored, Nani's ranking never counts, and counts add to what another instance wrote |
-| `hub.test.ts` | The server's defences, with fake sockets: five failed `hello`s close the socket; 24 sockets per network (IPv6 by /64, unknown addresses never limited); 12 solo games per network per 10 minutes; a full server puts away its idlest room and brings it back; one restart drill at a time; no AI error text in public stats |
+| `hub.test.ts` | The server's defences, with fake sockets: five failed `hello`s close the socket; 24 sockets per network (IPv6 by /64, unknown addresses never limited); 12 solo games per network per 10 minutes; a full server puts away its idlest room and brings it back; one restart drill at a time; no AI error text in public stats; a room with no moves for 20 minutes is paused with 4005 and its player can resume it |
+| `ai.test.ts` | Tinsel's call limits: 60 a minute, the daily cap and its reset at midnight UTC, `resting` once the day's calls are used, and the kill switch winning over both |
+| `status.test.ts` | The status worker in `ops/status`, with a fake KV and a fake site: the server checked on the first run and then every 3 hours, a bad body, a 500 and no answer all count as down, hourly bars, the badge, the page's CSP, three days of samples, and a broken KV value |
 | `deck.test.ts` | Unique ids and brand-free, family-safe names; every icon exists in Lucide; coverage for every kind, tier and region; valid 8-card boards for 3,000 seeds; deterministic boards; the solo boards and Nani; budget labels |
 
 ## End to end (`scripts/e2e.ts`)
@@ -83,7 +85,7 @@ Also check on the preview: `/how` shows **store: blobs** and the AI mode; a wish
 ## Go/no-go before submitting
 
 - [ ] `npm run typecheck && npm test && npm run e2e && npm run check:deck && npm run tokens -- --check` pass on `main`
-- [ ] CI is green on the commit being deployed
+- [ ] CI (including the `browser` job) and CodeQL are green on the commit being deployed
 - [ ] Production `/how` shows **store: blobs** and **AI: gateway** after the first production deploy
 - [ ] A solo game on production ends with a wish card, and the seal says "Seal checked" on every reveal
 - [ ] A 3-phone party on production finishes all six turns
@@ -91,4 +93,5 @@ Also check on the preview: `/how` shows **store: blobs** and the AI mode; a wish
 - [ ] `https://elf.byharsh.cv` has a valid certificate; `/api/health` answers
 - [ ] The social preview (`og.png`) shows when the link is pasted into a chat
 - [ ] The docs site at `/docs` loads and its links work
+- [ ] `https://elf-status.byharsh.cv` says "Everything's up" and the README's status badge shows
 - [ ] Deploys are locked after the final production deploy

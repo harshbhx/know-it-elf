@@ -16,6 +16,9 @@ Everything we thought could go wrong at a real party, what the game does about i
 | A socket connects but never says hello | Closed with 4000 after 10 s | `hub.attach` | |
 | The server is at 150 sockets | `/ws` answers 503; clients back off and retry | `index.ts` | |
 | One network opens dozens of sockets | The 25th socket from one IP gets a 429; everyone else can still connect | `hub.tooManyFrom` | unit "caps the sockets one network can hold", e2e |
+| A phone sits in a pocket with the game open | After 3 minutes hidden, the tab closes its own socket so the server can sleep. Showing it again reconnects at once, to the same seat | `socket.ts` nap timer | |
+| A TV is left on the finale overnight | After 20 minutes with no moves, the server closes the room's sockets with 4005. The screen says "Paused while nobody was playing" and a tap on Resume reconnects it | `hub.sweep`, `ConnectionBanner` | unit "pauses a room that's gone quiet" |
+| Too many solo games from one network | The 13th `hello` in 10 minutes gets `slow-down`, and the client stops retrying instead of hammering the server | `hub.hello`, `socket.ts` `FATAL` | unit "limits how many solo games one network starts" |
 
 ## Players and seats
 
@@ -60,7 +63,8 @@ Everything we thought could go wrong at a real party, what the game does about i
 | A request arrives while the instance is shutting down | `/ws` and `POST /api/rooms` answer 503; clients retry and land on the new instance | `index.ts` | |
 | A snapshot older than 2 hours | Not restored: "We couldn't find that room" | `hub.restoreFromSnapshot` | |
 | 80 rooms open on the instance | The room that has gone longest with nobody connected (at least a minute) is saved to Blobs and dropped from memory to make space; it comes back if its players do. Only when every room is in use do new rooms get "The workshop is full right now" | `hub.makeSpace` | unit "puts away the idlest room when full" |
-| An abandoned room | Dropped from memory after 45 minutes without sockets or activity | `hub` housekeeping | |
+| An abandoned room | Dropped from memory after 45 minutes without sockets or activity | `hub.sweep` | |
+| Nobody is playing | Hidden tabs nap, quiet rooms pause, and the front page and `/how` read from the CDN, so the instance gets no requests and Netlify stops it after 5 minutes. The next player wakes it (a cold start) | `hub.sweep`, `socket.ts`, CDN headers in `index.ts` | e2e checks the CDN headers |
 | A cold start | The server starts without network calls; the first request fits Netlify's 20 s header limit | `index.ts onStart` | chaos 6 |
 
 ## Input and abuse
@@ -88,7 +92,8 @@ Everything we thought could go wrong at a real party, what the game does about i
 | The model is slow | 4 s timeout, then the heuristic | `ai.generate` | |
 | Three errors in a minute | Tinsel "naps" for 10 minutes (heuristic only) | `ai.recordError` | |
 | The model id is retired | Retries with the fallback model | `ai.generate` | |
-| More than 60 calls a minute | Extra calls skip the AI | `ai.allowCall` | |
+| More than 60 calls a minute | Extra calls skip the AI | `ai.allowCall` | unit "keeps the per-minute limit" |
+| 3,000 calls in a day (a flood of games, or a bot) | Mode `resting`: the heuristic plays until midnight UTC, and `/how` says "Done for today" | `ai.allowCall`, `ai.aiMode` | unit "stops calling for the rest of the UTC day" |
 | The model returns ids that aren't on the board, duplicates, or fewer than two | Invalid ids are dropped; under two valid ids, the heuristic is used | `engine.validateElfRanking` | unit "keeps unique ids that are on the board" |
 | The model's line is rude, long or empty | Filtered and capped; a stock line is used instead | `ai.tinselRank`, `cardRead` | |
 | We need to switch the AI off in a hurry | Set `AI_KILL=1` and redeploy | `ai.configuredMode` | chaos 7 |

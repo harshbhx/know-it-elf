@@ -34,6 +34,17 @@ Know-It-Elf deploys as one Netlify project: the React app from `dist/` and the g
 3. Back in Netlify, wait for *Domain verified*, then *HTTPS → Verify DNS configuration*. The Let's Encrypt certificate usually arrives within minutes.
 4. Set `elf.byharsh.cv` as the **primary domain**, so `<project>.netlify.app` redirects to it.
 
+## Status page: elf-status.byharsh.cv
+
+A Cloudflare Worker in [`ops/status`](../ops/status/README.md) checks the site from Cloudflare's network and serves a status page, a JSON feed and the README's badge. Its KV namespace already exists; deploy it with Wrangler, logged in to the Cloudflare account that holds `byharsh.cv`:
+
+```bash
+cd ops/status
+npx wrangler@4 deploy
+```
+
+Wrangler adds the `elf-status` custom domain (DNS record and certificate) itself. Netlify never builds `ops/`.
+
 ## Environment variables
 
 None are required in production. These exist for emergencies and experiments:
@@ -44,6 +55,7 @@ None are required in production. These exist for emergencies and experiments:
 | `TINSEL_MODEL` | `gemini-3.5-flash-lite` | The model Tinsel asks first |
 | `TINSEL_FALLBACK_MODEL` | `gemini-3.1-flash-lite` | Used if the first model isn't found |
 | `TINSEL_TIMEOUT_MS` | `4000` | Per-call AI timeout |
+| `TINSEL_DAILY_CALLS` | `3000` | AI calls per UTC day; past it, Tinsel uses the heuristic until midnight UTC. `0` turns the AI off without a redeploy of the code |
 
 > [!CAUTION]
 > **Never set `GEMINI_API_KEY` on Netlify.** AI Gateway only injects its own `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` when they aren't already set, so a key of your own would silently replace the Gateway. For local development use `KIE_GEMINI_KEY` instead, which the code reads separately.
@@ -56,7 +68,12 @@ Every pull request gets a Deploy Preview with **its own server**. Its Blob keys 
 
 ## Credits
 
-On the Free plan each production deploy costs credits (15 at the time of writing), so batch changes: merge a few PRs, then let one production deploy go out. Netlify Server itself is free during Early Access, but every request it handles counts towards the web requests meter, and AI Gateway calls are billed in credits (Tinsel makes at most two short calls per turn and caps itself at 60 a minute).
+On the Free plan each production deploy costs credits (15 at the time of writing), so batch changes: merge a few PRs, then let one production deploy go out. Netlify Server itself is free during Early Access, but every request it handles counts towards the web requests meter, and AI Gateway calls are billed in credits (Tinsel makes at most two short calls per turn and caps itself at 60 a minute and 3,000 a day).
+
+What keeps the bill down without anyone remembering to:
+
+- **Skipped builds.** `netlify.toml` runs `scripts/netlify-ignore.sh` before each build. It skips the build when the commits since the last one only touch `.github/`, `tests/`, `scripts/browser/`, `scripts/e2e.ts`, `ops/` or `SECURITY.md`, and builds whenever it can't tell. If you add a folder the site isn't built from, add it there; never add one the build reads.
+- **A server that sleeps.** One small instance at most (`config` in `netlify/server/index.ts`), CDN-cached reads, paused quiet rooms and napping tabs let Netlify stop the instance when nobody is playing. [ARCHITECTURE.md](ARCHITECTURE.md#what-it-costs-to-run) has the details.
 
 ## During judging
 

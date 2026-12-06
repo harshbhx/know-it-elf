@@ -12,6 +12,7 @@ Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, lim
 - [What held](#what-held)
 - [Accepted risks](#accepted-risks)
 - [Running the checks again](#running-the-checks-again)
+- [Keeping watch](#keeping-watch)
 
 ## How we attacked it
 
@@ -74,4 +75,13 @@ npm test        # includes tests/hub.test.ts (the defences) and the name rules
 npm run e2e     # owner-only delete and the per-network socket limit, over real sockets
 ```
 
-The CSP and axe checks are browser scripts we ran by hand against `npm run preview`; the steps are in [TESTING.md](TESTING.md#security-and-accessibility-checks).
+CI runs the CSP play-through and the axe scan in Chromium on every push and pull request (the `browser` job), so a change that breaks either fails the build. To run them by hand, see [TESTING.md](TESTING.md#security-and-accessibility-checks).
+
+## Keeping watch
+
+- **CodeQL** (GitHub code scanning, `security-extended` queries) reads the TypeScript and the workflow files on every push, every pull request and once a week. Findings appear under *Security → Code scanning*.
+- **Secret scanning with push protection** stops a pushed key or token before it lands in the public repo.
+- **Private vulnerability reporting** is on: [SECURITY.md](../SECURITY.md) asks people to report through *Security → Report a vulnerability*, not a public issue.
+- **`main` is protected** by a ruleset: no force-pushes and no deleting it, for anyone but the repository's admin.
+- **HSTS**: the site sends `Strict-Transport-Security` for a year, so a browser that has visited once never tries plain HTTP.
+- **The status page** ([elf-status.byharsh.cv](https://elf-status.byharsh.cv)) checks the site from Cloudflare's network, so an outage shows up even when nobody is playing.

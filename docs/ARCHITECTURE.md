@@ -34,6 +34,7 @@ flowchart TB
 - [Storage](#storage)
 - [Tinsel and the AI](#tinsel-and-the-ai)
 - [Security and limits](#security-and-limits)
+- [What it costs to run](#what-it-costs-to-run)
 - [The front end](#the-front-end)
 
 ## Request routing on Netlify
@@ -74,8 +75,16 @@ Netlify answers a request in this order: edge functions → redirects and rewrit
 `netlify/server/index.ts` exports a Hono app (Netlify calls its `fetch(request, context)`) and a `config`:
 
 ```ts
-export const config: Config = { path: ["/api/*", "/ws"] };
+export const config: Config = {
+  path: ["/api/*", "/ws"],
+  scale: { max: 1 },
+  size: "small",
+  region: "cmh",
+};
 ```
+
+- **One instance, on any plan.** Every room lives in this process's memory, so a second instance would split a party in two. Free and Personal plans allow one anyway; `max: 1` keeps it true on bigger plans and caps what the server can cost. It still scales to zero when nobody plays.
+- **Small, in US East.** The game spends most of its time waiting for people, so 1 GB is plenty. `cmh` (Columbus) is closest to the judges; players in India see about 200 ms, which a turn-based game doesn't notice.
 
 ### HTTP routes
 
@@ -85,13 +94,13 @@ export const config: Config = { path: ["/api/*", "/ws"] };
 | GET | `/api/boot` | Currency and budget band from the visitor's country, AI mode, deck version | 200 |
 | POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }`; 429 over 10 a minute or 40 an hour per IP; 503 while restarting, or full with no idle room to put away |
 | GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101; 426 without an upgrade header; 429 when one IP already holds 24 sockets; 503 while restarting or at 150 sockets |
-| GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode and call counts (never the AI's error text), global counters | 200 |
-| GET | `/api/gifts` | What giftees want: per-gift tallies from every revealed board (most wanted, most often coal) | 200, cached 30 s |
+| GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode and call counts (never the AI's error text), global counters | 200, cached 3 s on the CDN |
+| GET | `/api/gifts` | What giftees want: per-gift tallies from every revealed board (most wanted, most often coal) | 200, cached 30 s in browsers and 60 s on the CDN |
 | GET | `/api/card/:token` | A wish card (without its owner hash) | 200; 404 (bad token format never touches storage) |
 | DELETE | `/api/card/:token` | Deletes a wish card, with the owner's key in `X-Card-Key` | 204 (also for an unknown card); 403 without the right key |
 | * | `/api/*` | Anything else | 404 JSON |
 
-All dynamic responses send `Cache-Control: no-store`; wish cards also send `X-Robots-Tag: noindex`.
+Everything else sends `Cache-Control: no-store`; wish cards also send `X-Robots-Tag: noindex`. The two read-only routes send `Netlify-CDN-Cache-Control: public, durable, max-age=…, stale-while-revalidate=…`: one copy shared by every edge, refreshed in the background. Someone who only reads the front page or `/how` is answered by the CDN and doesn't wake the server (see [What it costs to run](#what-it-costs-to-run)). Each deploy clears those copies.
 
 ### Lifecycle hooks
 
@@ -217,6 +226,7 @@ If the room isn't in memory, the server tries to restore it from its snapshot fi
 | 4000 | No `hello` within 10 s | retries normally |
 | 4001 | The same seat or host screen opened somewhere else | stops and says the game is open elsewhere |
 | 4003 | The host removed this player | stops |
+| 4005 | The room has had no moves for 20 minutes, with screens still connected | stops and shows "Paused while nobody was playing" with a **Resume** button |
 | 4008 | Five failed `hello`s on one socket (guessing codes or host tokens) | retries normally; a real client stops at its first failed `hello` |
 
 ## Reconnecting
@@ -227,6 +237,7 @@ The client hook (`src/lib/socket.ts`) treats the socket as disposable:
 - **Backoff**: 250 ms, doubling up to 4 s, for 12 attempts (about 35 s), then an offline banner with a retry button.
 - **Dead sockets**: a `ping` every 10 s; no `pong` within 6 s closes the socket and reconnects.
 - **Waking up**: `visibilitychange`, `pageshow` and `online` events reconnect immediately, which covers phones that were locked.
+- **Napping**: a tab hidden for 3 minutes closes its own socket (status `resting`), so a phone in a pocket doesn't keep the server awake. Showing the tab again reconnects at once, to the same seat.
 - **Seat state on the server**: when a seat's last socket closes, the seat is marked disconnected and picking stops waiting for it (except the giftee, who keeps the clock and the grace period). A newer socket for the same seat replaces the older one (4001).
 
 ## Restarts
@@ -254,7 +265,7 @@ sequenceDiagram
 - **Restore**: only snapshots younger than 2 hours are used. Concurrent reconnects share one restore (a `restoring` map), so a room is never loaded twice.
 - **Interrupted work**: if Tinsel was mid-decision, the restored room is still in `board`, and the decision runs again when the first player is back. If the finale's wish cards weren't written yet, they are written after the restore.
 - **The drill**: `{ t: "drill" }` runs the same path for one room: snapshot (reason `drill`), drop the room from memory, close its sockets with 1012, rehydrate on reconnect. It's how judges can watch a restart without a deploy, and `npm run e2e` tests both the drill and a real SIGTERM restart.
-- **Housekeeping**: a room with no sockets and no activity for 45 minutes is dropped from memory (its snapshot can still bring it back within the 2-hour window).
+- **Housekeeping**: `hub.sweep()` runs every minute. A room with no sockets and no activity for 45 minutes is dropped from memory (its snapshot can still bring it back within the 2-hour window). A room whose screens are still connected but which has had no moves for 20 minutes is paused: its sockets close with 4005, and a tap on Resume reconnects everyone who taps it.
 
 ## Storage
 
@@ -282,7 +293,7 @@ flowchart TD
   A[Board phase starts] --> B{First turn of the game?}
   B -- yes --> H[Heuristic: practical prior]
   B -- no --> C{AI mode}
-  C -- off / napping / over 60 calls a minute --> H2[Heuristic: notebook + line + prior]
+  C -- off / napping / resting / over the limits --> H2[Heuristic: notebook + line + prior]
   C -- gateway / direct --> D[Gemini: rank 3 ids + one line, 4 s timeout]
   D -- valid ids --> E[AI ranking]
   D -- error, timeout, bad ids --> H2
@@ -294,10 +305,10 @@ flowchart TD
 
 | Setting | Value |
 |---|---|
-| Mode | `gateway` when Netlify injects `GEMINI_API_KEY` (AI Gateway); `direct` when `KIE_GEMINI_KEY` is set (local development); `off` with neither, or with `AI_KILL=1`; `napping` after repeated errors |
+| Mode | `gateway` when Netlify injects `GEMINI_API_KEY` (AI Gateway); `direct` when `KIE_GEMINI_KEY` is set (local development); `off` with neither, or with `AI_KILL=1`; `napping` after repeated errors; `resting` once the day's calls are used |
 | Model | `gemini-3.5-flash-lite` (env `TINSEL_MODEL`), falling back to `gemini-3.1-flash-lite` (env `TINSEL_FALLBACK_MODEL`) if the first is not found |
 | Timeout | 4 s per call (env `TINSEL_TIMEOUT_MS`) |
-| Rate cap | 60 calls a minute per instance |
+| Rate cap | 60 calls a minute, and 3,000 a day (UTC, env `TINSEL_DAILY_CALLS`), per instance. The daily count starts again after a restart, so it's a ceiling on a bad day rather than an exact budget |
 | Circuit breaker | 3 errors within a minute: 10 minutes of heuristic only |
 | Output | JSON schema: `ranking` (3 card ids) and `read` (one line), temperature 0.4, at most 220 tokens |
 | Wish-card line | A second schema: one sentence, at most 140 characters, 120 tokens |
@@ -324,17 +335,35 @@ The local key is named `KIE_GEMINI_KEY` on purpose: Netlify doesn't inject AI Ga
 | Restart drills | one per room per 15 s | `hub.LIMITS.drillCooldownMs` |
 | Snapshot restore window | 2 h | `hub.LIMITS.snapshotMaxAgeMs` |
 | Idle room in memory | 45 min, or 1 min when the server is full | `hub.LIMITS.idleRoomMs`, `evictAfterMs` |
+| Quiet room with screens connected | paused after 20 min with no moves (close 4005) | `hub.LIMITS.quietRoomMs` |
+| AI calls | 60 a minute, 3,000 a day | `ai.ts` |
 
 - **Tokens** are 128-bit random values (`base64url`, 22 characters). The server stores only their SHA-256 hashes. A seat token is the only way to act as that seat; the host token is the only way to drive a party.
 - **Wish-card links** are unguessable 128-bit tokens. Malformed tokens get a 404 before storage is touched. Deleting needs the owner's key as well as the link.
 - **Full server**: when all 80 rooms are taken, the room that has gone longest with nobody connected (at least a minute) is saved to Blobs and dropped from memory, as on a restart; if its players come back, it's restored from the snapshot. So filling the server with abandoned rooms doesn't lock everyone out.
 - **Input**: every client field is re-validated on the server. Names and lines are filtered (see [GAME-DESIGN.md](GAME-DESIGN.md#names-words-and-safety)), including invisible characters, right-to-left overrides, cut-off emoji, stacks of combining marks and the elves' own names.
 - **Same origin**: the app, the API and the socket share one origin, so there is no CORS to configure.
-- **Headers**: a Content Security Policy (scripts, styles, fonts and photos from this site only; no inline scripts; `frame-ancestors 'none'`), `X-Frame-Options: DENY` so the hold-to-delete button can't be clickjacked, `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off camera, microphone and geolocation.
+- **Headers**: a Content Security Policy (scripts, styles, fonts and photos from this site only; no inline scripts; `frame-ancestors 'none'`), `X-Frame-Options: DENY` so the hold-to-delete button can't be clickjacked, `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security` for a year, and a `Permissions-Policy` that turns off camera, microphone and geolocation.
 
 Every one of these came out of a red-team pass; [SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists what was tried, what got through and what changed.
 
 Netlify Server on the Free plan runs **one small instance**. The limits above keep that instance comfortable: a few dozen parties at once is plenty for a holiday game, and the 503 paths make a full instance fail politely.
+
+## What it costs to run
+
+Netlify bills in credits: 15 per production deploy, a little per GB of bandwidth and per 10,000 requests, and AI Gateway calls by the dollar. Netlify Server's compute is free during Early Access; after that, an instance is billed for the time it's running. So the game is built to send little, cache what it can and let the server stop.
+
+| Lever | What it saves |
+|---|---|
+| `scale: { max: 1 }`, `size: "small"` | At most one 1 GB instance, whatever the plan |
+| Scale to zero | An instance stops 5 minutes after its last request and connection. Quiet rooms close their sockets after 20 minutes (4005) and hidden tabs after 3, so a forgotten TV or phone doesn't keep it running |
+| CDN-cached reads | `/api/stats` and `/api/gifts` are answered from Netlify's durable cache, so readers don't wake the server |
+| `/how` polls only while visible | Every 5 seconds, and not at all in a background tab |
+| Static caching | Hashed files under `/assets/` are `immutable` for a year; photos are cached for a week, in two WebP sizes so a browser only fetches the big one when the screen needs it |
+| The cheapest model, with limits | `gemini-3.5-flash-lite`, 4 s timeouts, 60 calls a minute and 3,000 a day; past those, the heuristic elf plays for free |
+| Builds only when the site changes | `scripts/netlify-ignore.sh` (the `ignore` command in `netlify.toml`) skips production deploys when a commit only touches CI, tests, the browser checks, the status worker or `SECURITY.md`. Deploy Previews are free, so pull requests still get one |
+
+The status page at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) runs on Cloudflare Workers, not Netlify. It checks the static pages every 10 minutes (the CDN answers) and the game server only every 3 hours, because each of those checks wakes it. See [`ops/status`](../ops/status/README.md).
 
 ## The front end
 

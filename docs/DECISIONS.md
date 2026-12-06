@@ -126,3 +126,19 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 
 **Cost:** per-IP limits that a big party on one Wi-Fi could in theory brush against (set for a household: 24 sockets, 12 solo games per 10 minutes), and a wish card can only be deleted from the device that played.
 
+
+## 19. Let the server sleep
+
+**Decision:** the server is pinned to one small instance (`scale: { max: 1 }`, `size: "small"`), and everything that doesn't need it stays away from it: the front page's "most wanted" list and the How page's numbers come from Netlify's durable CDN cache, the How page only polls while it's on screen, a hidden tab lets go of its socket after 3 minutes, and a room with no moves for 20 minutes is paused until someone taps Resume. Production deploys are skipped when a commit can't change the site, and Tinsel has a daily cap on AI calls.
+
+**Why:** Netlify Server stops an instance 5 minutes after its last request and connection, and that's where the savings are: a TV left on the finale, a phone in a pocket or a crawler reading `/how` would otherwise keep a server running all night for nobody. Credits pay for deploys, requests, bandwidth and AI, so each lever cuts one of them without changing how the game feels while people are playing.
+
+**Cost:** someone who comes back to a paused party taps Resume, and the How page's numbers can be a few seconds old. The CDN copies make the "most wanted" list up to about ten minutes behind, which is fine for something built from hundreds of boards. Past 3,000 AI calls in a day, Tinsel plays on the heuristic until midnight UTC.
+
+## 20. Watch it from somewhere else
+
+**Decision:** a Cloudflare Worker on a Cron Trigger checks the site every 10 minutes and the game server every 3 hours, keeps three days of results in Workers KV, and serves a status page, a JSON feed and the README's badge at [elf-status.byharsh.cv](https://elf-status.byharsh.cv). GitHub does the rest of the watching: CodeQL on every push, a browser job that plays the game under the real Content Security Policy and runs axe, and private vulnerability reporting.
+
+**Why:** a monitor that runs on the platform it watches goes down with it, and judges will open the site at times nobody is looking. Cloudflare already serves the domain's DNS, Workers, Cron Triggers and KV are free at this size, and the page shows something worth seeing about Netlify Server: how long it takes to wake from zero.
+
+**Cost:** one more thing to deploy (`npx wrangler deploy` in `ops/status`) and about 300 requests a day to the site. The server is checked only every 3 hours because each check wakes it, so a server outage can take that long to show.
