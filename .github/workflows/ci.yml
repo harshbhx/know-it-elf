@@ -75,7 +75,7 @@ jobs:
           npm run docs -- --strict
       - name: Install Playwright and Chromium
         run: |
-          pip install playwright
+          pip install playwright==1.63.0
           python -m playwright install --with-deps chromium
       - name: Start the site with the local Netlify Server stand-in
         env:
