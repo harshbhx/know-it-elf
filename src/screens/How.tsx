@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { FoilSeal } from "../components/Marks.tsx";
+import photosJson from "../../data/photos.json" with { type: "json" };
+import { TinselSeal } from "../components/Marks.tsx";
+import { giftPhoto } from "../lib/photos.ts";
+import { getItem } from "../../shared/deck.ts";
 import { PrivacyNote, Shell } from "../components/ui.tsx";
 import { api, type Stats } from "../lib/api.ts";
 import { ago, duration } from "../lib/format.ts";
@@ -192,15 +195,28 @@ export function How() {
               AI rival and the wish card.
             </li>
             <li>
-              Icons: Lucide (ISC licence). Fonts: Fraunces, Archivo, Caveat and JetBrains Mono (SIL Open Font Licence), self-hosted with Fontsource.
+              The design system follows Airbnb's, from the analysis on getdesign.md: the white canvas, photo-first cards, one red, one shadow. Nothing
+              from Airbnb's brand ships.
             </li>
+            <li>
+              Photos: 100 gift photos and 5 scenes from Openverse, under CC0 and Creative Commons licences. Every photographer is credited{" "}
+              <a href="#photos">below</a>.
+            </li>
+            <li>Icons: Lucide (ISC licence). Fonts: Figtree and JetBrains Mono (SIL Open Font Licence), self-hosted with Fontsource.</li>
             <li>
               Animated pieces (the seal check, the score counter, tap sparks, hold-to-delete and the shredder): React Bits by David Haz, used under
               its MIT and Commons Clause licence. Animation: Motion (MIT). Confetti: canvas-confetti (ISC).
             </li>
-            <li>The marks, the seal, the wordmark and every sound are original; the sounds are synthesised in your browser.</li>
+            <li>The logo, the marks, Tinsel's hat and every sound are original; the sounds are synthesised in your browser.</li>
             <li>Built with React, Vite and Hono on Netlify Server, Netlify Blobs and Netlify AI Gateway.</li>
           </ul>
+
+          <h2 id="photos">Photo credits</h2>
+          <p>
+            Every photo was picked by hand from <a href="https://openverse.org">Openverse</a>, cropped to a square and resized. CC0 photos need no
+            credit, but they get one anyway.
+          </p>
+          <PhotoCredits />
 
           <h2 id="privacy">Privacy</h2>
           <PrivacyNote />
@@ -225,6 +241,9 @@ export function How() {
             </li>
             <li>
               <a href="#credits">Credits</a>
+            </li>
+            <li>
+              <a href="#photos">Photo credits</a>
             </li>
             <li>
               <a href="#privacy">Privacy</a>
@@ -260,7 +279,7 @@ function SealDemo() {
   }, [pick, salt]);
   return (
     <div className="hash-demo">
-      <FoilSeal size={52} />
+      <TinselSeal size={48} />
       <div className="hash-demo-fields">
         <div className="field">
           <label htmlFor="seal-pick">Tinsel's pick (a gift's id)</label>
@@ -277,5 +296,65 @@ function SealDemo() {
         </p>
       </div>
     </div>
+  );
+}
+
+interface Credit {
+  title?: string | null;
+  creator?: string | null;
+  creator_url?: string | null;
+  license: string;
+  license_version?: string | null;
+  license_url?: string | null;
+  source: string;
+  landing?: string | null;
+  tone: string;
+}
+const PHOTOS = photosJson as unknown as { gifts: Record<string, Credit>; scenes: Record<string, Credit> };
+const SOURCES: Record<string, string> = {
+  flickr: "Flickr",
+  wikimedia: "Wikimedia Commons",
+  stocksnap: "StockSnap",
+  wordpress: "the WordPress photo directory",
+  nappy: "Nappy",
+};
+const SCENE_NAMES: Record<string, string> = {
+  party: "Front page: the reveal",
+  friends: "Front page: everyone guesses",
+  presents: "Front page: hosting",
+  tag: "Front page: rank in secret",
+  wrapping: "Front page: the wish card",
+};
+
+function licence(c: Credit): string {
+  if (c.license === "cc0") return "CC0";
+  if (c.license === "pdm") return "Public Domain Mark";
+  return `CC ${c.license.toUpperCase()}${c.license_version ? ` ${c.license_version}` : ""}`;
+}
+
+function clip(text: string, max = 56): string {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
+/** Every photo's title, photographer, licence and source, as Creative Commons asks. */
+function PhotoCredits() {
+  const rows = [
+    ...Object.entries(PHOTOS.gifts).map(([id, c]) => ({ key: id, name: getItem(id)?.name ?? id, src: giftPhoto(id)?.src, c })),
+    ...Object.entries(PHOTOS.scenes).map(([id, c]) => ({ key: id, name: SCENE_NAMES[id] ?? id, src: `/photos/${id}-640.webp`, c })),
+  ];
+  return (
+    <ul className="photo-credits">
+      {rows.map(({ key, name, src, c }) => (
+        <li key={key}>
+          <img src={src} alt="" width={56} height={56} loading="lazy" decoding="async" style={{ backgroundColor: c.tone }} />
+          <span>
+            <b>{name}</b>
+            {c.landing ? <a href={c.landing}>{clip(c.title || "Photo")}</a> : clip(c.title || "Photo")}
+            {c.creator ? <> by {c.creator_url ? <a href={c.creator_url}>{clip(c.creator, 32)}</a> : clip(c.creator, 32)}</> : null},{" "}
+            {c.license_url ? <a href={c.license_url}>{licence(c)}</a> : licence(c)}, via {SOURCES[c.source] ?? c.source}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -3,7 +3,7 @@ import { Icon } from "../components/Icon.tsx";
 import { celebrate } from "../lib/celebrate.ts";
 import type { ClientMessage } from "../../shared/types.ts";
 import { ElfAvatar } from "../art/Art.tsx";
-import { FoilSeal, stickerColors } from "../components/Marks.tsx";
+import { TinselSeal, avatarColors } from "../components/Marks.tsx";
 import { CatalogPage, GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
 import { ConnectionBanner, HumansVsElf, Notebook, PickBoard, RankBoard, RevealTheatre, Scoreboard, SealChip } from "../components/game.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
@@ -13,7 +13,7 @@ import { useGame, useWakeLock } from "../lib/socket.ts";
 
 const COPY = [
   { title: "What would you want?", sub: "Tinsel knows nothing about you yet. Watch it guess cold." },
-  { title: "Circle again", sub: "Tinsel has read your first reveal. Can it read you now?" },
+  { title: "Rank again", sub: "Tinsel has read your first reveal. Can it read you now?" },
   { title: "Now you guess", sub: "What would Nani want? Beat Tinsel to it." },
 ];
 
@@ -25,12 +25,12 @@ export function Solo() {
 
   if (!started) {
     return (
-      <Shell>
+      <Shell current="solo">
         <section className="page form-page">
           <div className="form-intro">
             <h1>Teach the elf</h1>
             <p className="dim">
-              You circle gifts on two boards while Tinsel, Sprig and Holly try to guess you. Tinsel starts with a blank notebook and learns from each
+              You rank gifts on two boards while Tinsel, Sprig and Holly try to guess you. Tinsel starts with a blank notebook and learns from each
               reveal. Then you swap seats and try to beat Tinsel at guessing what Nani, a grandmother, would want. About four minutes.
             </p>
           </div>
@@ -96,7 +96,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
   const { state: view, send } = game;
   const [revealDone, setRevealDone] = useState(false);
   const names = useMemo(() => seatMap(view), [view]);
-  const colors = useMemo(() => stickerColors(view?.seats ?? []), [view?.seats]);
+  const colors = useMemo(() => avatarColors(view?.seats ?? []), [view?.seats]);
   useWakeLock(true);
 
   if (game.fatal) {
@@ -124,10 +124,10 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
     return (
       <Shell>
         <section className="waiting" aria-live="polite">
-          <FoilSeal size={84} stamp />
+          <TinselSeal size={64} />
           <p>{game.status === "offline" ? "Can't reach the game server." : "Setting up your board…"}</p>
           {game.status === "offline" && (
-            <button type="button" className="btn btn-on-fir" onClick={game.retry}>
+            <button type="button" className="btn" onClick={game.retry}>
               Try again
             </button>
           )}
@@ -146,7 +146,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
   const forNani = turn?.gifteeId === "nani";
 
   return (
-    <Shell wide>
+    <Shell wide current="solo">
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
       <Toast message={game.error} onClose={game.clearError} />
       {view.phase === "finale" ? (
@@ -173,7 +173,8 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
               <aside className="giftee-note">
                 <ElfAvatar kind="nani" size={48} />
                 <p>
-                  <b>Nani</b> says: <span className="hand">“{nani.line}”</span>
+                  <b>Nani</b>
+                  <span>“{nani.line}”</span>
                 </p>
               </aside>
             )}
@@ -181,7 +182,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
             {turn && view.phase === "board" && (
               <CatalogPage title={forNani ? "Gifts for Nani" : "Gifts for you"} meta={meta}>
                 <p className="hint" role="status">
-                  <FoilSeal size={26} /> Tinsel is choosing its guess…
+                  <TinselSeal size={24} /> Tinsel is choosing its guess…
                 </p>
                 <div className="board" role="list" aria-busy="true" aria-label="Gifts">
                   {turn.board.map((card, i) => (
@@ -199,7 +200,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
               <>
                 {view.you?.locked ? (
                   <p className="status-line" role="status">
-                    <Icon name="seal" /> Sealed. The reveal starts in a moment.
+                    <Icon name="lock" /> Locked in. The reveal starts in a moment.
                   </p>
                 ) : (
                   <PickBoard
@@ -222,7 +223,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
                   names={names}
                   mySeatId={me}
                   onDone={() => setRevealDone(true)}
-                  title={forNani ? "Nani's marks" : "Your marks"}
+                  title={forNani ? "Nani's ranking" : "Your ranking"}
                   meta={meta}
                 />
                 <div className="actions">
@@ -267,7 +268,7 @@ function UnderTheHood({ code, onDrill, restarts }: { code: string; onDrill: () =
         This game lives in the memory of one Netlify Server instance (room <code>{code}</code>). The button runs the real restart path: a snapshot to
         Netlify Blobs, your socket closed with code 1012, and the game rebuilt when you reconnect.
       </p>
-      <button type="button" className="btn btn-on-fir btn-small-on-fir" onClick={onDrill}>
+      <button type="button" className="btn btn-small" onClick={onDrill}>
         <Icon name="restart" size={18} /> Restart this game's server
       </button>
       {restarts > 0 && (
@@ -294,7 +295,7 @@ function Finale({ view, me, onAgain }: { view: NonNullable<ReturnType<typeof use
   }, [beatTheElf]);
   return (
     <section className="page finale">
-      <FoilSeal size={72} stamp />
+      <TinselSeal size={64} />
       <h1>{beatTheElf ? "You beat the elf on Nani." : "Tinsel read Nani better this time."}</h1>
       <p className="dim">
         Tinsel scored {tinsel} {tinsel === 1 ? "point" : "points"} reading you and Nani. You scored {mine} guessing for Nani. Imagine what your actual

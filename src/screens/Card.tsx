@@ -3,8 +3,8 @@ import { Icon } from "../components/Icon.tsx";
 import type { WishCard } from "../../shared/types.ts";
 import { ARCHETYPES } from "../../shared/elves.ts";
 import { bandLabel } from "../../shared/deck.ts";
-import { FoilSeal } from "../components/Marks.tsx";
-import { GiftIcon, RankBadge, Shell, cssColor } from "../components/ui.tsx";
+import { CoalMark, RankMark, TinselSeal } from "../components/Marks.tsx";
+import { GiftPhoto, Shell, cssColor } from "../components/ui.tsx";
 import HoldButton from "../components/bits/HoldButton.tsx";
 import Shredder from "../components/bits/Shredder.tsx";
 import { api } from "../lib/api.ts";
@@ -43,7 +43,7 @@ export function CardPage({ token }: { token: string }) {
     return (
       <Shell>
         <section className="waiting" aria-live="polite">
-          <FoilSeal size={72} stamp />
+          <TinselSeal size={64} />
           <p>Opening the wish card…</p>
         </section>
       </Shell>
@@ -119,14 +119,18 @@ export function CardPage({ token }: { token: string }) {
 
         <section aria-labelledby="wants">
           <h2 id="wants">Confirmed wants</h2>
-          <ul className="wish-list">
+          <ul className="wish-wants">
             {card.wants.map((w) => (
-              <li key={w.cardId}>
-                <RankBadge rank={w.rank} seed={w.cardId} />
-                <GiftIcon card={{ icon: w.icon, slot: getItemSlot(w.cardId) }} size={40} />
-                <span>
-                  <b>{w.name}</b>
-                  <small>{w.of > 0 ? `${w.guessedBy} of ${w.of} guessers saw this coming` : "Circled by you"}</small>
+              <li key={w.cardId} className="gift">
+                <span className="gift-photo">
+                  <GiftPhoto card={{ id: w.cardId, icon: w.icon, slot: getItemSlot(w.cardId) }} sizes="(min-width: 744px) 320px, 46vw" />
+                  <span className="gift-marks">
+                    <RankMark rank={w.rank} />
+                  </span>
+                </span>
+                <span className="gift-text">
+                  <span className="gift-name">{w.name}</span>
+                  <small>{w.of > 0 ? `${w.guessedBy} of ${w.of} guessers saw this coming` : "Ranked by you"}</small>
                 </span>
               </li>
             ))}
@@ -136,13 +140,18 @@ export function CardPage({ token }: { token: string }) {
         {card.nopes.length > 0 && (
           <section aria-labelledby="nopes">
             <h2 id="nopes">Please, not this</h2>
-            <ul className="wish-list is-nope">
+            <ul className="wish-rows">
               {card.nopes.map((n) => (
-                <li key={n.cardId}>
-                  <RankBadge rank="coal" />
-                  <GiftIcon card={{ icon: n.icon, slot: getItemSlot(n.cardId) }} size={40} />
+                <li key={n.cardId} className="wish-row is-nope">
+                  <span className="gift-photo">
+                    <GiftPhoto card={{ id: n.cardId, icon: n.icon, slot: getItemSlot(n.cardId) }} sizes="72px" />
+                  </span>
                   <span>
                     <b>{n.name}</b>
+                    <small>Marked as coal</small>
+                  </span>
+                  <span className="sr-only">
+                    <CoalMark />
                   </span>
                 </li>
               ))}
@@ -153,12 +162,11 @@ export function CardPage({ token }: { token: string }) {
         {card.misread && (
           <section aria-labelledby="misread">
             <h2 id="misread">What your friends got wrong</h2>
-            <ul className="wish-list">
-              <li>
-                <span className="rank-badge miss" role="img" aria-label="Missed">
-                  <Icon name="miss" size={18} />
+            <ul className="wish-rows">
+              <li className="wish-row">
+                <span className="gift-photo">
+                  <GiftPhoto card={{ id: card.misread.cardId, icon: card.misread.icon, slot: getItemSlot(card.misread.cardId) }} sizes="72px" />
                 </span>
-                <GiftIcon card={{ icon: card.misread.icon, slot: getItemSlot(card.misread.cardId) }} size={40} />
                 <span>
                   <b>{card.misread.name}</b>
                   <small>
@@ -171,10 +179,10 @@ export function CardPage({ token }: { token: string }) {
         )}
 
         <aside className="wish-elf">
-          <FoilSeal size={52} />
+          <TinselSeal size={48} />
           <p>
             <span>Tinsel's read on you</span>
-            <span className="hand">“{card.elfRead}”</span>
+            <span>“{card.elfRead}”</span>
           </p>
         </aside>
 
@@ -191,7 +199,7 @@ export function CardPage({ token }: { token: string }) {
             className="hold-delete"
             onHold={() => void remove()}
             holdTime={1200}
-            radius={12}
+            radius={8}
             size="md"
             wave={false}
             glow={false}
@@ -199,10 +207,10 @@ export function CardPage({ token }: { token: string }) {
             icon={<Icon name="delete" />}
             doneIcon={<Icon name="delete" />}
             doneLabel="Deleting…"
-            backgroundColor={cssColor("var(--color-page-shade)")}
-            fillColor={cssColor("var(--color-marker-deep)")}
-            textColor={cssColor("var(--color-fir)")}
-            fillTextColor={cssColor("var(--color-page)")}
+            backgroundColor={cssColor("var(--color-surface-strong)")}
+            fillColor={cssColor("var(--color-error-text)")}
+            textColor={cssColor("var(--color-ink)")}
+            fillTextColor={cssColor("var(--color-on-dark)")}
           >
             Hold to delete
           </HoldButton>
@@ -256,8 +264,8 @@ function Shredding({ card, onDone }: { card: WishCard; onDone: () => void }) {
         width={320}
         height={300}
         fallHeight={160}
-        slitColor={cssColor("var(--color-fir-deep)")}
-        color={cssColor("var(--color-page)")}
+        slitColor={cssColor("var(--color-ink)")}
+        color={cssColor("var(--color-canvas)")}
       />
     </section>
   );

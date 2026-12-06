@@ -16,7 +16,7 @@ import { parse as parseYaml } from "yaml";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ElfAvatar, Wordmark } from "../src/art/Art.tsx";
-import { FoilSeal } from "../src/components/Marks.tsx";
+import { TinselSeal } from "../src/components/Marks.tsx";
 import { Icon } from "../src/components/Icon.tsx";
 import type { IconName } from "../src/lib/icons.ts";
 
@@ -309,7 +309,7 @@ function hero(): string {
 <div class="hero-copy"><h1><span class="nowrap">Know-It-Elf</span> docs</h1>
 <p class="lead">A holiday party game where you circle the gifts you'd actually want, and your friends and an AI elf try to guess them. This is how it plays, how it's built on Netlify Server, and how it stays up at a real party.</p>
 <p class="hero-cta"><a class="btn-primary" href="/">${icon("play", 18)} Play the game</a><a class="btn-outline" href="${urlFor("architecture")}">${icon("server", 18)} How it's built</a></p></div>
-<div class="hero-art" aria-hidden="true">${svg(React.createElement(FoilSeal, { size: 150 }))}<span class="hero-sprig">${svg(React.createElement(ElfAvatar, { kind: "sprig", size: 64 }))}</span><span class="hero-holly">${svg(React.createElement(ElfAvatar, { kind: "holly", size: 64 }))}</span></div>
+<div class="hero-art" aria-hidden="true">${svg(React.createElement(TinselSeal, { size: 150 }))}<span class="hero-sprig">${svg(React.createElement(ElfAvatar, { kind: "sprig", size: 64 }))}</span><span class="hero-holly">${svg(React.createElement(ElfAvatar, { kind: "holly", size: 64 }))}</span></div>
 </section>
 <ul class="index" aria-label="All pages">${items}</ul>`;
 }

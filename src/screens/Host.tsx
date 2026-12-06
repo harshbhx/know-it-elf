@@ -3,7 +3,7 @@ import { Icon } from "../components/Icon.tsx";
 import { celebrate } from "../lib/celebrate.ts";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
-import { FoilSeal, stickerColors } from "../components/Marks.tsx";
+import { TinselSeal, avatarColors } from "../components/Marks.tsx";
 import { CatalogPage, GiftTile, LETTERS, Shell, Toast, seatMap } from "../components/ui.tsx";
 import { ConnectionBanner, HumansVsElf, Notebook, QR, RevealTheatre, Scoreboard, SealChip, TimerRing, WhoSealed } from "../components/game.tsx";
 import { api } from "../lib/api.ts";
@@ -25,9 +25,9 @@ export function Host({ code }: { code?: string }) {
   }, [code]);
   if (!code) {
     return (
-      <Shell>
+      <Shell bare current="host">
         <section className="waiting" aria-live="polite">
-          <FoilSeal size={84} stamp />
+          <TinselSeal size={64} />
           <p>{error ? `Couldn't open a room: ${error}` : "Opening a room…"}</p>
         </section>
       </Shell>
@@ -74,14 +74,14 @@ function HostGame({ code, hostToken }: { code: string; hostToken: string }) {
     return (
       <Shell>
         <section className="waiting" aria-live="polite">
-          <FoilSeal size={84} stamp />
+          <TinselSeal size={64} />
           <p>Connecting the TV…</p>
         </section>
       </Shell>
     );
   }
   return (
-    <Shell wide>
+    <Shell wide bare current="host">
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
       <Toast message={game.error} onClose={game.clearError} />
       {view.phase === "lobby" && <Lobby view={view} send={game.send} />}
@@ -98,7 +98,7 @@ function HostGame({ code, hostToken }: { code: string; hostToken: string }) {
           />
           <div className="actions">
             <span />
-            <button type="button" className="btn btn-on-fir" onClick={() => game.send({ t: "next" })}>
+            <button type="button" className="btn" onClick={() => game.send({ t: "next" })}>
               Skip to scores
             </button>
           </div>
@@ -120,7 +120,7 @@ function HostGame({ code, hostToken }: { code: string; hostToken: string }) {
         <div className="tv-drill">
           <button
             type="button"
-            className="btn btn-on-fir btn-small-on-fir"
+            className="btn btn-small btn-quiet"
             onClick={() => game.send({ t: "drill" })}
             title="Snapshot this room to Netlify Blobs, close every socket with 1012, and rebuild it"
           >
@@ -137,7 +137,7 @@ const meta = (view: ViewState) => `Turn ${view.turnIndex + 1} of ${view.turnCoun
 function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => void }) {
   const joinUrl = `${location.origin}/join/${view.code}`;
   const humans = view.seats.filter((s) => s.kind === "human");
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   return (
     <div className="lobby">
       <section className="lobby-join page">
@@ -177,7 +177,7 @@ function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => vo
             </li>
           ))}
           <li>
-            <FoilSeal size={46} />
+            <TinselSeal size={44} />
             <span className="seat-text">
               <span className="seat-name">Tinsel</span>
               <span className="seat-line">The AI elf. Learns from every reveal.</span>
@@ -192,14 +192,14 @@ function Lobby({ view, send }: { view: ViewState; send: (m: ClientMessage) => vo
 
 function TurnTitle({ view, names }: { view: ViewState; names: Map<string, ViewState["seats"][number]> }) {
   const giftee = view.turn ? names.get(view.turn.gifteeId) : undefined;
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   return (
     <header className="turn-head">
       <div className="giftee">
         {giftee && <Avatar seat={giftee} size={56} colors={colors} />}
         <div>
-          <h1>{view.phase === "reveal" ? (giftee ? `${giftee.name}'s marks` : "The marks") : `${giftee?.name ?? "Someone"} is circling`}</h1>
-          {giftee?.line && <p className="hand">“{giftee.line}”</p>}
+          <h1>{view.phase === "reveal" ? (giftee ? `${giftee.name}'s ranking` : "The ranking") : `${giftee?.name ?? "Someone"} is ranking`}</h1>
+          {giftee?.line && <p className="giftee-line">“{giftee.line}”</p>}
         </div>
       </div>
       <SealChip seal={view.turn?.elfSeal} />
@@ -223,7 +223,7 @@ function Picking({ view, names }: { view: ViewState; names: Map<string, ViewStat
         </CatalogPage>
         {view.timer.kind === "grace" && (
           <p className="banner" role="status">
-            Extra time for {giftee?.name ?? "the giftee"} to circle their top three.
+            Extra time for {giftee?.name ?? "the giftee"} to rank their top three.
           </p>
         )}
       </div>
@@ -252,7 +252,7 @@ function ScorePanel({ view }: { view: ViewState }) {
 
 function Finale({ view }: { view: ViewState }) {
   const names = seatMap(view);
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   const { humans, elf } = view.humansVsElf;
   useEffect(() => {
     celebrate("finale");

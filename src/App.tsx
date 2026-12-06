@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useRoute, onLinkClick } from "./lib/router.ts";
 import { Landing } from "./screens/Landing.tsx";
-import { Shell } from "./components/ui.tsx";
-import { CoalCross } from "./components/Marks.tsx";
+import { GiftTile, Shell } from "./components/ui.tsx";
+import { CoalMark } from "./components/Marks.tsx";
 
 // Only the landing page ships in the first bundle; every other screen loads
 // when you go to it, so a phone opening the site downloads as little as possible.
@@ -13,7 +13,7 @@ const CardPage = lazy(() => import("./screens/Card.tsx").then((m) => ({ default:
 const How = lazy(() => import("./screens/How.tsx").then((m) => ({ default: m.How })));
 
 const TITLES: Record<string, string> = {
-  landing: "Know-It-Elf: circle what you want, see who knew",
+  landing: "Know-It-Elf: find out who really knows you",
   solo: "Solo game, Know-It-Elf",
   host: "Host a party, Know-It-Elf",
   join: "Join a party, Know-It-Elf",
@@ -68,9 +68,9 @@ export function App() {
     default:
       return (
         <Shell>
-          <section className="page missing">
-            <div className="missing-tile" aria-hidden="true">
-              <CoalCross seed="missing" />
+          <section className="missing">
+            <div aria-hidden="true">
+              <GiftTile card={{ id: "w05", name: "This page", slot: "wildcard", icon: "Book", tags: [] }} letter="?" coal marks={<CoalMark />} />
             </div>
             <div>
               <h1>This page isn't in the catalog</h1>

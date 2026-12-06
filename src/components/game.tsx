@@ -2,19 +2,19 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { Icon } from "./Icon.tsx";
 import {
-  CoalCross,
   CoalGlyph,
-  FoilSeal,
-  Highlight,
-  LoopGlyph,
-  RankLoop,
+  CoalMark,
+  EmptyDot,
+  PlayerDot,
+  RankGlyph,
+  RankMark,
   RANK_WORDS,
-  Sticker,
-  StickerSlot,
-  stickerColors,
-  stickerFor,
+  TinselSeal,
+  YouMark,
+  avatarColors,
+  avatarFor,
+  type AvatarColor,
   type Rank,
-  type StickerColor,
 } from "./Marks.tsx";
 import { CatalogPage, GiftTile, LETTERS, RankBadge, cssColor } from "./ui.tsx";
 import ClickSpark from "./bits/ClickSpark.tsx";
@@ -27,7 +27,7 @@ import { sfx, unlockAudio } from "../lib/sound.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { celebrate } from "../lib/celebrate.ts";
 
-// The game's pieces: boards to mark, the reveal, scores and the connection
+// The game's pieces: boards to rank and pick, the reveal, scores and the connection
 // banner. They pull in the React Bits components and Motion, so only game
 // screens load this file.
 
@@ -59,7 +59,7 @@ export interface RankDraft {
   coal?: string;
 }
 
-/** The giftee's page: circle 1st, 2nd and 3rd; optionally cross out one as coal. */
+/** The giftee's page: rank a 1st, 2nd and 3rd choice; optionally mark one as coal. */
 export function RankBoard({
   board,
   onSeal,
@@ -104,20 +104,20 @@ export function RankBoard({
 
   const ready = order.length === 3;
   const hint = coalMode
-    ? "Tap the gift you'd hate to get. It gets crossed out as coal."
+    ? "Tap the gift you'd hate to get. It becomes the coal."
     : order.length < 3
-      ? `Circle your ${RANK_WORDS[(order.length + 1) as Rank]} choice.`
+      ? `Tap your ${RANK_WORDS[(order.length + 1) as Rank]} choice.`
       : coal
-        ? "All marked. Seal it when you're happy."
-        : "Top three circled. You can cross out one gift as coal, then seal it.";
+        ? "All set. Lock it in when you're happy."
+        : "Top three picked. You can mark one gift as coal, then lock it in.";
   return (
     <div className="play">
       <CatalogPage title={title} meta={meta}>
         <p className="hint" role="status" aria-live="polite">
-          {coalMode ? <CoalGlyph size={22} /> : <LoopGlyph size={24} seed={`hint-${order.length}`} />}
+          {coalMode ? <CoalGlyph size={24} /> : <RankGlyph rank={Math.min(order.length + 1, 3) as Rank} size={24} />}
           {hint}
         </p>
-        <Sparked color={coalMode ? "var(--color-charcoal)" : "var(--color-marker)"}>
+        <Sparked color={coalMode ? "var(--color-ink)" : "var(--color-primary)"}>
           <div className="board" role="group" aria-label="Gifts">
             {board.map((card, i) => {
               const rank = order.indexOf(card.id);
@@ -131,8 +131,8 @@ export function RankBoard({
                   selected={rank >= 0}
                   coal={isCoal}
                   disabled={disabled}
-                  marks={rank >= 0 ? <RankLoop seed={card.id} rank={(rank + 1) as Rank} /> : isCoal ? <CoalCross seed={card.id} /> : undefined}
-                  label={`${LETTERS[i]}: ${card.name}${rank >= 0 ? `, circled ${RANK_WORDS[(rank + 1) as Rank]}` : isCoal ? ", crossed out as coal" : ""}`}
+                  marks={rank >= 0 ? <RankMark rank={(rank + 1) as Rank} /> : isCoal ? <CoalMark /> : undefined}
+                  label={`${LETTERS[i]}: ${card.name}${rank >= 0 ? `, ranked ${RANK_WORDS[(rank + 1) as Rank]}` : isCoal ? ", marked as coal" : ""}`}
                 />
               );
             })}
@@ -148,7 +148,7 @@ export function RankBoard({
             disabled={disabled}
             aria-pressed={coalMode}
           >
-            <CoalGlyph size={18} /> {coal ? "Change coal" : "Mark coal (optional)"}
+            <CoalGlyph size={20} /> {coal ? "Change coal" : "Mark coal (optional)"}
           </button>
           {(order.length > 0 || coal) && (
             <button
@@ -173,14 +173,14 @@ export function RankBoard({
             onSeal({ first: order[0]!, second: order[1]!, third: order[2]!, ...(coal ? { coal } : {}) });
           }}
         >
-          <Icon name="seal" /> Seal my ranking
+          <Icon name="lock" /> Lock in my ranking
         </button>
       </div>
     </div>
   );
 }
 
-/** A guesser's page: stick your dot on the one gift you'd give. */
+/** A guesser's page: pick the one gift you'd give. */
 export function PickBoard({
   board,
   onSeal,
@@ -194,20 +194,20 @@ export function PickBoard({
   onSeal: (cardId: string) => void;
   disabled?: boolean;
   me?: Seat;
-  colors?: Map<string, StickerColor>;
+  colors?: Map<string, AvatarColor>;
   title?: ReactNode;
   meta?: ReactNode;
 }) {
   const [choice, setChoice] = useState<string>();
   useEffect(() => setChoice(undefined), [board.map((c) => c.id).join()]);
   const seat = me ?? { id: "you", kind: "human" as const, name: "You", connected: true, joinedAt: 0 };
-  const color = stickerFor(seat, colors).bg;
+  const color = avatarFor(seat, colors).bg;
   return (
     <div className="play">
       <CatalogPage title={title} meta={meta}>
         <p className="hint" role="status" aria-live="polite">
-          <Sticker seat={seat} colors={colors} size={22} tilt={false} />
-          {choice ? "Happy with it? Seal it before the clock runs out." : "Stick your dot on the one gift you'd give."}
+          <PlayerDot seat={seat} colors={colors} size={24} />
+          {choice ? "Happy with it? Lock it in before the clock runs out." : "Tap the one gift you'd give them."}
         </p>
         <Sparked color={color}>
           <div className="board" role="group" aria-label="Gifts">
@@ -222,13 +222,7 @@ export function PickBoard({
                 }}
                 selected={choice === card.id}
                 disabled={disabled}
-                marks={
-                  choice === card.id ? (
-                    <span className="stickers">
-                      <Sticker seat={seat} colors={colors} />
-                    </span>
-                  ) : undefined
-                }
+                dots={choice === card.id ? <PlayerDot seat={seat} colors={colors} /> : undefined}
                 label={`${LETTERS[i]}: ${card.name}${choice === card.id ? ", your pick" : ""}`}
               />
             ))}
@@ -248,7 +242,7 @@ export function PickBoard({
             onSeal(choice!);
           }}
         >
-          <Icon name="seal" /> Seal my pick
+          <Icon name="lock" /> Lock in my pick
         </button>
       </div>
     </div>
@@ -257,12 +251,12 @@ export function PickBoard({
 
 // ── Seal, notebook, who has sealed, timer ───────────────────────────────
 
-/** Tinsel's foil chip: the hash on screen before anyone's pick is revealed, then the check. */
+/** Tinsel's seal: the hash on screen before anyone's pick is revealed, then the check. */
 export function SealChip({ seal, verified }: { seal?: string; verified?: boolean }) {
   if (!seal) {
     return (
       <span className="seal-chip is-waiting" aria-live="polite">
-        <FoilSeal size={30} />
+        <TinselSeal size={28} />
         <span>Tinsel is choosing…</span>
       </span>
     );
@@ -274,9 +268,9 @@ export function SealChip({ seal, verified }: { seal?: string; verified?: boolean
           status={verified ? "done" : "failed"}
           size={26}
           strokeWidth={2.4}
-          color="var(--color-ok)"
-          doneColor="var(--color-ok)"
-          errorColor="var(--color-marker-deep)"
+          color="var(--color-tinsel)"
+          doneColor="var(--color-tinsel)"
+          errorColor="var(--color-error-text)"
           label={null}
         />
         <span>
@@ -287,7 +281,7 @@ export function SealChip({ seal, verified }: { seal?: string; verified?: boolean
   }
   return (
     <span className="seal-chip" title={`SHA-256 ${seal}`}>
-      <FoilSeal size={30} stamp />
+      <TinselSeal size={28} />
       <span>
         Tinsel sealed a guess <code>{seal.slice(0, 8)}</code>
       </span>
@@ -295,7 +289,7 @@ export function SealChip({ seal, verified }: { seal?: string; verified?: boolean
   );
 }
 
-/** What Tinsel has learned, handwritten on a lined page. */
+/** What Tinsel has learned about the group so far. */
 export function Notebook({ lines, title = "Tinsel's notes" }: { lines: string[]; title?: string }) {
   const seen = useRef(new Set<string>());
   const fresh = lines.filter((l) => !seen.current.has(l));
@@ -305,7 +299,7 @@ export function Notebook({ lines, title = "Tinsel's notes" }: { lines: string[];
   return (
     <section className="notebook" aria-live="polite">
       <h3>
-        <FoilSeal size={26} /> {title}
+        <TinselSeal size={28} /> {title}
       </h3>
       {lines.length === 0 ? (
         <p className="empty">A blank page. Tinsel only learns from reveals.</p>
@@ -322,10 +316,10 @@ export function Notebook({ lines, title = "Tinsel's notes" }: { lines: string[];
   );
 }
 
-/** Who has sealed: a sticker for everyone who's locked in, an empty spot for everyone else. */
+/** Who has locked in: an avatar for everyone who has, an empty spot for everyone else. */
 export function WhoSealed({ view, names }: { view: ViewState; names: Map<string, Seat> }) {
   const turn = view.turn;
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   if (!turn) return null;
   const guessers = view.seats.filter(
     (s) => s.id !== turn.gifteeId && s.kind !== "nani" && (s.kind === "human" || s.kind === "tinsel" || turn.locked.includes(s.id)),
@@ -336,10 +330,10 @@ export function WhoSealed({ view, names }: { view: ViewState; names: Map<string,
     <ul className="who-sealed" aria-label="Who has sealed">
       {giftee && giftee.kind === "human" && (
         <li className={gifteeDone ? "is-done" : undefined}>
-          <span className="who-mark">{gifteeDone ? <RankBadge rank={1} seed="who" /> : <LoopGlyph size={30} seed="who-wait" />}</span>
+          <span className="who-mark">{gifteeDone ? <RankBadge rank={1} /> : <EmptyDot size={32} />}</span>
           <span>
             {giftee.name}
-            <small>{gifteeDone ? "ranked" : "circling…"}</small>
+            <small>{gifteeDone ? "ranked" : "ranking…"}</small>
           </span>
         </li>
       )}
@@ -347,10 +341,10 @@ export function WhoSealed({ view, names }: { view: ViewState; names: Map<string,
         const sealed = turn.locked.includes(seat.id) || (seat.kind === "tinsel" && !!turn.elfSeal);
         return (
           <li key={seat.id} className={sealed ? "is-done" : undefined}>
-            <span className="who-mark">{sealed ? <Avatar seat={seat} size={32} colors={colors} /> : <StickerSlot size={32} />}</span>
+            <span className="who-mark">{sealed ? <Avatar seat={seat} size={32} colors={colors} /> : <EmptyDot size={32} />}</span>
             <span>
               {seat.name}
-              <small>{sealed ? "sealed" : !seat.connected && seat.kind === "human" ? "away" : "picking…"}</small>
+              <small>{sealed ? "locked in" : !seat.connected && seat.kind === "human" ? "away" : "picking…"}</small>
             </span>
           </li>
         );
@@ -435,7 +429,7 @@ export function RevealTheatre({
   const [verified, setVerified] = useState<boolean>();
   const doneRef = useRef(false);
   const key = `${turn.index}`;
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
 
   useEffect(() => {
     setShown(startShown);
@@ -518,22 +512,20 @@ export function RevealTheatre({
                 coal={m.coal}
                 miss={m.miss}
                 selected={!!m.rank}
+                current={m.current}
                 dimmed={allShown && !m.rank && !m.coal && !m.miss}
                 label={`${LETTERS[i]}: ${card.name}${m.rank ? `, ${RANK_WORDS[m.rank]} choice` : m.coal ? ", coal" : ""}${pickers.length ? `, picked by ${joinNames(pickers.map(nameOf))}` : ""}${elfHere ? ", Tinsel's guess" : ""}`}
-                marks={
-                  <>
-                    {m.rank && <RankLoop seed={card.id} rank={m.rank} />}
-                    {m.coal && <CoalCross seed={card.id} />}
-                    {(pickers.length > 0 || elfHere) && (
-                      <span className="stickers">
-                        {elfHere && <FoilSeal size={40} stamp title="Tinsel's guess" />}
-                        {pickers.map((id) => {
-                          const seat = names.get(id);
-                          return seat ? <Sticker key={id} seat={seat} colors={colors} label={`${seat.name}'s pick`} /> : null;
-                        })}
-                      </span>
-                    )}
-                  </>
+                marks={m.rank ? <RankMark rank={m.rank} /> : m.coal ? <CoalMark /> : undefined}
+                dots={
+                  pickers.length > 0 || elfHere ? (
+                    <>
+                      {pickers.map((id) => {
+                        const seat = names.get(id);
+                        return seat ? <PlayerDot key={id} seat={seat} colors={colors} label={`${seat.name}'s pick`} /> : null;
+                      })}
+                      {elfHere && <TinselSeal chip title="Tinsel's guess" />}
+                    </>
+                  ) : undefined
                 }
               />
             );
@@ -557,7 +549,7 @@ export function RevealTheatre({
                       <Icon name="miss" size={18} />
                     </span>
                   ) : (
-                    <RankBadge rank={step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3} seed={`list-${i}`} />
+                    <RankBadge rank={step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3} />
                   )}
                 </span>
                 <span className="reveal-text">
@@ -588,7 +580,7 @@ export function RevealTheatre({
         {!allShown && <p className="reveal-pending">Next mark in a moment…</p>}
         {allShown && elfCard && (
           <section className="tinsel-card">
-            <FoilSeal size={56} stamp />
+            <TinselSeal size={48} />
             <div>
               <p className="tinsel-guess">
                 Tinsel guessed{" "}
@@ -641,14 +633,14 @@ export function HumansVsElf({ humans, elf }: { humans: number; elf: number }) {
         <span className="vs-fill" style={{ width: `${pct}%` }} />
       </span>
       <span className="vs-side">
-        <b>{elf}</b> Tinsel <FoilSeal size={24} />
+        <b>{elf}</b> Tinsel <TinselSeal size={24} />
       </span>
     </div>
   );
 }
 
 export function Scoreboard({ view, mySeatId }: { view: ViewState; mySeatId?: string }) {
-  const colors = useMemo(() => stickerColors(view.seats), [view.seats]);
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   const rows = view.seats
     .filter((s) => s.kind !== "nani")
     .map((s) => ({ seat: s, pts: view.scores[s.id] ?? 0 }))
@@ -660,7 +652,7 @@ export function Scoreboard({ view, mySeatId }: { view: ViewState; mySeatId?: str
           <span className="score-pos">{i + 1}</span>
           <Avatar seat={seat} size={30} colors={colors} />
           <span className="score-name">
-            {seat.id === mySeatId ? <Highlight wipe>{seat.name} (you)</Highlight> : seat.name}
+            {seat.id === mySeatId ? <YouMark>{seat.name} (you)</YouMark> : seat.name}
             {seat.kind !== "human" && <small>{seat.kind === "tinsel" ? "the AI elf" : "helper elf"}</small>}
           </span>
           <span className="score-pts">
@@ -677,7 +669,7 @@ export function Scoreboard({ view, mySeatId }: { view: ViewState; mySeatId?: str
 export function QR({ text }: { text: string }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
-    const dark = cssColor("var(--color-fir-deep)");
+    const dark = cssColor("var(--color-ink)");
     void QRCode.toString(text, { type: "svg", margin: 0, color: { dark, light: "#ffffff" }, errorCorrectionLevel: "M" }).then(setSvg);
   }, [text]);
   return <div className="qr" role="img" aria-label={`QR code for ${text}`} dangerouslySetInnerHTML={{ __html: svg }} />;
@@ -692,14 +684,14 @@ export function ConnectionBanner({ status, restartedAt, restored }: { status: st
   if (status === "restarting") {
     return (
       <div className="banner" role="status">
-        <StatusMark status="running" size={20} color="var(--color-fir-deep)" label={null} /> Moving your game to a fresh server. Hold tight.
+        <StatusMark status="running" size={20} color="var(--color-ink)" label={null} /> Moving your game to a fresh server. Hold tight.
       </div>
     );
   }
   if (status === "reconnecting") {
     return (
       <div className="banner" role="status">
-        <StatusMark status="running" size={20} color="var(--color-fir-deep)" label={null} /> Reconnecting…
+        <StatusMark status="running" size={20} color="var(--color-ink)" label={null} /> Reconnecting…
       </div>
     );
   }

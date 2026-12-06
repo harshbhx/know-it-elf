@@ -12,6 +12,13 @@ OUT = os.environ.get("KIE_SHOTS", "shots")
 Path(OUT).mkdir(parents=True, exist_ok=True)
 
 
+async def shot(page, path):
+    """A full-page screenshot from the top, so the sticky header is where it belongs."""
+    await page.evaluate("window.scrollTo(0, 0)")
+    await page.wait_for_timeout(300)
+    await page.screenshot(path=path, full_page=True)
+
+
 def launch_options():
     chrome = os.environ.get("CHROME")
     return {"executable_path": chrome, "args": ["--no-sandbox"]} if chrome else {}
@@ -20,7 +27,7 @@ async def play_turn(phones, tv, shots=False):
     await tv.wait_for_selector("text=Gifts for", timeout=20000)
     await tv.wait_for_selector(".seal-chip:has-text('sealed')", timeout=20000)
     if shots:
-        await tv.screenshot(path=f"{OUT}/tv-picking.png", full_page=True)
+        await shot(tv, f"{OUT}/tv-picking.png")
     for i, ph in enumerate(phones):
         if await ph.locator("text=Your turn: what would you want?").count():
             g = ph.locator(".board button.gift")
@@ -28,20 +35,20 @@ async def play_turn(phones, tv, shots=False):
             await ph.click("text=Mark coal (optional)"); await g.nth(0).click()
             if shots:
                 await ph.wait_for_timeout(900)  # let the marker finish drawing
-                await ph.screenshot(path=f"{OUT}/phone-giftee.png", full_page=True)
-            await ph.click("text=Seal my ranking")
+                await shot(ph, f"{OUT}/phone-giftee.png")
+            await ph.click("text=Lock in my ranking")
         else:
-            await ph.wait_for_selector("text=Seal my pick", timeout=10000)
+            await ph.wait_for_selector("text=Lock in my pick", timeout=10000)
             g = ph.locator(".board button.gift")
             await g.nth(1 if i % 2 == 0 else 3).click()
             if shots and i == 1:
-                await ph.screenshot(path=f"{OUT}/phone-giver.png", full_page=True)
-            await ph.click("text=Seal my pick")
+                await shot(ph, f"{OUT}/phone-giver.png")
+            await ph.click("text=Lock in my pick")
     await tv.wait_for_selector("text=1st choice", timeout=20000)
     if shots:
         await tv.wait_for_timeout(1500)
-        await tv.screenshot(path=f"{OUT}/tv-reveal.png", full_page=True)
-        await phones[1].screenshot(path=f"{OUT}/phone-result.png", full_page=True)
+        await shot(tv, f"{OUT}/tv-reveal.png")
+        await shot(phones[1], f"{OUT}/phone-result.png")
     if await tv.locator("text=Skip to scores").count():
         try:
             await tv.click("text=Skip to scores", timeout=2000)
@@ -49,7 +56,7 @@ async def play_turn(phones, tv, shots=False):
             pass
     await tv.wait_for_selector("text=Next giftee", timeout=15000)
     if shots:
-        await tv.screenshot(path=f"{OUT}/tv-scores.png", full_page=True)
+        await shot(tv, f"{OUT}/tv-scores.png")
     await tv.click("text=Next giftee")
 
 async def main():
@@ -75,20 +82,20 @@ async def main():
             await ph.wait_for_selector("text=You're in!", timeout=15000)
             phones.append(ph)
         await tv.wait_for_timeout(600)
-        await tv.screenshot(path=f"{OUT}/tv-lobby.png", full_page=True)
-        await phones[0].screenshot(path=f"{OUT}/phone-lobby.png", full_page=True)
+        await shot(tv, f"{OUT}/tv-lobby.png")
+        await shot(phones[0], f"{OUT}/phone-lobby.png")
         await tv.click("text=Start the game")
         await play_turn(phones, tv, shots=True)
         for _ in range(5):
             await play_turn(phones, tv)
         await tv.wait_for_selector("text=Check your phones", timeout=20000)
         await tv.wait_for_timeout(1200)
-        await tv.screenshot(path=f"{OUT}/tv-finale.png", full_page=True)
+        await shot(tv, f"{OUT}/tv-finale.png")
         await phones[2].wait_for_selector("text=Open my wish card", timeout=20000)
-        await phones[2].screenshot(path=f"{OUT}/phone-finale.png", full_page=True)
+        await shot(phones[2], f"{OUT}/phone-finale.png")
         await phones[2].click("text=Open my wish card")
         await phones[2].wait_for_selector("text=Confirmed wants", timeout=20000)
-        await phones[2].screenshot(path=f"{OUT}/phone-wishcard.png", full_page=True)
+        await shot(phones[2], f"{OUT}/phone-wishcard.png")
         print("\n".join(errors) or "no page errors")
         await browser.close()
         return 1 if errors else 0

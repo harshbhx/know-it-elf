@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
-import { CoalCross, FoilSeal, RankLoop, Sticker, stickerColors, type StickerColor } from "../components/Marks.tsx";
+import { CoalMark, PlayerDot, RankMark, TinselSeal, avatarColors, type AvatarColor } from "../components/Marks.tsx";
 import { GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
 import { ConnectionBanner, PickBoard, RankBoard } from "../components/game.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -23,7 +23,7 @@ export function Join({ code }: { code?: string }) {
 
   const valid = /^[A-Za-z]{4,6}$/.test(room.trim());
   return (
-    <Shell>
+    <Shell current="join">
       <section className="page form-page">
         <div className="form-intro">
           <h1>Grab a seat</h1>
@@ -106,7 +106,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   });
   const view = game.state;
   const names = useMemo(() => seatMap(view), [view]);
-  const colors = useMemo(() => stickerColors(view?.seats ?? []), [view?.seats]);
+  const colors = useMemo(() => avatarColors(view?.seats ?? []), [view?.seats]);
   useWakeLock(!!view && view.phase !== "finale");
 
   const leave = () => {
@@ -132,10 +132,10 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
     return (
       <Shell>
         <section className="waiting" aria-live="polite">
-          <FoilSeal size={72} stamp />
+          <TinselSeal size={64} />
           <p>{game.status === "offline" ? "No connection." : `Joining room ${room}…`}</p>
           {game.status === "offline" && (
-            <button type="button" className="btn btn-on-fir" onClick={game.retry}>
+            <button type="button" className="btn" onClick={game.retry}>
               Try again
             </button>
           )}
@@ -146,7 +146,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   const me = view.you?.seatId;
   const mySeat = me ? names.get(me) : undefined;
   return (
-    <Shell>
+    <Shell bare current="join">
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} />
       <Toast message={game.error} onClose={game.clearError} />
       <header className="me-bar">
@@ -176,7 +176,7 @@ function PhoneBody({
   view: ViewState;
   me?: string;
   names: ReturnType<typeof seatMap>;
-  colors: Map<string, StickerColor>;
+  colors: Map<string, AvatarColor>;
   send: (m: ClientMessage) => void;
   onLeave: () => void;
 }) {
@@ -188,9 +188,9 @@ function PhoneBody({
   if (view.phase === "lobby") {
     return (
       <section className="page phone-card">
-        {mySeat && <Sticker seat={mySeat} colors={colors} size={72} />}
+        {mySeat && <PlayerDot seat={mySeat} colors={colors} size={72} />}
         <h1>You're in!</h1>
-        <p className="dim">This is your sticker for the game. Watch the TV: the host starts when everyone has joined.</p>
+        <p className="dim">That's you for the game: your colour and initial. Watch the TV: the host starts when everyone has joined.</p>
         <button type="button" className="btn-link" onClick={onLeave}>
           Leave this room
         </button>
@@ -232,8 +232,8 @@ function PhoneBody({
   if (view.phase === "board") {
     return (
       <section className="page phone-card">
-        <FoilSeal size={64} stamp />
-        <h1>{isGiftee ? "Your turn. Get ready to circle." : `Next up: gifts for ${giftee?.name}`}</h1>
+        <TinselSeal size={56} />
+        <h1>{isGiftee ? "Your turn. Get ready to rank." : `Next up: gifts for ${giftee?.name}`}</h1>
         <p className="dim">Tinsel is sealing its guess…</p>
       </section>
     );
@@ -243,7 +243,7 @@ function PhoneBody({
       const picked = turn.mine?.pick ? turn.board.findIndex((c) => c.id === turn.mine!.pick) : -1;
       return (
         <section className="page phone-card">
-          <h1>Sealed</h1>
+          <h1>Locked in</h1>
           <p className="dim">Watch the TV for the reveal.</p>
           {picked >= 0 && mySeat && (
             <div className="mini-tile">
@@ -251,11 +251,7 @@ function PhoneBody({
                 card={turn.board[picked]!}
                 letter={LETTERS[picked]}
                 selected
-                marks={
-                  <span className="stickers">
-                    <Sticker seat={mySeat} colors={colors} />
-                  </span>
-                }
+                dots={<PlayerDot seat={mySeat} colors={colors} />}
               />
             </div>
           )}
@@ -275,7 +271,7 @@ function PhoneBody({
         <h1 className="phone-title">What would {giftee?.name} want?</h1>
         {giftee?.line && (
           <p className="phone-line">
-            {giftee.name} said: <span className="hand">“{giftee.line}”</span>
+            {giftee.name} said: <span>“{giftee.line}”</span>
           </p>
         )}
         <PickBoard
@@ -316,7 +312,7 @@ function PhoneBody({
     if (isGiftee) {
       return (
         <section className="page phone-card">
-          <h1>Your marks are on the TV</h1>
+          <h1>Your ranking is on the TV</h1>
           <p className="dim">Tinsel just wrote you into its notebook.</p>
         </section>
       );
@@ -331,15 +327,8 @@ function PhoneBody({
               letter={LETTERS[pickedIndex]}
               selected={typeof myRank === "number"}
               coal={myRank === "coal"}
-              marks={
-                <>
-                  {typeof myRank === "number" && <RankLoop seed={myPick!} rank={myRank} />}
-                  {myRank === "coal" && <CoalCross seed={myPick!} />}
-                  <span className="stickers">
-                    <Sticker seat={mySeat} colors={colors} pressed={false} />
-                  </span>
-                </>
-              }
+              marks={typeof myRank === "number" ? <RankMark rank={myRank} /> : myRank === "coal" ? <CoalMark /> : undefined}
+              dots={<PlayerDot seat={mySeat} colors={colors} />}
             />
           </div>
         )}

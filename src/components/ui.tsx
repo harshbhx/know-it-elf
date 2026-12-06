@@ -1,15 +1,16 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Gift } from "lucide-react";
 import { Icon } from "./Icon.tsx";
-import { RANK_WORDS, CoalGlyph, loopPath, type Rank } from "./Marks.tsx";
+import { CoalGlyph, RankGlyph, RANK_WORDS, type Rank } from "./Marks.tsx";
 import type { Card, Seat, ViewState } from "../../shared/types.ts";
 import { ElfAvatar, Wordmark } from "../art/Art.tsx";
 import { GIFT_ICONS } from "../lib/icons.generated.tsx";
 import { SLOT_NAMES } from "../lib/format.ts";
+import { giftPhoto } from "../lib/photos.ts";
 import { onLinkClick } from "../lib/router.ts";
 import { isMuted, onMuteChange, setMuted, unlockAudio } from "../lib/sound.ts";
 
-// The light, shared pieces: the shell, gift tiles and catalog pages. The game's
+// The light, shared pieces: the shell, gift cards and board pages. The game's
 // heavier pieces (boards, the reveal, scores) live in game.tsx, so the landing
 // page doesn't download them.
 
@@ -19,54 +20,145 @@ export const LETTERS = "ABCDEFGH";
 export function cssColor(value: string): string {
   const name = value.match(/^var\((--[^)]+)\)$/)?.[1];
   if (!name || typeof window === "undefined") return value;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#E3262E";
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#E31C3F";
 }
 
 // ── Shell ───────────────────────────────────────────────────────────────
 
-export function Shell({ children, wide, current }: { children: ReactNode; wide?: boolean; current?: string }) {
+export type Section = "solo" | "host" | "join" | "how";
+
+const TABS: { id: Section; href: string; label: string; icon: "sparkle" | "host" | "join" }[] = [
+  { id: "solo", href: "/solo", label: "Play solo", icon: "sparkle" },
+  { id: "host", href: "/host", label: "Host a party", icon: "host" },
+  { id: "join", href: "/join", label: "Join a game", icon: "join" },
+];
+
+export function Shell({
+  children,
+  wide,
+  current,
+  bare,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  current?: Section;
+  /** No product tabs or footer: for the TV and the phone in the middle of a game. */
+  bare?: boolean;
+}) {
   return (
-    <div className={`shell${wide ? " is-wide" : ""}`}>
+    <div className={`shell${wide ? " is-wide" : ""}${bare ? " is-bare" : ""}`}>
       <a className="skip" href="#main">
-        Skip to the game
+        Skip to content
       </a>
-      <header className="topbar">
-        <a href="/" className="brand" onClick={onLinkClick} aria-label="Know-It-Elf, home">
-          <Wordmark />
-        </a>
-        <nav aria-label="Main">
-          <a className="navlink" href="/how" onClick={onLinkClick} aria-current={current === "how" ? "page" : undefined}>
-            How it's built
+      <header className="topnav">
+        <div className="topnav-inner">
+          <a href="/" className="brand" onClick={onLinkClick} aria-label="Know-It-Elf, home">
+            <Wordmark />
           </a>
-          <a className="navlink" href="/docs/">
-            Docs
-          </a>
-          <MuteButton />
-        </nav>
+          {!bare && (
+            <nav className="tabs" aria-label="Play">
+              {TABS.map((t) => (
+                <a
+                  key={t.id}
+                  className="tab"
+                  href={t.href}
+                  onClick={(e) => {
+                    unlockAudio();
+                    onLinkClick(e);
+                  }}
+                  aria-current={current === t.id ? "page" : undefined}
+                >
+                  <Icon name={t.icon} size={20} />
+                  {t.label}
+                </a>
+              ))}
+            </nav>
+          )}
+          <nav className="utility" aria-label="More">
+            <a className="utility-link" href="/how" onClick={onLinkClick} aria-current={current === "how" ? "page" : undefined}>
+              How it's built
+            </a>
+            <a className="utility-link" href="/docs/">
+              Docs
+            </a>
+            <MuteButton />
+          </nav>
+        </div>
       </header>
       <main id="main">{children}</main>
-      <footer className="footer">
-        <p>Made by Harsh Bhanushali for Netlify Unwrapped 2026. No accounts, no ads, no tracking.</p>
-        <ul aria-label="More">
-          <li>
-            <a href="/how" onClick={onLinkClick}>
-              Under the hood
-            </a>
-          </li>
-          <li>
-            <a href="/how#privacy" onClick={onLinkClick}>
-              Privacy
-            </a>
-          </li>
-          <li>
-            <a href="/docs/">Docs</a>
-          </li>
-          <li>
-            <a href="https://github.com/harshbhx/know-it-elf">Source</a>
-          </li>
-        </ul>
-      </footer>
+      {!bare && <Footer />}
     </div>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer-inner">
+        <div className="footer-cols">
+          <section>
+            <h2>Play</h2>
+            <ul>
+              <li>
+                <a href="/solo" onClick={onLinkClick}>
+                  Play solo
+                </a>
+              </li>
+              <li>
+                <a href="/host" onClick={onLinkClick}>
+                  Host a party on a TV
+                </a>
+              </li>
+              <li>
+                <a href="/join" onClick={onLinkClick}>
+                  Join with a room code
+                </a>
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h2>Learn</h2>
+            <ul>
+              <li>
+                <a href="/how" onClick={onLinkClick}>
+                  How it's built
+                </a>
+              </li>
+              <li>
+                <a href="/docs/">Documentation</a>
+              </li>
+              <li>
+                <a href="/how#privacy" onClick={onLinkClick}>
+                  Privacy
+                </a>
+              </li>
+              <li>
+                <a href="/how#photos" onClick={onLinkClick}>
+                  Photo credits
+                </a>
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h2>Project</h2>
+            <ul>
+              <li>
+                <a href="https://github.com/harshbhx/know-it-elf">Source code on GitHub</a>
+              </li>
+              <li>
+                <a href="/docs/design-system/">Design system</a>
+              </li>
+              <li>Made for Netlify Unwrapped 2026</li>
+            </ul>
+          </section>
+        </div>
+        <div className="legal">
+          <span>© 2026 Harsh Bhanushali</span>
+          <span>MIT licence</span>
+          <span>No accounts, no ads, no tracking</span>
+        </div>
+      </div>
+    </footer>
   );
 }
 
@@ -85,119 +177,145 @@ export function MuteButton() {
       aria-pressed={muted}
       title={muted ? "Sound off" : "Sound on"}
     >
-      <Icon name={muted ? "muted" : "sound"} />
+      <Icon name={muted ? "muted" : "sound"} size={18} />
     </button>
   );
 }
 
 // ── Gifts ───────────────────────────────────────────────────────────────
 
-/** The gift's "product photo": its icon printed on a tint that says its kind. */
-export function GiftIcon({ card, size = 64 }: { card: Pick<Card, "icon" | "slot">; size?: number }) {
-  const Glyph = GIFT_ICONS[card.icon] ?? Gift;
-  return (
-    <span className={`gift-photo slot-${card.slot}`} style={{ "--photo": `${size}px` } as CSSProperties} aria-hidden="true">
-      <Glyph size={Math.round(size * 0.54)} strokeWidth={1.5} absoluteStrokeWidth />
-    </span>
-  );
-}
-
-/** A small rank mark for lists: the numeral inside a marker loop, or the coal X. */
-export function RankBadge({ rank, seed = "badge" }: { rank: Rank | "coal"; seed?: string }) {
-  if (rank === "coal") {
+/** The gift's photo, on its own tone while it loads; the deck icon if a photo is missing. */
+export function GiftPhoto({ card, sizes = "(min-width: 1128px) 260px, (min-width: 744px) 22vw, 46vw" }: { card: Pick<Card, "id" | "icon" | "slot">; sizes?: string }) {
+  const photo = giftPhoto(card.id);
+  if (!photo) {
+    const Glyph = GIFT_ICONS[card.icon] ?? Gift;
     return (
-      <span className="rank-badge coal" role="img" aria-label="Coal">
-        <CoalGlyph size={26} />
+      <span className="photo-fallback">
+        <Glyph size={44} strokeWidth={1.5} aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className="rank-badge" role="img" aria-label={RANK_WORDS[rank]} title={RANK_WORDS[rank]}>
-      <svg className="badge-loop" viewBox="0 0 100 100" aria-hidden="true">
-        <path d={loopPath(`${seed}:${rank}`, { cx: 50, cy: 50, rx: 40, ry: 37 })} />
-      </svg>
-      <span aria-hidden="true">{rank}</span>
+    <img
+      src={photo.src}
+      srcSet={photo.srcSet}
+      sizes={sizes}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      width={480}
+      height={480}
+      style={{ backgroundColor: photo.tone }}
+      onLoad={(e) => e.currentTarget.setAttribute("data-loaded", "")}
+    />
+  );
+}
+
+/** A small rank mark for lists: the numeral badge, or the coal badge. */
+export function RankBadge({ rank }: { rank: Rank | "coal" }) {
+  if (rank === "coal") {
+    return (
+      <span className="rank-badge" role="img" aria-label="Coal">
+        <CoalGlyph size={32} />
+      </span>
+    );
+  }
+  return (
+    <span className="rank-badge" role="img" aria-label={`${RANK_WORDS[rank]} choice`}>
+      <RankGlyph rank={rank} size={32} />
     </span>
   );
 }
 
-/** One gift on a catalog page: its letter, kind, photo and name, with any marks over it. */
+/**
+ * One gift: a square photo with its letter key, marks at the top right (rank,
+ * coal), avatars at the bottom left (who guessed it), then its name and kind.
+ */
 export function GiftTile({
   card,
   letter,
   onSelect,
   marks,
+  dots,
   selected,
   coal,
   dimmed,
   miss,
   disabled,
   label,
+  current,
 }: {
   card: Card;
   letter?: string;
   onSelect?: () => void;
   marks?: ReactNode;
+  dots?: ReactNode;
   selected?: boolean;
   coal?: boolean;
   dimmed?: boolean;
   miss?: boolean;
   disabled?: boolean;
   label?: string;
+  /** The mark that just landed, during the reveal. */
+  current?: boolean;
 }) {
-  const className = ["gift", selected && "is-marked", coal && "is-coal", dimmed && "is-dimmed", miss && "is-miss"].filter(Boolean).join(" ");
+  const className = ["gift", selected && "is-marked", coal && "is-coal", dimmed && "is-dimmed", miss && "is-miss", current && "is-current"]
+    .filter(Boolean)
+    .join(" ");
   const body = (
     <>
-      <span className="gift-key">{letter}</span>
-      <GiftIcon card={card} />
+      <span className="gift-photo">
+        <GiftPhoto card={card} />
+        {letter && <span className="gift-key">{letter}</span>}
+        {marks && <span className="gift-marks">{marks}</span>}
+        {dots && <span className="gift-dots">{dots}</span>}
+      </span>
       <span className="gift-text">
         <span className="gift-name">{card.name}</span>
         <span className="gift-kind">{SLOT_NAMES[card.slot]}</span>
       </span>
-      {marks && <span className="gift-marks">{marks}</span>}
     </>
   );
+  const name = label ?? `${letter ? `${letter}: ` : ""}${card.name}`;
   if (!onSelect) {
     return (
-      <div className={className} role="listitem" aria-label={label ?? `${letter ? `${letter}: ` : ""}${card.name}`}>
+      <div className={className} role="listitem" aria-label={name}>
         {body}
       </div>
     );
   }
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={onSelect}
-      disabled={disabled}
-      aria-pressed={selected}
-      aria-label={label ?? `${letter ? `${letter}: ` : ""}${card.name}`}
-    >
+    <button type="button" className={className} onClick={onSelect} disabled={disabled} aria-pressed={selected} aria-label={name}>
       {body}
     </button>
   );
 }
 
-/** A catalog page: whose gifts, the budget, then the grid of tiles. */
+/** A board page: whose gifts and the budget, then the grid of cards. */
 export function CatalogPage({
   title,
   meta,
+  aside,
   children,
   footer,
   className,
 }: {
   title?: ReactNode;
   meta?: ReactNode;
+  aside?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
 }) {
   return (
     <section className={`catalog${className ? ` ${className}` : ""}`}>
-      {(title || meta) && (
+      {(title || meta || aside) && (
         <header className="catalog-head">
-          {title && <h2>{title}</h2>}
-          {meta && <p className="catalog-meta">{meta}</p>}
+          <div>
+            {title && <h2>{title}</h2>}
+            {meta && <p className="catalog-meta">{meta}</p>}
+          </div>
+          {aside}
         </header>
       )}
       {children}
