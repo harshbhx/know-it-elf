@@ -83,12 +83,12 @@ export const config: Config = { path: ["/api/*", "/ws"] };
 |---|---|---|---|
 | GET | `/api/health` | Liveness and instance id | 200 `{ ok, instance, uptimeMs, shuttingDown }` |
 | GET | `/api/boot` | Currency and budget band from the visitor's country, AI mode, deck version | 200 |
-| POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }`; 429 over 10 per minute per IP; 503 while restarting or full |
-| GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101; 426 without an upgrade header; 503 while restarting or at 150 sockets |
-| GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode, global counters | 200 |
+| POST | `/api/rooms` | Opens a party room | 201 `{ code, hostToken }`; 429 over 10 a minute or 40 an hour per IP; 503 while restarting, or full with no idle room to put away |
+| GET | `/ws` | WebSocket upgrade (`idleTimeout: 20`) | 101; 426 without an upgrade header; 429 when one IP already holds 24 sockets; 503 while restarting or at 150 sockets |
+| GET | `/api/stats` | Live numbers for `/how`: instance, uptime, rooms, sockets, last snapshot, store, AI mode and call counts (never the AI's error text), global counters | 200 |
 | GET | `/api/gifts` | What giftees want: per-gift tallies from every revealed board (most wanted, most often coal) | 200, cached 30 s |
-| GET | `/api/card/:token` | A wish card | 200; 404 (bad token format never touches storage) |
-| DELETE | `/api/card/:token` | Deletes a wish card | 204 |
+| GET | `/api/card/:token` | A wish card (without its owner hash) | 200; 404 (bad token format never touches storage) |
+| DELETE | `/api/card/:token` | Deletes a wish card, with the owner's key in `X-Card-Key` | 204 (also for an unknown card); 403 without the right key |
 | * | `/api/*` | Anything else | 404 JSON |
 
 All dynamic responses send `Cache-Control: no-store`; wish cards also send `X-Robots-Tag: noindex`.
@@ -195,7 +195,7 @@ If the room isn't in memory, the server tries to restore it from its snapshot fi
 | `not-host` | Host-only action, or a wrong host token | yes |
 | `room-full` | 8 humans already | yes |
 | `game-over` | Joining a finished game | yes |
-| `busy` | 80 rooms open on this instance | yes |
+| `busy` | 80 rooms open on this instance, none idle long enough to put away | yes |
 | `already-joined` | A second `hello` on one socket | yes |
 | `already-started`, `no-players` | `start` at the wrong time | |
 | `bad-phase` | Action in the wrong phase | |
@@ -204,7 +204,7 @@ If the room isn't in memory, the server tries to restore it from its snapshot fi
 | `locked` | Already sealed | |
 | `no-seat` | Action before joining, or an unknown seat | |
 | `bad-message` | Not JSON, no `t`, unknown `t`, or over 4 KB | |
-| `slow-down` | More than 40 messages in 10 s | |
+| `slow-down` | More than 40 messages in 10 s, a second restart drill within 15 s, or (on `hello`) more than 8 new solo games from one IP in 10 minutes | yes, on `hello` |
 | `server-error` | A bug; logged on the server | |
 
 "Fatal on connect" errors stop the client from retrying when they arrive before the first `welcome`.
@@ -217,6 +217,7 @@ If the room isn't in memory, the server tries to restore it from its snapshot fi
 | 4000 | No `hello` within 10 s | retries normally |
 | 4001 | The same seat or host screen opened somewhere else | stops and says the game is open elsewhere |
 | 4003 | The host removed this player | stops |
+| 4008 | Five failed `hello`s on one socket (guessing codes or host tokens) | retries normally; a real client stops at its first failed `hello` |
 
 ## Reconnecting
 
@@ -270,6 +271,8 @@ One Netlify Blobs store, `know-it-elf`, opened with `consistency: "strong"` (fal
 
 Stats are merged, not overwritten: a flush re-reads the stored counters and adds this instance's deltas, so a fresh instance can't reset them. If a flush fails, the deltas are kept for the next one. The gift tallies work the same way, and count each board once: the room remembers how far it has tallied (`talliedThrough`, part of the snapshot), so a restart mid-reveal can't count a board twice. Nani's scripted ranking is never counted.
 
+A wish card is stored with `ownerHash`, the SHA-256 of a second token that only the player's own socket receives (`you.cardKey`, kept in `localStorage` as `kie:card:<token>`). `GET` strips the hash; `DELETE` needs the key. So anyone the link is shared with can look, and only the owner's device can delete.
+
 Locally (`KIE_STORE=memory` or `KIE_STORE=file`), the same interface stores data in memory or in `.dev-blobs/`. If Blobs reports it isn't configured, the server logs a warning and keeps data in memory.
 
 ## Tinsel and the AI
@@ -313,15 +316,23 @@ The local key is named `KIE_GEMINI_KEY` on purpose: Netlify doesn't inject AI Ga
 | Message size | 4 KB | `hub.LIMITS.maxMessageBytes` |
 | Messages per socket | 40 per 10 s | `hub.LIMITS.messagesPer10s` |
 | `hello` deadline | 10 s | `hub.LIMITS.helloTimeoutMs` |
-| Party rooms per IP | 10 a minute | `allowRoom()` in `index.ts` |
+| Sockets per IP | 24 (a party on one Wi-Fi needs about ten) | `hub.LIMITS.socketsPerIp` |
+| Party rooms per IP | 10 a minute, 40 an hour | `RateLimit` in `index.ts` |
+| Solo games per IP | 8 per 10 minutes | `hub.LIMITS.soloRoomsPerIp` |
+| Failed `hello`s per socket | 5, then close 4008 | `hub.LIMITS.failedHellos` |
+| Unknown room codes | remembered for 30 s, so guesses don't each read Blobs | `missing` in `hub.ts` |
+| Restart drills | one per room per 15 s | `hub.LIMITS.drillCooldownMs` |
 | Snapshot restore window | 2 h | `hub.LIMITS.snapshotMaxAgeMs` |
-| Idle room in memory | 45 min | `hub.LIMITS.idleRoomMs` |
+| Idle room in memory | 45 min, or 1 min when the server is full | `hub.LIMITS.idleRoomMs`, `evictAfterMs` |
 
 - **Tokens** are 128-bit random values (`base64url`, 22 characters). The server stores only their SHA-256 hashes. A seat token is the only way to act as that seat; the host token is the only way to drive a party.
-- **Wish-card links** are unguessable 128-bit tokens. Malformed tokens get a 404 before storage is touched.
-- **Input**: every client field is re-validated on the server. Names and lines are filtered (see [GAME-DESIGN.md](GAME-DESIGN.md#names-words-and-safety)).
+- **Wish-card links** are unguessable 128-bit tokens. Malformed tokens get a 404 before storage is touched. Deleting needs the owner's key as well as the link.
+- **Full server**: when all 80 rooms are taken, the room that has gone longest with nobody connected (at least a minute) is saved to Blobs and dropped from memory, as on a restart; if its players come back, it's restored from the snapshot. So filling the server with abandoned rooms doesn't lock everyone out.
+- **Input**: every client field is re-validated on the server. Names and lines are filtered (see [GAME-DESIGN.md](GAME-DESIGN.md#names-words-and-safety)), including invisible characters, right-to-left overrides, cut-off emoji, stacks of combining marks and the elves' own names.
 - **Same origin**: the app, the API and the socket share one origin, so there is no CORS to configure.
-- **Headers**: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off camera, microphone and geolocation.
+- **Headers**: a Content Security Policy (scripts, styles, fonts and photos from this site only; no inline scripts; `frame-ancestors 'none'`), `X-Frame-Options: DENY` so the hold-to-delete button can't be clickjacked, `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off camera, microphone and geolocation.
+
+Every one of these came out of a red-team pass; [SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists what was tried, what got through and what changed.
 
 Netlify Server on the Free plan runs **one small instance**. The limits above keep that instance comfortable: a few dozen parties at once is plenty for a holiday game, and the 503 paths make a full instance fail politely.
 

@@ -1,0 +1,77 @@
+# Security review
+
+Before submitting, we attacked the game on purpose (red team), then fixed everything that got through and added a test for each fix (blue team). This page is the record: what was tried, what happened, and what changed.
+
+Date: 6 December 2026. Scope: the game server (WebSocket protocol, HTTP API, limits), what players type (names and lines), wish cards, the pages themselves (headers, Content Security Policy) and accessibility.
+
+## Contents
+
+- [How we attacked it](#how-we-attacked-it)
+- [What got through, and the fixes](#what-got-through-and-the-fixes)
+- [Accessibility findings](#accessibility-findings)
+- [What held](#what-held)
+- [Accepted risks](#accepted-risks)
+- [Running the checks again](#running-the-checks-again)
+
+## How we attacked it
+
+- A probe script against a local server: malformed and oversized messages, binary frames, `__proto__` keys, a host token guessed on one socket, thirty room codes guessed on one socket, ninety solo games started from one address, and sockets opened until the server said no.
+- Names and lines built to cause trouble: zero-width spaces only, a right-to-left override, a "Zalgo" stack of accents, half an emoji, a family emoji cut in the middle, blocked words split by zero-width spaces, and the elves' own names.
+- The wish-card API without being the owner.
+- The pages under a strict Content Security Policy, played end to end (a solo game, the confetti worker, the wish-card picture, the TV's QR code and the docs search).
+- An [axe](https://github.com/dequelabs/axe-core) scan of the front page, `/how`, `/join`, `/solo`, a board, a reveal, the 404 page and the docs.
+
+## What got through, and the fixes
+
+| # | What we tried | What happened | Severity | Fix | Test |
+|---|---|---|---|---|---|
+| 1 | Start solo games in a loop from one laptop | 69 rooms in a few seconds filled the server (80 rooms). Every new party and solo game then got "The workshop is full" for up to 45 minutes. | High | Solo games are limited to 8 per IP per 10 minutes. Party rooms to 10 a minute and 40 an hour. When the server is full, the room that has gone longest with nobody connected (at least a minute) is saved to Blobs and dropped from memory, as on a restart, and restored if its players come back. | unit: "limits how many solo games one network starts", "puts away the idlest room when full, and brings it back when its player returns" |
+| 2 | Open sockets in a loop from one address | One address held all 150 sockets; nobody else could connect. | High | 24 sockets per IP (a party on one Wi-Fi needs about ten); the 25th gets a 429. | unit: "caps the sockets one network can hold"; e2e: "one network can hold 24 sockets" |
+| 3 | Delete a wish card with only its link | Anyone the link was shared with could delete it. | Medium | Each card has an owner key, sent only to the player's own socket and kept on their device. The server stores its hash; `DELETE` needs the key (403 without it), and the delete button only shows on the owner's device. | e2e: owner-only delete; unit: "sends each wish card's delete key only to its owner" |
+| 4 | A name made of zero-width spaces | Accepted: a player with an invisible name. | Medium | Invisible format characters are removed; a name with no letters, numbers or emoji gets a generated one. | unit: "takes out invisible, flipped and stacked characters" |
+| 5 | A name with a right-to-left override | Accepted: it would flip the text around it on the TV's lists. | Medium | Bidi controls are removed. | same |
+| 6 | Calling yourself "Tinsel" or "Nani" | Accepted: a player could pass for the AI elf on the scoreboard. A generated name could also end in "Tinsel". | Medium | The elves' names (in any case, with look-alike digits) are taken; "Tinsel" is out of the generated-name words. | unit: "keeps the elves' names for the elves" |
+| 7 | A stack of combining accents | Accepted: tall text spilling over the lines around it. | Low | Runs of combining marks are cut to three. | unit |
+| 8 | Half an emoji, or a long emoji cut at 14 | A broken character, or a family emoji split mid-sequence. | Low | Lone surrogate halves are removed, and names are cut by what people see as characters, never inside an emoji. | unit |
+| 9 | Thirty wrong room codes on one socket | All answered, each one a Blobs read, and the socket stayed open. | Low | Five failed `hello`s close the socket (4008), and unknown codes are remembered for 30 s. A real client stops at its first failed `hello`. | unit: "closes a socket after five failed hellos" |
+| 10 | Restart drills in a loop | Every drill writes a snapshot and reconnects the room. | Low | One drill per room every 15 s (`slow-down`). | unit: "allows one restart drill at a time" |
+| 11 | Read `/api/stats` | It included the AI's last error message. | Low | Only counts and latency are public; errors stay in the logs. | unit: "doesn't put the AI's error text in the public stats" |
+| 12 | Frame the site on another page | Nothing stopped it, so the hold-to-delete button could be clickjacked. | Low | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. | CSP check |
+| 13 | Load the pages under a strict CSP | Nothing was in place. Once it was, the small font files Vite inlines as `data:` URLs were blocked. | Hardening | A Content Security Policy: scripts, styles, fonts, photos and sockets from this site only, `data:` fonts and images, `blob:` workers (the confetti) and downloads (the wish-card picture), no plugins, no framing. Played end to end with no violations. | CSP check |
+
+## Accessibility findings
+
+| What axe found | Fix |
+|---|---|
+| Gift tiles in the deck browser said `role="listitem"` inside a real `<li>` (16 on the front page) | Tiles are list items only on boards that are lists; elsewhere they're labelled groups. |
+| Gift buttons' names didn't include the gift's kind, which is written on the tile (WCAG 2.5.3, label in name) | The name is now what's written on the tile (letter, name, kind), then the state ("ranked 1st, picked by Riya"). The marks and avatars are shown, not read. |
+| Gifts nobody ranked faded to 40 % after the reveal, text included (contrast 2.4:1) | Only the photo fades; the name turns muted grey (5.4:1). |
+| The hash on the "Tinsel guesses too" photo was white on a light green (4.1:1) | It sits on Tinsel's deep green now. |
+| The whole reveal was a live region, so screen readers heard every tile change | Only the list of marks is live. |
+| Docs: the search box had `aria-expanded` without a combobox role | It's a combobox with `aria-activedescendant` for the highlighted result. |
+| Docs: the logo link's label didn't match its text, and a table had empty headers | The link is named by its text; the README's table has headers. |
+
+## What held
+
+- Malformed JSON, unknown message types, `__proto__` keys, binary frames and messages over 4 KB: rejected with `bad-message` or `no-room`, no crash.
+- A forged host token or seat token: refused.
+- Peeking at picks: no message carries anyone's pick, the giftee's ranking or Tinsel's pick and salt before the reveal (unit test).
+- Blocked words split with zero-width spaces, symbols or look-alike digits: still blocked.
+- The AI: every call has a timeout, a per-minute cap and a breaker, and its text goes through the same word filter before anyone sees it. Ranking ids it returns must be on the board.
+- Guessing wish-card links: 128-bit tokens, and malformed ones never touch storage.
+
+## Accepted risks
+
+- **A removed player can join again** as a new seat if they still have the code. The host can remove them again. Locking the room would also lock out late joiners, which parties rely on.
+- **Limits are per instance and per IP.** Netlify Server on the Free plan runs one instance, so they hold; someone with many addresses could still fill the server, and a very large party behind one address could in theory reach the socket limit (24).
+- **A player's line can nudge Tinsel's one-line read.** The line and the read both go through the word filter, and the line is already on the TV for everyone to see, so this adds nothing a player couldn't write themselves.
+- **The owner key lives on the device that played.** Clearing site data there means the card can no longer be deleted early; it is still deleted on 31 January 2027.
+
+## Running the checks again
+
+```bash
+npm test        # includes tests/hub.test.ts (the defences) and the name rules
+npm run e2e     # owner-only delete and the per-network socket limit, over real sockets
+```
+
+The CSP and axe checks are browser scripts we ran by hand against `npm run preview`; the steps are in [TESTING.md](TESTING.md#security-and-accessibility-checks).

@@ -7,7 +7,7 @@ Know-It-Elf is a party game, so it keeps as little as it can, for as short a tim
 - **No accounts, no ads, no analytics, no tracking cookies.**
 - We keep your display name, your picks and rankings, and your wish card.
 - The AI elf never sees your name.
-- Wish cards are private links you can delete any time.
+- Wish cards are private links you can delete any time, from the phone or laptop you played on.
 - **Everything is deleted on 31 January 2027.**
 
 ## What we store, where and for how long
@@ -42,7 +42,8 @@ It never receives a name, a seat id, a token or anything about other players. Th
 
 - **Leave out the line.** It's optional, and it's the only thing about you the elf reads beyond the game itself.
 - **Use any name.** Leave it blank and you get a generated holiday name.
-- **Delete your wish card** from the card page (press "Delete", then tap again to confirm). It's gone from storage at once.
+- **Delete your wish card** from the card page on the device you played on (hold "Hold to delete"). It's gone from storage at once. People you shared the link with can see the card but can't delete it.
+- **Share a picture instead of the link.** "Save as image" on the card page makes a picture of your wish card without the link, so you can post it anywhere.
 - **Clear your seat** by clearing the site's data in your browser.
 
 ## Children

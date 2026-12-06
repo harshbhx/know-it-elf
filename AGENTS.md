@@ -50,7 +50,11 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 8. **The deck is brand-free and family-safe:** no brands, alcohol, tobacco, weapons, diet or medical products, adult or religious items, and no meat. `tests/deck.test.ts` enforces names, icons and board coverage.
 9. **Docs are single-sourced.** The docs site is built from `README.md`, `DESIGN.md`, `AGENTS.md` and `docs/*.md`. Edit the Markdown, never `dist/docs`. After changing a Mermaid diagram, run `python3 scripts/browser/render_diagrams.py` and commit the SVG.
 10. **UI copy is English** (a rule of the hackathon), plain and friendly. No trademarks (no "Jackbox", no "GiftTRAP" as a name; credits live on /how).
-11. **Accessibility:** ranks are numerals and shapes, not colour alone; animations respect `prefers-reduced-motion`; tap targets are at least 44 px.
+11. **Accessibility:** ranks are numerals and shapes, not colour alone; animations respect `prefers-reduced-motion`; tap targets are at least 44 px. A gift tile's name is what it shows, then its state: pass the state as `note`, never a whole `label`. `python3 scripts/browser/a11y_scan.py` must stay clean.
+12. **Everything comes from this site.** The Content Security Policy in `netlify.toml` allows no inline scripts and no other hosts. Self-host fonts and photos; check new pages with `python3 scripts/browser/security_check.py`.
+13. **Typed text goes through `tidyText`** (`shared/names.ts`) before it's stored or shown: names and lines can carry invisible, flipped or stacked characters.
+14. **Secrets stay with their owner.** Seat tokens, the host token and wish-card keys go only to the socket they belong to, and the server keeps only their hashes. `viewFor()` has tests for this.
+15. **One network can't fill the server.** Keep the per-IP limits in `hub.LIMITS` and `index.ts` when adding a way to open rooms or sockets.
 
 ## Where things are
 
@@ -65,6 +69,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `netlify/server/ai.ts` | Gemini through AI Gateway, timeout, breaker, kill switch |
 | `netlify/server/store.ts` | Blobs (with memory and file fallbacks) and keys |
 | `netlify/server/gifts.ts` | What giftees want: per-gift tallies from every reveal, `/api/gifts` |
+| `netlify/server/limits.ts` | Per-IP rate limits and counters |
 | `scripts/dev-server.ts` | Local Netlify Server stand-in |
 | `scripts/e2e.ts` | End-to-end checks |
 | `src/` | The React app |

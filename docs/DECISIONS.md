@@ -117,3 +117,12 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Why:** the reveal is the moment the game builds to, and it's a gift exchange, so it should feel like opening presents rather than reading results. Holding each phone's result until the TV unwraps it keeps everyone looking at the same screen at the same moment. The tallies use what only a long-lived server can see, every room at once, and turn hundreds of small choices into something useful for anyone buying a present.
 
 **Cost:** 700 ms more per reveal (the board sits wrapped for a beat), a tally file in Blobs that has to count each board exactly once across restarts, and a section on the front page that only appears once there are enough boards to mean something.
+
+## 18. Red team, then blue team
+
+**Decision:** before submitting, the game was attacked on purpose (sockets, rooms, codes, names, the API, the page itself), and every finding was fixed with a test. [SECURITY-REVIEW.md](SECURITY-REVIEW.md) is the record.
+
+**Why:** a party game on one small server is easy to knock over: before the fixes, one laptop could fill all 80 rooms in a few seconds and lock everyone out for 45 minutes, or hold all 150 sockets. A judge, a friend or a bored stranger would only need to try once.
+
+**Cost:** per-IP limits that a big party on one Wi-Fi could in theory brush against (set for a household: 24 sockets, 8 solo games per 10 minutes), and a wish card can only be deleted from the device that played.
+

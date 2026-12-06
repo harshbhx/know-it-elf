@@ -15,6 +15,7 @@ Everything we thought could go wrong at a real party, what the game does about i
 | Everyone leaves the room | The clock freezes and the room is checkpointed. It resumes when someone returns, with at least 5 s left. | `hub.detach`, `engine.resumeTimer` | unit "never resumes with less than five seconds" |
 | A socket connects but never says hello | Closed with 4000 after 10 s | `hub.attach` | |
 | The server is at 150 sockets | `/ws` answers 503; clients back off and retry | `index.ts` | |
+| One network opens dozens of sockets | The 25th socket from one IP gets a 429; everyone else can still connect | `hub.tooManyFrom` | unit "caps the sockets one network can hold", e2e |
 
 ## Players and seats
 
@@ -58,7 +59,7 @@ Everything we thought could go wrong at a real party, what the game does about i
 | Tinsel was mid-decision during the restart | The room is still in the board phase; the decision runs again when someone is back | `hub.afterChange` | |
 | A request arrives while the instance is shutting down | `/ws` and `POST /api/rooms` answer 503; clients retry and land on the new instance | `index.ts` | |
 | A snapshot older than 2 hours | Not restored: "We couldn't find that room" | `hub.restoreFromSnapshot` | |
-| 80 rooms open on the instance | New rooms get "The workshop is full right now" | `hub.createPartyRoom` | |
+| 80 rooms open on the instance | The room that has gone longest with nobody connected (at least a minute) is saved to Blobs and dropped from memory to make space; it comes back if its players do. Only when every room is in use do new rooms get "The workshop is full right now" | `hub.makeSpace` | unit "puts away the idlest room when full" |
 | An abandoned room | Dropped from memory after 45 minutes without sockets or activity | `hub` housekeeping | |
 | A cold start | The server starts without network calls; the first request fits Netlify's 20 s header limit | `index.ts onStart` | chaos 6 |
 
@@ -69,7 +70,11 @@ Everything we thought could go wrong at a real party, what the game does about i
 | Garbage, non-JSON or unknown messages | `bad-message`; the socket stays open | `hub.onMessage` | e2e party ("garbage rejected") |
 | Messages over 4 KB | Rejected | `hub.onMessage` | |
 | Tap spam (more than 40 messages in 10 s) | `slow-down` | `hub.rateLimited` | |
-| Someone scripts room creation | 10 rooms a minute per IP, then 429 | `index.ts allowRoom` | |
+| Someone scripts room creation | Party rooms: 10 a minute and 40 an hour per IP, then 429. Solo games: 8 per IP per 10 minutes, then `slow-down`. A full server puts idle rooms away instead of refusing everyone | `index.ts`, `hub.hello`, `hub.makeSpace` | unit "limits how many solo games one network starts" |
+| Someone guesses room codes or host tokens | Five failed `hello`s and the socket is closed (4008); unknown codes are remembered for 30 s so guesses don't each read Blobs | `hub.handle`, `hub.getOrRestore` | unit "closes a socket after five failed hellos" |
+| Restart drills, again and again | One per room every 15 s; the rest get `slow-down` | `hub.handle` | unit "allows one restart drill at a time" |
+| A name that's invisible, flips the text around it, stacks accents or claims to be Tinsel | Zero-width and bidi control characters are removed, combining marks are cut to three, emoji are never split, and the elves' names are taken: a generated name instead | `names.tidyText`, `cleanName` | unit "takes out invisible, flipped and stacked characters", "keeps the elves' names for the elves" |
+| The page is framed on another site to trick a tap | `frame-ancestors 'none'` and `X-Frame-Options: DENY` | `netlify.toml` | |
 | A forged host token | `not-host` | `hub.hello` | e2e party |
 | A forged seat token | No seat matches: a new seat in a party, "That solo game has ended" in solo | `hub.hello` | |
 | Guessing wish-card links | 128-bit tokens; malformed tokens get a 404 before storage is touched | `index.ts` | |
@@ -117,4 +122,6 @@ Everything we thought could go wrong at a real party, what the game does about i
 | A player was never a giftee (joined late and the game ended, or was removed) | No wish card for them; everyone else gets theirs | `engine.buildWishCard` | |
 | The AI is off when cards are written | The elf's line comes from the notebook instead | `heuristicCardRead` | e2e |
 | The owner deletes their card | The link returns "not found" from then on | `DELETE /api/card/:token` | e2e solo |
+| Someone the link was shared with tries to delete it | No delete button for them; the API answers 403 without the owner's key | `Card.tsx`, `DELETE /api/card/:token` | e2e solo |
+| The owner wants to share without the link | "Save as image" makes a picture of the card with no link in it | `wishImage.ts` | browser check |
 | A card link is shared in a chat app | Opens without an account; marked `noindex` | `index.ts` | |

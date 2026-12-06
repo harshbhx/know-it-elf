@@ -5,12 +5,13 @@ Four layers, from fastest to slowest. Run the first three before every commit; r
 | Layer | Command | Time | What it proves |
 |---|---|---|---|
 | Types | `npm run typecheck` | ~5 s | The engine, server, protocol and UI agree on every type |
-| Unit | `npm test` | ~2 s | Rules, scoring, elves, filters, deck coverage, snapshots, views |
+| Unit | `npm test` | ~2 s | Rules, scoring, elves, filters, deck coverage, snapshots, views, the gift tallies and the server's defences |
 | End to end | `npm run e2e` | ~20 s | Real WebSockets against the real server entry, including a real restart |
 | Deck | `npm run check:deck` | ~1 s | Every kind, tier and region has enough gifts; icons are generated |
 | Design | `npm run lint:design` and `npm run tokens -- --check` | ~2 s | `DESIGN.md` has no broken references or low-contrast pairs, and the token files match it |
 | Docs | `npm run docs -- --strict` | ~3 s | Every page builds and every Mermaid diagram has its SVG |
 | Browser tours | `python3 scripts/browser/solo_tour.py` and `party_tour.py` | ~1 min each | The UI plays a whole game on a desktop, a TV and three phones with no page errors |
+| Security and accessibility | `python3 scripts/browser/security_check.py` and `a11y_scan.py` | ~1 min each | The game works under the Content Security Policy; only the owner can delete a wish card; axe finds nothing |
 | Chaos checks | by hand, on a Deploy Preview | ~20 min | Netlify itself: Blobs, AI Gateway, restarts, real phones |
 
 CI runs everything except the browser tours and chaos checks on every push (`.github/workflows/ci.yml`).
@@ -22,6 +23,7 @@ CI runs everything except the browser tours and chaos checks on every push (`.gi
 | `engine.test.ts` | Scoring every outcome; a full 4-player party to the finale; two laps and helper elves for small groups; never waiting for a disconnected giver; the silent-giftee grace and skip; removing the giftee mid-turn; late joiners; bad rankings and picks; the 8-player limit; **hiding picks and rankings until the reveal**; Beat-the-Elf only for strictly better humans; spreading awards; the solo arc with its wish card; freezing timers in snapshots; never resuming with less than 5 s; validating the elf's ranking; `waitingFor` |
 | `elves.test.ts` | The word filter (blocks abuse without blocking names like "Gandhi" or words like "skill"); cleaning names and lines; tags from a line; the cold practical guess; learning from a reveal; following the line; stable Sprig and Holly picks; the handicap after two wins and two losses; a 50 to 70% top-pick rate over many turns |
 | `gifts.test.ts` | The most-wanted tallies: a board counts once even when the reveal is sent again or the room is restored, Nani's ranking never counts, and counts add to what another instance wrote |
+| `hub.test.ts` | The server's defences, with fake sockets: five failed `hello`s close the socket; 24 sockets per network; 8 solo games per network per 10 minutes; a full server puts away its idlest room and brings it back; one restart drill at a time; no AI error text in public stats |
 | `deck.test.ts` | Unique ids and brand-free, family-safe names; every icon exists in Lucide; coverage for every kind, tier and region; valid 8-card boards for 3,000 seeds; deterministic boards; the solo boards and Nani; budget labels |
 
 ## End to end (`scripts/e2e.ts`)
@@ -44,6 +46,13 @@ python3 scripts/browser/party_tour.py            # a TV and three phones: lobby,
 ```
 
 Set `KIE_BASE` to test another URL (a Deploy Preview, for example) and `KIE_SHOTS` to choose the screenshot folder (default `shots/`). Both scripts exit with code 1 if the page logged an error.
+
+## Security and accessibility checks
+
+Two more Playwright scripts, run the same way as the tours. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md) for what they found the first time.
+
+- `security_check.py` serves every page with the Content Security Policy from `netlify.toml` (the local server doesn't send it) and plays a solo game to the wish card: no CSP violations, the confetti's `blob:` worker runs, the picture downloads, the owner sees "Hold to delete" and someone opening the shared link doesn't.
+- `a11y_scan.py` runs [axe](https://github.com/dequelabs/axe-core) (a dev dependency) on the front page, `/how`, `/join`, `/solo`, the docs, the 404 page, a board and a reveal, for WCAG 2.1 A and AA and best practices.
 
 ## Chaos checks on a Deploy Preview
 
