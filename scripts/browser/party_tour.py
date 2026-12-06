@@ -27,6 +27,7 @@ async def play_turn(phones, tv, shots=False):
             await g.nth(1).click(); await g.nth(4).click(); await g.nth(6).click()
             await ph.click("text=Mark coal (optional)"); await g.nth(0).click()
             if shots:
+                await ph.wait_for_timeout(900)  # let the marker finish drawing
                 await ph.screenshot(path=f"{OUT}/phone-giftee.png", full_page=True)
             await ph.click("text=Seal my ranking")
         else:
@@ -38,7 +39,7 @@ async def play_turn(phones, tv, shots=False):
             await ph.click("text=Seal my pick")
     await tv.wait_for_selector("text=1st choice", timeout=20000)
     if shots:
-        await tv.wait_for_timeout(8000)
+        await tv.wait_for_timeout(1500)
         await tv.screenshot(path=f"{OUT}/tv-reveal.png", full_page=True)
         await phones[1].screenshot(path=f"{OUT}/phone-result.png", full_page=True)
     if await tv.locator("text=Skip to scores").count():

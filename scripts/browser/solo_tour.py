@@ -43,6 +43,8 @@ async def main():
                 await desk.screenshot(path=f"{OUT}/solo-ranked.png", full_page=True)
             await desk.click("text=Seal my ranking")
             await desk.wait_for_selector("text=1st choice", timeout=20000)
+            # Tinsel's guess decrypts once it's on screen, as it would for a player scrolling down.
+            await desk.locator(".tinsel-card").scroll_into_view_if_needed()
             await desk.wait_for_timeout(3200)
             await desk.screenshot(path=f"{OUT}/solo-reveal{board+1}.png", full_page=True)
             await desk.click("text=Next board")
@@ -52,6 +54,7 @@ async def main():
         await desk.locator(".board button.gift").nth(2).click()
         await desk.click("text=Seal my pick")
         await desk.wait_for_selector("text=1st choice", timeout=20000)
+        await desk.locator(".tinsel-card").scroll_into_view_if_needed()
         await desk.wait_for_timeout(9000)
         await desk.screenshot(path=f"{OUT}/solo-reveal3.png", full_page=True)
         await desk.click("text=See my wish card")
