@@ -64,9 +64,16 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
+# Everything is served from this site: scripts, styles, fonts and photos. No
+# inline scripts, nothing framed (the hold-to-delete button can't be clickjacked),
+# and the socket only talks back to the same server. canvas-confetti draws in a
+# worker made from a blob: URL; the wish-card picture is a blob: download.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    X-Frame-Options = "DENY"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
