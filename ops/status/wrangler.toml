@@ -1,0 +1,32 @@
+# The status page for Know-It-Elf, on Cloudflare Workers.
+# Deploy from this folder: npx wrangler@4 deploy
+# Netlify never builds this folder (scripts/netlify-ignore.sh skips ops/).
+
+name = "know-it-elf-status"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+# Only the custom domain below; no *.workers.dev address and no preview URLs.
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "elf-status.byharsh.cv"
+custom_domain = true
+
+# Every 10 minutes. The worker checks the game server only every few hours.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+SITE = "https://elf.byharsh.cv"
+SERVER_EVERY_HOURS = "3"
+
+# Three days of check results, one JSON value (about 140 writes a day).
+[[kv_namespaces]]
+binding = "STATUS"
+id = "d7dd6d7556c6481793d44d2fd4373c96"
+
+# Workers Logs, so a failed check can be traced in the dashboard.
+[observability]
+enabled = true
