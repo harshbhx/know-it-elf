@@ -79,7 +79,7 @@ CI runs the CSP play-through and the axe scan in Chromium on every push and pull
 
 ## Keeping watch
 
-- **CodeQL** (GitHub code scanning, `security-extended` queries) reads the TypeScript and the workflow files on every push, every pull request and once a week. Findings appear under *Security → Code scanning*.
+- **CodeQL** (GitHub code scanning, `security-extended` queries) reads the TypeScript and the workflow files on every push, every pull request and once a week. Findings appear under *Security → Code scanning*. Its first scan found six things in shipped code, all fixed: room-code letters drawn with a slight bias, the seal animation writing into an array by an index from its text, and in the docs build a one-pass tag stripper, entities decoded in the wrong order and a `startsWith` check on links. Nine more were in the end-to-end test script, which only talks to the local server it starts, and were dismissed as test code.
 - **Secret scanning with push protection** stops a pushed key or token before it lands in the public repo.
 - **Private vulnerability reporting** is on: [SECURITY.md](../SECURITY.md) asks people to report through *Security → Report a vulnerability*, not a public issue.
 - **`main` is protected** by a ruleset: no force-pushes and no deleting it, for anyone but the repository's admin.
