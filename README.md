@@ -1,38 +1,46 @@
+<p align="center">
+  <a href="https://elf.byharsh.cv"><img src="public/og.png" alt="Know-It-Elf: Find out who really knows you. A board of eight gift photos with rank badges, friends' avatars and Tinsel the elf's sealed guess." width="100%"></a>
+</p>
+
 # Know-It-Elf
 
-> **Circle what you want. See who knew.**
+> **Find out who really knows you.**
 
-A holiday party game where your friends and an AI elf race to guess the gift you'd actually want. One player circles their top three on a catalog page of eight gifts, in secret; everyone else sticks a dot on their guess, and Tinsel the elf seals its own. The reveal settles it, and everyone leaves with a wish list the group has double-checked.
+A holiday party game for 2 to 8 friends and one AI elf. One player secretly ranks the gifts they'd actually want from a board of eight. Everyone else guesses on their phones, and so does Tinsel, the elf, who locks in its guess before anything is revealed. The reveal shows who knows you best, and everyone leaves with a wish list the group has double-checked.
 
-**Play it at [elf.byharsh.cv](https://elf.byharsh.cv).** Solo takes about 4 minutes, or host a party on a TV and play from your phones. No sign-up.
-
-**Read the docs at [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/)**: the same pages as the `docs/` folder, as a site.
+**Play it:** [elf.byharsh.cv](https://elf.byharsh.cv) (solo takes about four minutes, or host a party on a TV). **Docs:** [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/). No sign-up, nothing to install.
 
 Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, Gifting) on **Netlify Server**.
 
-![The landing page: "Circle what you want. See who knew." beside a catalog page where a round plays out in marker, stickers and a gold seal](docs/images/landing.webp)
+![The front page: "Find out who really knows you", two buttons, and a board of gift photos where a round plays out with rank badges, avatars and Tinsel's sealed guess](docs/images/landing.webp)
 
 ## Why
 
-Unwanted gifts are a yearly ritual, and the reason is well documented: givers optimise for the moment of unwrapping, while recipients care about how useful a gift is once they own it ([Galak, Givi & Williams, 2016](https://doi.org/10.1177/0963721416656937)). The fix is simple, just ask, but asking feels awkward. So Know-It-Elf turns asking into a game, and the game's by-product is a wish list your friends have checked.
+Unwanted gifts are a yearly ritual, and the reason is well documented: givers choose for the moment of unwrapping, while people judge a gift by how useful it is once they own it ([Galak, Givi and Williams, 2016](https://doi.org/10.1177/0963721416656937)). The fix is to ask, but asking feels awkward. So Know-It-Elf turns asking into a game, and the game leaves behind a wish list your friends have checked.
 
 ## How a round works
 
 | | |
 |---|---|
-| **1. Eight gifts** | One player is the giftee. A board of 8 brand-free gifts appears in your budget (₹ in India, $ elsewhere): two practical gifts, an experience, a treat, something cosy, a voucher, a wildcard and a classic. |
-| **2. Secret picks** | The giftee circles a top three and can cross out one gift as coal. Everyone else sticks a dot on the one gift they'd give. Tinsel seals its guess first, and its SHA-256 hash goes on screen. |
-| **3. The reveal** | Coal, misses, then 3rd, 2nd and 1st. +3 for their favourite, +2, +1, −1 for coal, and +1 for any human who beats the elf. The browser checks Tinsel's seal. |
-| **4. Wish cards** | Everyone gets a private link: confirmed wants, hard nopes, what friends got wrong, and the elf's read on them. |
+| **1. Rank in secret** | One player is the giftee. A board of eight brand-free gifts appears at one budget (₹ in India, $ elsewhere). On their phone, the giftee picks a 1st, 2nd and 3rd choice, and can mark one gift as coal: the one they'd hate. |
+| **2. Everyone guesses** | Everyone else picks the one gift they'd give. Tinsel guesses too, first, and the TV shows the SHA-256 fingerprint of its guess straight away. |
+| **3. The reveal** | Coal, misses, then 3rd, 2nd and 1st. Guessing the 1st choice scores 3, the 2nd 2, the 3rd 1, and picking the coal costs a point. Your browser checks Tinsel's fingerprint. |
+| **4. The wish card** | Every giftee gets a private link: their confirmed wants, the gifts to avoid, what friends got wrong, and Tinsel's read on them. Share it with your Secret Santa, or delete it. |
 
 <p>
-  <img src="docs/images/tv-picking.webp" alt="The TV during secret picks: a catalog page of eight gifts, who has sealed, and a timer" width="66%">
-  <img src="docs/images/phone-rank.webp" alt="A phone circling its top three in red marker, with one gift crossed out as coal" width="24%">
+  <img src="docs/images/tv-reveal.webp" alt="The TV at the reveal: the board of gift photos with rank badges, coal and avatars, and the reveal list beside it with Tinsel's checked seal" width="70%">
+  <img src="docs/images/phone-rank.webp" alt="A phone during a turn: the giftee ranks gift photos, with the Lock in button pinned to the bottom" width="25%">
 </p>
 
-**Solo ("Teach the elf")**: circle gifts on two boards while Tinsel, Sprig and Holly try to read you. Tinsel starts with a blank notebook, guesses cold, learns from the reveal, then usually gets you on board 2. On board 3 you swap seats and try to beat Tinsel at guessing what Nani wants.
+**Solo ("Teach the elf")**: rank gifts on two boards while Tinsel and two helper elves try to read you. Tinsel starts with a blank notebook, guesses cold, learns from the reveal, and usually gets you on the second board. On the third you swap seats and try to beat Tinsel at guessing what Nani, a grandmother, would want.
 
-![A solo reveal: the giftee's marks and everyone's stickers on the page, the reveal list, Tinsel's checked seal and its notebook](docs/images/solo-reveal.webp)
+![A solo reveal: your ranking on the board of photos, the reveal list, Tinsel's guess and seal check, and Tinsel's notes beside it](docs/images/solo-reveal.webp)
+
+## Screens
+
+| The TV lobby | A phone, picking | The wish card |
+|---|---|---|
+| ![The TV lobby: a QR code, the room code in big type, and the players who have joined](docs/images/tv-lobby.webp) | ![A phone picking the one gift to give, with the player's avatar on the chosen photo](docs/images/phone-pick.webp) | ![A wish card: three confirmed wants as photo cards with rank badges, the coal, and Tinsel's read](docs/images/wish-card.webp) |
 
 ## How it uses Netlify
 
@@ -49,7 +57,7 @@ Unwanted gifts are a yearly ritual, and the reason is well documented: givers op
 | Netlify Blobs | Room snapshots, wish cards and global stats, with keys scoped to the deploy context so a Deploy Preview never touches production. |
 | Netlify AI Gateway | Tinsel's guesses and wish-card lines from Gemini, with no API keys. A 4-second timeout, a circuit breaker and a kill switch fall back to the heuristic elf. |
 
-The [under-the-hood page](https://elf.byharsh.cv/how) shows these numbers live, and every solo game has a **restart drill** that runs the real snapshot → 1012 → rehydrate path on your own room.
+The [How it's built page](https://elf.byharsh.cv/how) shows these numbers live, and every solo game has a **restart drill** that runs the real snapshot, 1012 and rehydrate path on your own room.
 
 ```mermaid
 flowchart TB
@@ -63,6 +71,10 @@ flowchart TB
   S --> BL
   S -- "Tinsel's guesses" --> GW
 ```
+
+## Design
+
+The design system is Airbnb's, from the analysis on [getdesign.md](https://getdesign.md/airbnb/design-md), made ours: a white canvas, ink type, photo-first gift cards, one red per screen (Ribbon, #E31C3F) and one shadow. Tinsel gets its own green, the way Airbnb keeps purple for Luxe. Every one of the 100 gifts has a real, openly licensed photo, credited on the [How it's built page](https://elf.byharsh.cv/how#photos). Tokens are generated from [DESIGN.md](DESIGN.md) into CSS variables and W3C design tokens, and `npm run lint:design` checks it.
 
 ## Run it locally
 
@@ -90,10 +102,12 @@ Tinsel uses the heuristic elf locally unless you give it a key: `KIE_GEMINI_KEY=
 
 ```
 data/deck.json           100 curated gifts and the solo boards
+data/photos.json         Every gift photo's source, creator and licence
 shared/                  The game itself: engine, elves, deck, filters, types (pure TypeScript)
 netlify/server/          Netlify Server entry (Hono), rooms and sockets, AI, Blobs, stats
-src/                     React app: screens, components, original SVG art, sounds
-scripts/                 Local server stand-in, end-to-end checks, icon generator, browser tour
+src/                     React app: screens, components, marks, sounds
+public/gifts/            The gift photos (WebP, 480 and 960 px)
+scripts/                 Local server stand-in, end-to-end checks, token and icon generators, browser tours
 tests/                   Unit tests
 docs/                    Game design, architecture, decisions, edge cases, testing, deploy, privacy
 docs-site/               Builds the docs site from the Markdown (dist/docs)
@@ -106,7 +120,7 @@ DESIGN.md                The design system, in the design.md format
 Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.byharsh.cv/docs/), built from these same files.
 
 - [Game design](docs/GAME-DESIGN.md): rules, scoring, the elves, solo, awards, wish cards
-- [Design system](DESIGN.md): the Wish Book, the marks, tokens, type, motion and icons
+- [Design system](DESIGN.md): Airbnb's system made ours, photography, tokens, type, motion and icons
 - [Architecture](docs/ARCHITECTURE.md): routing, the server, protocol, state machine, restarts, AI
 - [Decisions](docs/DECISIONS.md): the choices that shaped the game and what they cost
 - [Edge cases](docs/EDGE-CASES.md): every failure we thought of and what happens
@@ -114,16 +128,17 @@ Every page below is also on the docs site at [elf.byharsh.cv/docs](https://elf.b
 - [Deploy](docs/DEPLOY.md): Netlify setup, the custom domain, environment variables
 - [Privacy](docs/PRIVACY.md): what we keep, for how long, and what the AI sees
 - [Contributing](AGENTS.md): commands, rules and invariants, for people and coding agents
-- [Submission](docs/SUBMISSION.md): the Netlify Unwrapped form and the 90-second video script
+- [Submission](docs/SUBMISSION.md): the Netlify Unwrapped form and the video script
 
 ## Credits
 
 - The gift-matching idea comes from the party game tradition, in particular GiftTRAP (Nick Kellet, 2006). Know-It-Elf adds live play, an AI rival and the wish card.
-- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Fraunces, Archivo, Caveat and JetBrains Mono (SIL Open Font License), self-hosted with Fontsource. Confetti: [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC). Animation: [Motion](https://motion.dev) (MIT).
+- Design system: after Airbnb's, as analysed on [getdesign.md](https://getdesign.md). Nothing from Airbnb's brand ships.
+- Photos: 100 gift photos and 5 scenes picked from [Openverse](https://openverse.org): CC0 photos from StockSnap and the WordPress photo directory, and Creative Commons photos from Flickr and Wikimedia Commons. Each photographer and licence is listed in [`data/photos.json`](data/photos.json) and on the [How it's built page](https://elf.byharsh.cv/how#photos).
+- Icons: [Lucide](https://lucide.dev) (ISC). Fonts: Figtree and JetBrains Mono (SIL Open Font License), self-hosted with Fontsource. Confetti: [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC). Animation: [Motion](https://motion.dev) (MIT).
 - Animated components (the seal check, the score counter, tap sparks, hold-to-delete and the shredder) are adapted from [React Bits](https://reactbits.dev) by David Haz, under its MIT + Commons Clause licence, which is kept in [`src/components/bits/LICENSE.md`](src/components/bits/LICENSE.md). They're used here as part of the game and aren't offered for reuse on their own.
-- The design system takes its look from holiday mail-order catalogs, and its rules from the Apple and PostHog systems documented on [getdesign.md](https://getdesign.md) and Meta's open-source [Astryx](https://github.com/facebook/astryx) foundations; see [DESIGN.md](DESIGN.md#where-it-comes-from).
-- The marks, the seal and the wordmark are original SVG, and every sound is synthesised in the browser.
+- The logo, the marks and Tinsel's hat are original SVG, and every sound is synthesised in the browser.
 
 ## License
 
-[MIT](LICENSE) © 2026 Harsh Bhanushali
+The code is [MIT](LICENSE) © 2026 Harsh Bhanushali. The photos keep their own licences, listed in [`data/photos.json`](data/photos.json).

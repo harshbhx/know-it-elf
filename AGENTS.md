@@ -27,7 +27,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 
 ## Design system
 
-`DESIGN.md` is the source of truth for color, type, spacing, radius, motion and icons. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-container)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Lucide in a screen. One red primary button per view.
+`DESIGN.md` is the source of truth for color, type, spacing, radius, motion, photography and icons. It follows Airbnb's system (from getdesign.md): a white canvas, ink type, photo-first gift cards, one shadow. Use the generated tokens (`var(--color-primary)`, `var(--spacing-4)`, `var(--radius-md)`), never new hex or px values; ask for UI icons by meaning (`<Icon name="copy" />`), not by importing Lucide in a screen. One red primary button per view. Tinsel green (`--color-tinsel`) is only for Tinsel.
 
 ## Git rules (the owner's, not optional)
 
@@ -69,7 +69,10 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `src/` | The React app |
 | `src/components/ui.tsx` | The light shared pieces: shell, gift tiles, catalog pages (in the first download) |
 | `src/components/game.tsx` | Boards, the reveal, scores: loaded only by game screens |
-| `src/components/Marks.tsx` | The marks: marker circles, the coal X, stickers, the foil seal, highlighter |
+| `src/components/Marks.tsx` | The marks on a gift photo: rank badges, coal, player avatars, Tinsel's seal and hat |
+| `src/lib/photos.ts` | Gift and scene photo URLs; `photos.generated.ts` holds each photo's tone |
+| `data/photos.json` | Every photo's source, creator and licence (shown on /how#photos) |
+| `public/gifts/` | The 100 gift photos, square WebP at 480 and 960 px |
 | `src/components/bits/` | React Bits components, with their licence. Keep the header comments and `LICENSE.md` |
 | `docs/` | Game design, architecture, decisions, edge cases, testing, deploy, privacy, submission |
 | `DESIGN.md` | The design system; tokens are generated from its front matter |
@@ -78,4 +81,6 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 
 ## Adding gifts
 
-Edit `data/deck.json` (ids are `p`, `e`, `t`, `c`, `v`, `w`, `s` + number by kind), use an icon name from Lucide (https://lucide.dev/icons), run `npx tsx scripts/gen-icons.ts`, then `npm test`. Every kind needs at least 2 items per tier and region (4 for practical).
+Edit `data/deck.json` (ids are `p`, `e`, `t`, `c`, `v`, `w`, `s` + number by kind), use an icon name from Lucide (https://lucide.dev/icons) as the fallback, run `npx tsx scripts/gen-icons.ts`, then `npm test`. Every kind needs at least 2 items per tier and region (4 for practical).
+
+Every gift also needs a photo: an openly licensed one (CC0 or CC BY/BY-SA, no NC or ND), with no brand names or logos in view. Crop it square around the gift, save `public/gifts/<id>-480.webp` and `-960.webp`, add its credit and average colour to `data/photos.json`, and its tone to `src/lib/photos.generated.ts`. A gift without a photo falls back to its icon.

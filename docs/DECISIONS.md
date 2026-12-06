@@ -101,3 +101,11 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Why:** most visitors land on the front page from a link, often on a phone. Splitting cut the first JavaScript download from about 480 KB to about 290 KB (95 KB gzipped); the game chunk loads while you type your name.
 
 **Cost:** a short blank moment the first time a game screen opens on a slow connection.
+
+## 16. A real company's design system, and real photos
+
+**Decision:** the third version of the design follows Airbnb's design system, taken from its analysis on getdesign.md, and gives every one of the 100 gifts a real photo. Boards are pages of listings: square photos with soft corners, a letter key in a white pill, marks where Airbnb puts its heart, and two quiet lines of text. A white canvas, ink type in Figtree, one red (Ribbon) per screen and one shadow. Tinsel gets its own green, the way Airbnb keeps purple for Luxe. The photos were picked by hand from Openverse (CC0 stock first, then Creative Commons photos from Flickr and Wikimedia Commons), cropped square and credited one by one.
+
+**Why:** the Wish Book still looked made-up next to products people use every day. A round of Know-It-Elf is shopping for someone, and the best shopping interfaces sell with photography and restraint, so borrowing a proven marketplace system made every screen read as a real product, and the photos make each gift something you can picture owning. Using a documented system also meant fewer decisions to defend: the rules for type, radius, spacing and elevation came with it.
+
+**Cost:** about 6.6 MB of photos in the repo (each board only loads its eight, about 30 KB each), a credits page to keep in step with the deck, and one more thing to check when adding a gift: it needs a photo with no logos. Airbnb's own font, Cereal, is licensed, so Figtree stands in, and Airbnb's Rausch red was swapped for a red that passes WCAG AA with white text.

@@ -327,11 +327,11 @@ Netlify Server on the Free plan runs **one small instance**. The limits above ke
 
 - **React 19 + Vite 8**, a 50-line router (`src/lib/router.ts`) and no other runtime framework.
 - **Screens**: `Landing`, `Solo`, `Host` (the TV), `Join` (the phone controller), `Card` (wish card), `How` (under the hood, with live stats and a seal checker).
-- **Marks and art**: the giftee's marker circles, the coal X, friends' stickers, Tinsel's foil seal and the wordmark are original inline SVG (`src/components/Marks.tsx`, `src/art/Art.tsx`), drawn from seeds so they look hand-made but match on every screen. Gift icons are Lucide icons, imported one by one (`src/lib/icons.generated.tsx`) so the bundle only carries the ones the deck uses.
+- **Photos and marks**: every gift is a real photo (`public/gifts/`, square WebP at 480 and 960 px, served with `srcset` and lazy loading, on its own average colour while it loads). The marks that land on a photo (rank badges, coal, player avatars, Tinsel's sealed guess) and the logo are small components in `src/components/Marks.tsx` and `src/art/Art.tsx`. Each gift's Lucide icon (`src/lib/icons.generated.tsx`) stays as the fallback when a photo is missing.
 - **Animated pieces**: the seal check, the score counter, tap sparks, hold-to-delete and the shredder are React Bits components in `src/components/bits/`, kept with their licence.
 - **Code splitting**: only the landing page ships in the first bundle; every other screen, and the game's heavier pieces (`src/components/game.tsx`, Motion, the QR code), load when you open a game.
 - **Sound**: short synthesised cues (seal, reveal, win) in `src/lib/sound.ts`, using Web Audio. Nothing to download.
-- **Fonts**: Fraunces, Archivo, Caveat and JetBrains Mono, self-hosted through Fontsource, so no third-party font requests. A face only downloads on a screen that uses it.
+- **Fonts**: Figtree (one variable file for every weight) and JetBrains Mono for hashes, self-hosted through Fontsource, so no third-party font requests.
 - **TV niceties**: a QR code to join (`qrcode`), a screen wake lock, and a big countdown ring.
 - **Seal check**: `src/lib/hash.ts` recomputes `SHA-256(pick:salt)` with `crypto.subtle` at every reveal.
 
