@@ -6,10 +6,11 @@ const ADJECTIVES = [
   "Rosy", "Sunny", "Twinkly", "Witty", "Zesty", "Bouncy", "Cuddly", "Dreamy", "Glowy", "Peppy",
 ];
 
+// No elf names here ("Tinsel" was one): a generated name shouldn't pass for the AI.
 const NOUNS = [
   "Pinecone", "Biscuit", "Mitten", "Snowdrop", "Gingersnap", "Lantern", "Marigold", "Pudding", "Ribbon", "Sprout",
   "Cocoa", "Diya", "Jalebi", "Laddoo", "Muffin", "Nutmeg", "Pebble", "Pumpkin", "Sparkler", "Teacup",
-  "Tinsel", "Walnut", "Bauble", "Candle", "Comet", "Garland", "Kulfi", "Mango", "Pretzel", "Toffee",
+  "Truffle", "Walnut", "Bauble", "Candle", "Comet", "Garland", "Kulfi", "Mango", "Pretzel", "Toffee",
 ];
 
 export function generateName(seed: number, salt: string | number): string {
@@ -65,20 +66,57 @@ export function isBlocked(text: string): boolean {
 const URLISH = /(https?:\/\/|www\.|\.[a-z]{2,}\/|@[a-z0-9-]+\.[a-z]{2,})/i;
 const PHONEISH = /\d[\d\s-]{6,}\d/;
 
+/** The elves' names: a player can't take them and pass for the AI. */
+const RESERVED = new Set(["tinsel", "sprig", "holly", "nani"]);
+
+const graphemes =
+  typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : undefined;
+
+/**
+ * Takes the tricks out of typed text before anything else looks at it:
+ * control characters and angle brackets, invisible format characters (bidi
+ * overrides that flip the text around them, zero-width spaces that make a
+ * name invisible) except the joiner inside an emoji, cut-off emoji halves,
+ * and stacks of combining marks that spill over other lines. Then cuts it to
+ * `max` characters as people see them, so an emoji is never split.
+ */
+export function tidyText(raw: string, max: number): string {
+  const text = raw
+    .normalize("NFC")
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f<>]/g, "")
+    .replace(/(?!\u200d)\p{Cf}/gu, "")
+    .replace(/(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}]\p{M}*)\u200d|\u200d(?!\p{Extended_Pictographic})/gu, "")
+    .replace(/(\p{M}{3})\p{M}+/gu, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  const parts = graphemes ? Array.from(graphemes.segment(text), (g) => g.segment) : Array.from(text);
+  let out = "";
+  let count = 0;
+  for (const part of parts) {
+    // A hard cap on length too: one "character" can be a long emoji sequence.
+    if (count >= max || out.length + part.length > max * 4) break;
+    out += part;
+    count += 1;
+  }
+  return out.trim();
+}
+
 /** Cleans a display name. Returns undefined when it should be replaced by a generated one. */
 export function cleanName(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  const text = raw.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 14);
-  if (!text) return undefined;
+  const text = tidyText(raw, 14);
+  if (!text || !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(text)) return undefined;
   if (isBlocked(text) || URLISH.test(text) || PHONEISH.test(text)) return undefined;
+  if (RESERVED.has(normalise(text))) return undefined;
   return text;
 }
 
 /** Cleans the optional "This month I'm…" line (max 40 characters). */
 export function cleanLine(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  const text = raw.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
-  if (!text) return undefined;
+  const text = tidyText(raw, 40);
+  if (!text || !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(text)) return undefined;
   if (isBlocked(text) || URLISH.test(text) || PHONEISH.test(text)) return undefined;
   return text;
 }

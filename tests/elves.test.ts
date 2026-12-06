@@ -26,6 +26,39 @@ describe("names and lines", () => {
     expect(cleanLine("x".repeat(80))).toHaveLength(40);
     expect(cleanLine("")).toBeUndefined();
   });
+
+  it("takes out invisible, flipped and stacked characters", () => {
+    // Zero-width only: an invisible name becomes a generated one.
+    expect(cleanName("\u200B\u200B")).toBeUndefined();
+    expect(cleanName("\u2060")).toBeUndefined();
+    // A right-to-left override would flip the text around the name on the TV.
+    expect(cleanName("\u202Eevil\u202C")).toBe("evil");
+    expect(cleanLine("\u2066hi\u2069 there")).toBe("hi there");
+    // Zero-width spaces don't sneak a blocked word through.
+    expect(cleanName("f\u200Bu\u200Bc\u200Bk")).toBeUndefined();
+    // Stacks of combining marks are cut to three.
+    expect(cleanName(`z${"\u0334".repeat(12)}a`)).toBe(`z${"\u0334".repeat(3)}a`);
+    // Half an emoji (a lone surrogate) is dropped; whole emoji are never split.
+    expect(cleanName("ab\uD83D")).toBe("ab");
+    expect(cleanName("👨‍👩‍👧‍👦👨‍👩‍👧‍👦")).toBe("👨‍👩‍👧‍👦👨‍👩‍👧‍👦");
+    expect(cleanName("👩🏽‍💻 Dev")).toBe("👩🏽‍💻 Dev");
+    // Names in other scripts and accents stay as typed.
+    expect(cleanName("सिद्धार्थ")).toBe("सिद्धार्थ");
+    expect(cleanName("José")).toBe("José");
+    expect(cleanName("李小龙")).toBe("李小龙");
+    // Punctuation only isn't a name.
+    expect(cleanName("...")).toBeUndefined();
+  });
+
+  it("keeps the elves' names for the elves", () => {
+    expect(cleanName("Tinsel")).toBeUndefined();
+    expect(cleanName("T1nsel 🎄")).toBeUndefined();
+    expect(cleanName("NANI")).toBeUndefined();
+    expect(cleanName("Holly")).toBeUndefined();
+    expect(cleanName("Tinselle")).toBe("Tinselle");
+    // A line can mention them.
+    expect(cleanLine("beating Tinsel")).toBe("beating Tinsel");
+  });
 });
 
 describe("elves", () => {
