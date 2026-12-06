@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/harshbhx/know-it-elf/security/advisories/new
+    about: Privately, so it can be fixed before anyone else knows.
+  - name: Read the docs
+    url: https://elf.byharsh.cv/docs/
+    about: How a round works, how it's built, and what happens when things go wrong.

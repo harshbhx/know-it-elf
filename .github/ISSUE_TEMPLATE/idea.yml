@@ -1,0 +1,22 @@
+name: An idea
+description: A gift for the deck, a rule, or something that would make the party better.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of idea
+      options:
+        - A gift for the deck
+        - A rule or a way to score
+        - Something for the TV or the phones
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: For a gift, say what it is and roughly what it costs. The deck is brand-free and family-safe (no alcohol, no brands, nothing medical).
+    validations:
+      required: true

@@ -1,0 +1,38 @@
+name: Something's broken
+description: A bug in the game, the TV, a phone, a wish card or the docs.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for playing. For a security problem, please use **Security → Report a vulnerability** instead of an issue.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Solo game
+        - Party, on the TV
+        - Party, on a phone
+        - Wish card
+        - Front page or "How it's built"
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 8, Chrome 143 / a TV running Safari on a Mac
+  - type: input
+    id: room
+    attributes:
+      label: Room code, if it was a party
+      description: Optional. It helps find the room in the server logs within a couple of hours.
