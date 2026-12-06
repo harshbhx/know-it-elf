@@ -1,5 +1,5 @@
 // Small helpers around the Netlify Server runtime.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { getContext, type Context } from "@netlify/server";
 
 export const INSTANCE_ID = randomUUID().slice(0, 8);
@@ -26,9 +26,9 @@ const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so codes never spell
 
 export function newRoomCode(taken: (code: string) => boolean, length = 4): string {
   for (let attempt = 0; attempt < 50; attempt++) {
-    const bytes = randomBytes(length);
+    // randomInt draws evenly: a byte modulo 20 would favour the first 16 letters.
     let code = "";
-    for (let i = 0; i < length; i++) code += CODE_ALPHABET[bytes[i]! % CODE_ALPHABET.length];
+    for (let i = 0; i < length; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
     if (!taken(code)) return code;
   }
   return newRoomCode(taken, length + 1);
