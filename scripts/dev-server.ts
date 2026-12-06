@@ -21,7 +21,9 @@ process.env.KIE_DEPLOY_CONTEXT ??= "dev";
 
 const args = process.argv.slice(2);
 const STATIC = args.includes("--static");
-const PORT = Number(args[args.indexOf("--port") + 1] || process.env.PORT || 8788);
+const portFlag = args.indexOf("--port");
+// Without --port, indexOf is -1 and args[0] (say "--static") isn't a port.
+const PORT = Number((portFlag >= 0 ? args[portFlag + 1] : undefined) || process.env.PORT || 8788);
 const COUNTRY = process.env.DEV_COUNTRY ?? "IN";
 
 const STORE_KEY = Symbol.for("@netlify/functions/request-context-store");
