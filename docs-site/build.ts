@@ -184,6 +184,8 @@ async function render(page: Page): Promise<Rendered> {
     source = source.replace(/^\*\*Play it:[\s\S]*?\n\n/m, ""); // the hero has these links
     source = source.replace(/^\[!\[.*\n+/gm, ""); // GitHub's badges come from other hosts, which the site's CSP blocks
   }
+  // The README's film GIFs are for GitHub; on the site they'd cost bandwidth for pictures the docs don't need.
+  source = source.replace(/<!-- github-only -->[\s\S]*?<!-- \/github-only -->\n*/g, "");
   source = callouts(source);
 
   const headings: Heading[] = [];
@@ -419,7 +421,7 @@ writeFileSync(join(OUT, "search.json"), JSON.stringify(index));
 // Styles: the generated tokens first, then the docs layer.
 writeFileSync(join(OUT, "docs.css"), `${readFileSync("src/styles/tokens.css", "utf8")}\n${readFileSync("docs-site/docs.css", "utf8")}`);
 copyFileSync("docs-site/docs.js", join(OUT, "docs.js"));
-cpSync("docs/images", join(OUT, "images"), { recursive: true });
+cpSync("docs/images", join(OUT, "images"), { recursive: true, filter: (src) => !/[\\/]readme([\\/]|$)/.test(src) });
 mkdirSync(join(OUT, "fonts"), { recursive: true });
 for (const [pkg, file] of [
   ["@fontsource-variable/figtree", "figtree-latin-wght-normal.woff2"],
