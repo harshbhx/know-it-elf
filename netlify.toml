@@ -5,6 +5,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Skips the build (and its 15 credits) when nothing the site is built from
+  # changed since the last one: see scripts/netlify-ignore.sh.
+  ignore = "sh scripts/netlify-ignore.sh"
 
 [build.environment]
   NODE_VERSION = "24"
