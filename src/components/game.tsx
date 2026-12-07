@@ -4,7 +4,6 @@ import { Icon } from "./Icon.tsx";
 import {
   CoalGlyph,
   CoalMark,
-  EmptyDot,
   PlayerDot,
   RankGlyph,
   RankMark,
@@ -16,17 +15,18 @@ import {
   type AvatarColor,
   type Rank,
 } from "./Marks.tsx";
-import { CatalogPage, GiftTile, LETTERS, RankBadge, cssColor } from "./ui.tsx";
+import { CatalogPage, GiftPhoto, GiftTile, LETTERS, RankBadge, cssColor } from "./ui.tsx";
 import ClickSpark from "./bits/ClickSpark.tsx";
 import Counter from "./bits/Counter.tsx";
 import DecryptedText from "./bits/DecryptedText.tsx";
 import StatusMark from "./bits/StatusMark.tsx";
-import type { Card, Seat, ViewState } from "../../shared/types.ts";
+import type { Card, RevealStep, Seat, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
 import { sfx, unlockAudio } from "../lib/sound.ts";
 import { buzz } from "../lib/haptics.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { celebrate } from "../lib/celebrate.ts";
+import "../styles/stage.css";
 
 // The game's pieces: boards to rank and pick, the reveal, scores and the connection
 // banner. They pull in the React Bits components and Motion, so only game
@@ -85,6 +85,23 @@ function useLetterKeys(board: Card[], onKey: (card: Card) => void, enabled: bool
   }, [board, enabled]);
 }
 
+/**
+ * A lock-in button sends once: a second tap would only get "already sealed" back.
+ * It comes back after a few seconds in case the message never reached the server
+ * (the phone was reconnecting), and on every new board.
+ */
+function useSendOnce(board: Card[]): [boolean, () => void] {
+  const [sending, setSending] = useState(false);
+  const key = board.map((c) => c.id).join();
+  useEffect(() => setSending(false), [key]);
+  useEffect(() => {
+    if (!sending) return;
+    const id = setTimeout(() => setSending(false), 3_000);
+    return () => clearTimeout(id);
+  }, [sending]);
+  return [sending, () => setSending(true)];
+}
+
 export function RankBoard({
   board,
   onSeal,
@@ -101,6 +118,7 @@ export function RankBoard({
   const [order, setOrder] = useState<string[]>([]);
   const [coal, setCoal] = useState<string>();
   const [coalMode, setCoalMode] = useState(false);
+  const [sending, markSent] = useSendOnce(board);
   useEffect(() => {
     setOrder([]);
     setCoal(undefined);
@@ -195,8 +213,9 @@ export function RankBoard({
         <button
           type="button"
           className="btn btn-primary btn-big"
-          disabled={!ready || disabled}
+          disabled={!ready || disabled || sending}
           onClick={() => {
+            markSent();
             sfx.rustle();
             buzz("lock");
             onSeal({ first: order[0]!, second: order[1]!, third: order[2]!, ...(coal ? { coal } : {}) });
@@ -228,6 +247,7 @@ export function PickBoard({
   meta?: ReactNode;
 }) {
   const [choice, setChoice] = useState<string>();
+  const [sending, markSent] = useSendOnce(board);
   useEffect(() => setChoice(undefined), [board.map((c) => c.id).join()]);
   const choose = (id: string) => {
     unlockAudio();
@@ -268,8 +288,9 @@ export function PickBoard({
         <button
           type="button"
           className="btn btn-primary btn-big"
-          disabled={!choice || disabled}
+          disabled={!choice || disabled || sending}
           onClick={() => {
+            markSent();
             sfx.rustle();
             buzz("lock");
             onSeal(choice!);
@@ -359,64 +380,159 @@ export function WhoSealed({ view, names }: { view: ViewState; names: Map<string,
   );
   const giftee = names.get(turn.gifteeId);
   const gifteeDone = turn.locked.includes(turn.gifteeId);
+  const done = guessers.filter((s) => turn.locked.includes(s.id) || (s.kind === "tinsel" && !!turn.elfSeal)).length + (gifteeDone ? 1 : 0);
+  const total = guessers.length + (giftee?.kind === "human" ? 1 : 0);
   return (
-    <ul className="who-sealed" aria-label="Who has sealed">
-      {giftee && giftee.kind === "human" && (
-        <li className={gifteeDone ? "is-done" : undefined}>
-          <span className="who-mark">{gifteeDone ? <RankBadge rank={1} /> : <EmptyDot size={32} />}</span>
-          <span>
-            {giftee.name}
-            <small>{gifteeDone ? "ranked" : "ranking…"}</small>
-          </span>
-        </li>
-      )}
-      {guessers.map((seat) => {
-        const sealed = turn.locked.includes(seat.id) || (seat.kind === "tinsel" && !!turn.elfSeal);
-        return (
-          <li key={seat.id} className={sealed ? "is-done" : undefined}>
-            <span className="who-mark">{sealed ? <Avatar seat={seat} size={32} colors={colors} /> : <EmptyDot size={32} />}</span>
-            <span>
-              {seat.name}
-              <small>{sealed ? "locked in" : !seat.connected && seat.kind === "human" ? "away" : "picking…"}</small>
+    <section className="rail" aria-labelledby="rail-title">
+      <header className="rail-head">
+        <h2 id="rail-title">Locked in</h2>
+        <span className="rail-count">
+          {done} of {total}
+        </span>
+      </header>
+      <ul className="rail-list" aria-label="Who has locked in">
+        {giftee && giftee.kind === "human" && (
+          <li className={`rail-row is-giftee${gifteeDone ? " is-done" : ""}`}>
+            <span className="rail-avatar">
+              <Avatar seat={giftee} size={40} colors={colors} />
+              {gifteeDone && <span className="rail-check"><Icon name="copied" size={12} stroke="bold" /></span>}
             </span>
+            <span className="rail-text">
+              <span className="rail-name">{giftee.name}</span>
+              <small>Giftee</small>
+            </span>
+            <span className="rail-state">{gifteeDone ? "Ranked" : <Typing label="ranking" />}</span>
           </li>
-        );
-      })}
-    </ul>
+        )}
+        {guessers.map((seat) => {
+          const sealed = turn.locked.includes(seat.id) || (seat.kind === "tinsel" && !!turn.elfSeal);
+          const away = !seat.connected && seat.kind === "human";
+          return (
+            <li key={seat.id} className={`rail-row${sealed ? " is-done" : ""}${away ? " is-away" : ""}`}>
+              <span className="rail-avatar">
+                <Avatar seat={seat} size={40} colors={colors} />
+                {sealed && <span className="rail-check"><Icon name="copied" size={12} stroke="bold" /></span>}
+              </span>
+              <span className="rail-text">
+                <span className="rail-name">{seat.name}</span>
+                <small>{seat.kind === "tinsel" ? "The AI elf" : seat.kind === "human" ? "Guessing" : "Helper elf"}</small>
+              </span>
+              <span className="rail-state">{sealed ? "Locked" : away ? "Away" : <Typing label="picking" />}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
-export function TimerRing({ remainingMs, totalMs = 30_000, paused }: { remainingMs?: number; totalMs?: number; paused?: boolean }) {
+/** Three dots that bounce in turn: someone is still choosing. */
+function Typing({ label }: { label: string }) {
+  return (
+    <span className="typing" role="img" aria-label={`Still ${label}`}>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/**
+ * Counts down from the server's `remainingMs` on this device's clock, and
+ * calls `onSecond` each time the whole second changes.
+ */
+function useCountdown(remainingMs: number | undefined, paused: boolean | undefined, onSecond?: (secs: number) => void): number | undefined {
   const [left, setLeft] = useState(remainingMs);
   const base = useRef({ at: performance.now(), ms: remainingMs });
+  const latest = useRef(onSecond);
+  latest.current = onSecond;
   useEffect(() => {
     base.current = { at: performance.now(), ms: remainingMs };
     setLeft(remainingMs);
   }, [remainingMs]);
   useEffect(() => {
     if (paused || remainingMs === undefined) return;
-    let lastWhole = Math.ceil((remainingMs ?? 0) / 1000);
+    let lastWhole = Math.ceil(remainingMs / 1000);
     const id = setInterval(() => {
       const ms = Math.max(0, (base.current.ms ?? 0) - (performance.now() - base.current.at));
       setLeft(ms);
       const whole = Math.ceil(ms / 1000);
-      if (whole !== lastWhole && whole <= 10 && whole > 0) sfx.tick();
+      if (whole !== lastWhole) latest.current?.(whole);
       lastWhole = whole;
     }, 200);
     return () => clearInterval(id);
   }, [paused, remainingMs]);
+  return left;
+}
+
+/** How long the current clock runs in total, for the ring and the bar. */
+export const clockTotal = (kind?: string) => (kind === "grace" ? 15_000 : 30_000);
+
+export function TimerRing({
+  remainingMs,
+  totalMs = 30_000,
+  paused,
+  big,
+}: {
+  remainingMs?: number;
+  totalMs?: number;
+  paused?: boolean;
+  /** The TV's clock, readable from the sofa. */
+  big?: boolean;
+}) {
+  const left = useCountdown(remainingMs, paused, (whole) => {
+    if (whole <= 10 && whole > 0) sfx.tick();
+  });
   if (left === undefined) return null;
   const secs = Math.ceil(left / 1000);
   const r = 30;
   const c = 2 * Math.PI * r;
   const frac = Math.max(0, Math.min(1, left / totalMs));
   return (
-    <div className={`timer${secs <= 10 ? " is-urgent" : ""}`} role="timer" aria-label={paused ? "Clock paused" : `${secs} seconds left`}>
+    <div
+      className={`timer${big ? " is-big" : ""}${secs <= 10 ? " is-urgent" : ""}${paused ? " is-paused" : ""}`}
+      role="timer"
+      aria-label={paused ? "Clock paused" : `${secs} seconds left`}
+    >
       <svg viewBox="0 0 72 72" aria-hidden="true">
         <circle cx="36" cy="36" r={r} className="timer-track" />
         <circle cx="36" cy="36" r={r} className="timer-left" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
       </svg>
-      <span className="timer-secs">{paused ? <Icon name="pause" size={22} filled label="Paused" /> : secs}</span>
+      <span className="timer-secs">{paused ? <Icon name="pause" size={big ? 32 : 22} filled label="Paused" /> : secs}</span>
+    </div>
+  );
+}
+
+/** The phone's clock: a thin bar under the title that empties, red for the last ten seconds. */
+export function TimerBar({ remainingMs, totalMs = 30_000, paused }: { remainingMs?: number; totalMs?: number; paused?: boolean }) {
+  const left = useCountdown(remainingMs, paused);
+  if (left === undefined) return null;
+  const secs = Math.ceil(left / 1000);
+  const frac = Math.max(0, Math.min(1, left / totalMs));
+  return (
+    <div className={`timer-bar${secs <= 10 ? " is-urgent" : ""}`} role="timer" aria-label={paused ? "Clock paused" : `${secs} seconds left`}>
+      <span className="timer-bar-track" aria-hidden="true">
+        <span className="timer-bar-fill" style={{ transform: `scaleX(${frac})` }} />
+      </span>
+      <span className="timer-bar-secs" aria-hidden="true">
+        {paused ? "Paused" : `${secs}s`}
+      </span>
+    </div>
+  );
+}
+
+/** Which turn this is, as a row of segments: done, now and still to come. */
+export function TurnProgress({ index, count, noun = "Turn" }: { index: number; count: number; noun?: string }) {
+  return (
+    <div className="turn-progress">
+      <span className="turn-progress-label">
+        {noun} {Math.min(index + 1, count)} of {count}
+      </span>
+      <ol className="turn-dots" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i} className={i < index ? "is-done" : i === index ? "is-now" : undefined} />
+        ))}
+      </ol>
     </div>
   );
 }
@@ -598,6 +714,16 @@ export function RevealTheatre({
       </CatalogPage>
 
       <div className="reveal-side">
+        <Spotlight
+          step={visible[visible.length - 1]}
+          index={shown}
+          total={total}
+          cardById={cardById}
+          seatOf={(id) => names.get(id)}
+          nameOf={nameOf}
+          colors={colors}
+          gifteeName={gifteeName}
+        />
         <ol className="reveal-list" aria-live="polite">
           {visible.map((step, i) => {
             const cards = step.cardIds.map((id) => cardById.get(id)).filter(Boolean) as Card[];
@@ -683,47 +809,218 @@ export function RevealTheatre({
   );
 }
 
+/**
+ * The mark that just landed, large: what it was, the gift, who guessed it and
+ * the points. The list below keeps the whole story; this is what the room reads.
+ * Hidden from screen readers, because the list announces the same step.
+ */
+function Spotlight({
+  step,
+  index,
+  total,
+  cardById,
+  seatOf,
+  nameOf,
+  colors,
+  gifteeName,
+}: {
+  step?: RevealStep;
+  index: number;
+  total: number;
+  cardById: Map<string, Card>;
+  seatOf: (id: string) => Seat | undefined;
+  nameOf: (id: string) => string;
+  colors: Map<string, AvatarColor>;
+  gifteeName: string;
+}) {
+  if (!step) {
+    return (
+      <div className="spotlight is-waiting" aria-hidden="true">
+        <span className="spotlight-badge">
+          <Icon name="gift" size={28} />
+        </span>
+        <span className="spotlight-text">
+          <span className="spotlight-kicker">The reveal</span>
+          <span className="spotlight-name">Unwrapping {gifteeName === "you" ? "your" : `${gifteeName}'s`} ranking, worst first</span>
+        </span>
+      </div>
+    );
+  }
+  const cards = step.cardIds.map((id) => cardById.get(id)).filter(Boolean) as Card[];
+  const first = cards[0];
+  const scored = step.pickers.length > 0 && step.kind !== "miss";
+  const who =
+    step.pickers.length === 0
+      ? step.kind === "coal"
+        ? "Nobody fell for it"
+        : step.kind === "miss"
+          ? "Nobody picked these"
+          : "Nobody guessed this one"
+      : `${cap(joinNames(step.pickers.map(nameOf)))} ${step.kind === "miss" ? "guessed" : "picked"} ${cards.length > 1 ? "these" : "it"}`;
+  return (
+    <div className={`spotlight k-${step.kind}`} key={index} aria-hidden="true">
+      <span className="spotlight-photo">
+        {first && <GiftPhoto card={first} sizes="120px" />}
+        <span className="spotlight-badge">
+          {step.kind === "coal" ? (
+            <CoalGlyph size={36} />
+          ) : step.kind === "miss" ? (
+            <span className="miss-glyph">
+              <Icon name="miss" size={18} stroke="bold" />
+            </span>
+          ) : (
+            <RankGlyph rank={step.kind === "first" ? 1 : step.kind === "second" ? 2 : 3} size={36} />
+          )}
+        </span>
+      </span>
+      <span className="spotlight-text">
+        <span className="spotlight-kicker">
+          {STEP_TITLES[step.kind]}
+          <span className="spotlight-step">
+            {index} of {total}
+          </span>
+        </span>
+        <span className="spotlight-name">{cards.map((c) => c.name).join(", ")}</span>
+        <span className="spotlight-who">
+          {step.pickers.length > 0 && (
+            <span className="spotlight-dots">
+              {step.pickers.map((id) => {
+                const seat = seatOf(id);
+                return seat ? <Avatar key={id} seat={seat} size={24} colors={colors} /> : null;
+              })}
+            </span>
+          )}
+          {who}
+        </span>
+      </span>
+      {scored && <span className={`points-pill${step.points < 0 ? " is-minus" : ""}`}>{step.points > 0 ? `+${step.points}` : `−${Math.abs(step.points)}`}</span>}
+    </div>
+  );
+}
+
 // ── Scores ──────────────────────────────────────────────────────────────
 
-export function HumansVsElf({ humans, elf }: { humans: number; elf: number }) {
+/** Turns won, humans against Tinsel: two halves of one bar that push against each other. */
+export function HumansVsElf({ humans, elf, big }: { humans: number; elf: number; big?: boolean }) {
   const total = humans + elf;
   const pct = total === 0 ? 50 : (humans / total) * 100;
+  const lead = humans === elf ? "Level" : humans > elf ? "Humans lead" : "Tinsel leads";
   return (
-    <div className="vs" role="img" aria-label={`Turns won: humans ${humans}, elf ${elf}`}>
-      <span className="vs-side">
-        Humans <b>{humans}</b>
-      </span>
-      <span className="vs-track" aria-hidden="true">
+    <div className={`vs${big ? " is-big" : ""}`} role="img" aria-label={`Turns won: humans ${humans}, Tinsel ${elf}`}>
+      <div className="vs-row" aria-hidden="true">
+        <span className="vs-side is-humans">
+          <span className="vs-label">Humans</span>
+          <b>{humans}</b>
+        </span>
+        <span className="vs-lead">{lead}</span>
+        <span className="vs-side is-elf">
+          <b>{elf}</b>
+          <span className="vs-label">
+            Tinsel <TinselSeal size={big ? 28 : 22} />
+          </span>
+        </span>
+      </div>
+      <span className={`vs-track${total === 0 ? " is-empty" : ""}`} aria-hidden="true">
         <span className="vs-fill" style={{ width: `${pct}%` }} />
-      </span>
-      <span className="vs-side">
-        <b>{elf}</b> Tinsel <TinselSeal size={24} />
       </span>
     </div>
   );
 }
 
-export function Scoreboard({ view, mySeatId }: { view: ViewState; mySeatId?: string }) {
+/**
+ * Everyone's points, highest first. `deltas` (this turn's points) adds a chip
+ * per row and counts each score up from where it was; `bars` draws each total
+ * as a bar against the leader's.
+ */
+export function Scoreboard({
+  view,
+  mySeatId,
+  deltas,
+  bars,
+}: {
+  view: ViewState;
+  mySeatId?: string;
+  deltas?: ReadonlyMap<string, number>;
+  bars?: boolean;
+}) {
+  const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
+  const rows = view.seats
+    .filter((s) => s.kind !== "nani")
+    .map((s) => ({ seat: s, pts: view.scores[s.id] ?? 0, delta: deltas?.get(s.id) ?? 0 }))
+    .sort((a, b) => b.pts - a.pts);
+  const top = Math.max(1, ...rows.map((r) => r.pts));
+  // Scores start where they were before this turn, then count up once the board is on screen.
+  const [settled, setSettled] = useState(!deltas);
+  useEffect(() => {
+    if (settled) return;
+    const id = setTimeout(() => setSettled(true), 450);
+    return () => clearTimeout(id);
+  }, [settled]);
+  return (
+    <ol className={`scoreboard${bars ? " has-bars" : ""}`} aria-label="Scores">
+      {rows.map(({ seat, pts, delta }, i) => (
+        <li key={seat.id} className={`${seat.id === mySeatId ? "is-you" : ""}${i === 0 && pts > 0 ? " is-top" : ""}`.trim() || undefined}>
+          <span className="score-pos">{i + 1}</span>
+          <Avatar seat={seat} size={bars ? 40 : 30} colors={colors} />
+          <span className="score-name">
+            <span className="score-name-text">{seat.id === mySeatId ? <YouMark>{seat.name} (you)</YouMark> : seat.name}</span>
+            {seat.kind !== "human" && <small>{seat.kind === "tinsel" ? "the AI elf" : "helper elf"}</small>}
+            {bars && (
+              <span className="score-bar" aria-hidden="true">
+                <span className={`score-bar-fill${seat.kind === "tinsel" ? " is-tinsel" : ""}`} style={{ width: `${((settled ? pts : pts - delta) / top) * 100}%` }} />
+              </span>
+            )}
+          </span>
+          {deltas && (
+            <span className={`delta${delta > 0 ? " is-plus" : delta < 0 ? " is-minus" : ""}`}>
+              {delta > 0 ? `+${delta}` : delta < 0 ? `−${Math.abs(delta)}` : "±0"}
+            </span>
+          )}
+          <span className="score-pts">
+            <Counter value={settled ? pts : pts - delta} fontSize={bars ? 28 : 22} textColor="currentColor" tabular motionBlur={false} fontWeight={800} intro={false} />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Each seat's points from the turn just revealed, the Beat-the-Elf bonus included. */
+export function turnDeltas(view: ViewState): ReadonlyMap<string, number> | undefined {
+  const reveal = view.turn?.reveal;
+  if (!reveal) return undefined;
+  // A Map, not an object keyed by seat id: ids come over the socket.
+  return new Map(view.seats.map((seat) => [seat.id, (reveal.points[seat.id] ?? 0) + (reveal.elfBeaters.includes(seat.id) ? 1 : 0)]));
+}
+
+/** The finale's top three on steps: 2nd, 1st, 3rd, the way a podium stands. */
+export function Podium({ view }: { view: ViewState }) {
   const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   const rows = view.seats
     .filter((s) => s.kind !== "nani")
     .map((s) => ({ seat: s, pts: view.scores[s.id] ?? 0 }))
-    .sort((a, b) => b.pts - a.pts);
+    .sort((a, b) => b.pts - a.pts)
+    .slice(0, 3);
+  const order = [rows[1], rows[0], rows[2]];
   return (
-    <ol className="scoreboard" aria-label="Scores">
-      {rows.map(({ seat, pts }, i) => (
-        <li key={seat.id} className={seat.id === mySeatId ? "is-you" : undefined}>
-          <span className="score-pos">{i + 1}</span>
-          <Avatar seat={seat} size={30} colors={colors} />
-          <span className="score-name">
-            {seat.id === mySeatId ? <YouMark>{seat.name} (you)</YouMark> : seat.name}
-            {seat.kind !== "human" && <small>{seat.kind === "tinsel" ? "the AI elf" : "helper elf"}</small>}
-          </span>
-          <span className="score-pts">
-            <Counter value={pts} fontSize={22} textColor="currentColor" tabular motionBlur={false} fontWeight={800} />
-          </span>
-        </li>
-      ))}
+    <ol className="podium" aria-label="Top three">
+      {order.map((row, i) => {
+        if (!row) return <li key={i} className="podium-empty" aria-hidden="true" />;
+        const place = i === 1 ? 1 : i === 0 ? 2 : 3;
+        return (
+          <li key={row.seat.id} className={`podium-step p${place}`} style={{ order: i }} value={place}>
+            <Avatar seat={row.seat} size={place === 1 ? 88 : 64} colors={colors} />
+            <span className="podium-name">{row.seat.name}</span>
+            <span className="podium-pts">
+              {row.pts} {row.pts === 1 ? "point" : "points"}
+            </span>
+            <span className="podium-block" aria-hidden="true">
+              {place}
+            </span>
+            <span className="sr-only">Place {place}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -737,6 +1034,22 @@ export function QR({ text }: { text: string }) {
     void QRCode.toString(text, { type: "svg", margin: 0, color: { dark, light: "#ffffff" }, errorCorrectionLevel: "M" }).then(setSvg);
   }, [text]);
   return <div className="qr" role="img" aria-label={`QR code for ${text}`} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+/**
+ * The game moved to another tab or device (close code 4001). Nothing is lost
+ * and nothing is cleared: "Play here instead" takes the seat back.
+ */
+export function ElsewhereNotice({ onTakeOver }: { onTakeOver: () => void }) {
+  return (
+    <section className="page notice">
+      <h1>Open in another tab</h1>
+      <p className="dim">This game is playing in another tab or on another device. You can carry on there, or move it back here.</p>
+      <button type="button" className="btn btn-primary" onClick={onTakeOver}>
+        Play here instead
+      </button>
+    </section>
+  );
 }
 
 export function ConnectionBanner({
@@ -771,6 +1084,19 @@ export function ConnectionBanner({
         {onResume && (
           <button type="button" className="btn btn-small" onClick={onResume}>
             <Icon name="play" size={16} /> Resume
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (status === "offline") {
+    return (
+      <div className="banner banner-resting" role="alert">
+        <Icon name="warning" size={20} />
+        <span className="banner-text">Lost the connection to the game. Your seat is kept for a while.</span>
+        {onResume && (
+          <button type="button" className="btn btn-small" onClick={onResume}>
+            <Icon name="restart" size={16} /> Try again
           </button>
         )}
       </div>

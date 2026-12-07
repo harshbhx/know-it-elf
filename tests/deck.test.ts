@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Lucide from "lucide-react";
-import { DECK, SLOT_MIX, buildBoard, candidates, soloBoard, NANI, bandLabel } from "../shared/deck.ts";
+import { DECK, SLOT_MIX, buildBoard, candidates, soloBoard, bandLabel } from "../shared/deck.ts";
+import { NANI_RANKING } from "../shared/nani.ts";
 import { SLOTS, type Region, type Tier } from "../shared/types.ts";
 
 const BRANDS = /amazon|flipkart|netflix|spotify|starbucks|apple|samsung|nike|adidas|polaroid|kindle|ikea|lego|zomato|swiggy|myntra|uber|airbnb/i;
@@ -74,7 +75,7 @@ describe("deck", () => {
       }
     }
     const nani = soloBoard(2).map((c) => c.id);
-    const r = NANI.ranking;
+    const r = NANI_RANKING;
     for (const id of [r.first, r.second, r.third, r.coal!]) expect(nani).toContain(id);
   });
 

@@ -3,8 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as hub from "../netlify/server/hub.ts";
 import { networkKey } from "../netlify/server/limits.ts";
-import { memoryKV, setKV } from "../netlify/server/store.ts";
-import type { ServerMessage } from "../shared/types.ts";
+import { keys, memoryKV, setKV, type KV } from "../netlify/server/store.ts";
+import type { RoomState, ServerMessage, ViewState } from "../shared/types.ts";
 
 class FakeSocket implements hub.SocketLike {
   readyState = 1;
@@ -34,6 +34,15 @@ class FakeSocket implements hub.SocketLike {
 
   welcome() {
     return this.sent.find((m): m is Extract<ServerMessage, { t: "welcome" }> => m.t === "welcome");
+  }
+
+  /** The newest view this socket was sent. */
+  view(): ViewState | undefined {
+    for (let i = this.sent.length - 1; i >= 0; i--) {
+      const m = this.sent[i]!;
+      if (m.t === "state" || m.t === "welcome") return m.state;
+    }
+    return undefined;
   }
 }
 
@@ -183,5 +192,147 @@ describe("hub defences", () => {
   it("doesn't put the AI's error text in the public stats", async () => {
     const stats = await hub.statsSnapshot();
     expect(stats.ai).not.toHaveProperty("lastError");
+  });
+});
+
+interface SavedSnapshot {
+  reason: string;
+  net?: string;
+  state: RoomState;
+}
+
+/** A party of three on phones and a TV, in picking: the giftee has ranked, one giver has picked, one hasn't. */
+async function partyMidPicking() {
+  const { code, hostToken } = await hub.createPartyRoom();
+  const tv = connect("192.0.2.1");
+  tv.receive({ t: "hello", role: "tv", room: code, hostToken });
+  await tick();
+  const phones: FakeSocket[] = [];
+  for (const [i, name] of ["Asha", "Ben", "Cara"].entries()) {
+    const phone = connect(`192.0.2.${i + 2}`);
+    phone.receive({ t: "hello", role: "player", room: code, name });
+    await tick();
+    phones.push(phone);
+  }
+  tv.receive({ t: "start" });
+  await tick();
+  await tick();
+  const view = tv.view()!;
+  expect(view.phase).toBe("picking");
+  const turn = view.turn!;
+  const [a, b, c] = turn.board.map((card) => card.id);
+  const seatOf = (phone: FakeSocket) => phone.welcome()!.seatId;
+  const giftee = phones.find((p) => seatOf(p) === turn.gifteeId)!;
+  const givers = phones.filter((p) => p !== giftee);
+  giftee.receive({ t: "rank", first: a, second: b, third: c });
+  givers[0]!.receive({ t: "pick", cardId: a });
+  await tick();
+  return { code, tv, phones, givers, seatOf };
+}
+
+describe("restarts and races (audit fixes)", () => {
+  let store: KV;
+  beforeEach(() => {
+    store = memoryKV();
+    setKV(store);
+    hub.resetForTests();
+  });
+  afterEach(() => {
+    hub.resetForTests();
+    setKV(undefined);
+  });
+
+  it("saves a real shutdown as it was: the game doesn't play on while the sockets close", async () => {
+    const { code, tv, phones, givers, seatOf } = await partyMidPicking();
+    await hub.shutdown();
+    for (const socket of [tv, ...phones]) expect(socket.closed?.code).toBe(1012);
+    await tick();
+    const snap = (await store.getJSON<SavedSnapshot>(keys.snapshot(code)))!;
+    expect(snap.reason).toBe("shutdown");
+    expect(snap.state.phase).toBe("picking");
+    // The giver who hadn't picked still gets to, after the restart.
+    expect(snap.state.turns[0]!.locked).not.toContain(seatOf(givers[1]!));
+  });
+
+  it("drops a tap made while a drill is saving, instead of acknowledging it and losing it", async () => {
+    const slow: KV = {
+      ...store,
+      kind: "memory",
+      getJSON: (key) => store.getJSON(key),
+      delete: (key) => store.delete(key),
+      setJSON: async (key, value) => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        await store.setJSON(key, value);
+      },
+    };
+    setKV(slow);
+    const player = connect();
+    player.receive({ t: "hello", role: "solo" });
+    await tick();
+    await tick();
+    const { room, seatToken } = player.welcome()!;
+    const [a, b, c] = player.view()!.turn!.board.map((card) => card.id);
+    player.receive({ t: "drill" });
+    player.receive({ t: "rank", first: a, second: b, third: c });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(player.closed?.code).toBe(1012);
+    expect(player.view()!.you?.locked).toBe(false);
+    const back = connect();
+    back.receive({ t: "hello", role: "player", room, seatToken });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(back.welcome()!.state.you?.locked).toBe(false);
+  });
+
+  it("keeps a solo game's network through a drill, so its share of AI calls still applies", async () => {
+    const player = connect("198.51.100.20");
+    player.receive({ t: "hello", role: "solo" });
+    await tick();
+    const { room } = player.welcome()!;
+    player.receive({ t: "drill" });
+    await tick();
+    const snap = (await store.getJSON<SavedSnapshot>(keys.snapshot(room)))!;
+    expect(snap.net).toBe(networkKey("198.51.100.20"));
+  });
+
+  it("ignores a name or line that isn't text, and leaves no empty room behind", async () => {
+    const player = connect();
+    player.receive({ t: "hello", role: "solo", name: { bad: true }, line: 42 });
+    await tick();
+    expect(player.errors()).toEqual([]);
+    expect(player.welcome()).toBeTruthy();
+    expect(hub.roomCount()).toBe(1);
+  });
+
+  it("won't let a solo player remove a seat", async () => {
+    const player = connect();
+    player.receive({ t: "hello", role: "solo" });
+    await tick();
+    player.receive({ t: "kick", seatId: "you" });
+    await tick();
+    expect(player.errors()).toContain("not-host");
+    expect(player.closed).toBeUndefined();
+  });
+
+  it("binds a socket once even if it says hello twice", async () => {
+    const { code } = await hub.createPartyRoom();
+    const phone = connect();
+    phone.receive({ t: "hello", role: "player", room: code, name: "One" });
+    phone.receive({ t: "hello", role: "player", room: code, name: "Two" });
+    await tick();
+    expect(phone.sent.filter((m) => m.t === "welcome")).toHaveLength(1);
+    expect(phone.errors()).toContain("already-joined");
+    expect(phone.view()!.seats.filter((s) => s.kind === "human")).toHaveLength(1);
+  });
+
+  it("ignores a doubled Next, so the scores always show", async () => {
+    const { tv, givers } = await partyMidPicking();
+    givers[1]!.receive({ t: "pick", cardId: tv.view()!.turn!.board[1]!.id });
+    await tick();
+    expect(tv.view()!.phase).toBe("reveal");
+    const turn = tv.view()!.turnIndex;
+    tv.receive({ t: "next", phase: "reveal", turn });
+    tv.receive({ t: "next", phase: "reveal", turn });
+    await tick();
+    expect(tv.view()!.phase).toBe("scores");
   });
 });

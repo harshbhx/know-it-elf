@@ -7,9 +7,13 @@ Everything we thought could go wrong at a real party, what the game does about i
 | Situation | What happens | Code | Checked by |
 |---|---|---|---|
 | A phone locks or the tab sleeps mid-turn | The socket closes and the seat is marked offline. The game doesn't wait for an offline giver. When the screen wakes, the client reconnects at once with its seat token and gets the same seat and its sealed pick back. | `socket.ts` wake handlers, `hub.detach`/`bind`, `engine.waitingFor` | unit "never waits for a disconnected giver", chaos 1 |
-| Wi-Fi drops for a few seconds | Reconnects with backoff (250 ms doubling to 4 s, 12 tries, about 35 s), then shows an offline banner with a retry button | `socket.ts scheduleRetry` | chaos 2 |
+| Wi-Fi drops for a few seconds | Reconnects with backoff (250 ms doubling to 4 s, 12 tries, about 35 s), then shows an offline banner with a retry button | `socket.ts scheduleRetry`, `ConnectionBanner` | chaos 2 |
+| The socket dies silently (Wi-Fi to mobile data) | No pong within 6 s: the client lets the socket go and reconnects at once, without waiting the minute a browser can take to report the close | `socket.ts` heartbeat | |
+| A reconnect is refused (the room is gone after a restart) | The screen says the room has closed instead of retrying every few seconds | `socket.ts` (`welcomed`) | |
 | The socket is dead but the browser hasn't noticed | Ping every 10 s; no pong within 6 s closes the socket and reconnects | `socket.ts` ping timer | chaos 2 |
-| The same seat is opened in two tabs or on two devices | The newest connection wins; the older one gets close code 4001 and a "this game is open somewhere else" message, without a retry loop | `hub.bind`, `socket.ts` | chaos 4 |
+| The same seat is opened in two tabs or on two devices | The newest connection wins; the older one gets close code 4001 and an "Open in another tab" screen with a "Play here instead" button, without a retry loop. Nothing is cleared, so either tab can take the seat back | `hub.bind`, `socket.ts`, `ElsewhereNotice` | chaos 4 |
+| A button is tapped twice (Next, Lock in) | "Next" carries the phase and turn it was pressed on, and the server ignores a stale one, so a double tap can't skip the scores. Lock-in buttons send once per board | `hub` `next`, `useSendOnce` | unit "ignores a doubled Next" |
+| The host taps "Skip to scores" | Phones show their result at once instead of waiting for the unwrapping they skipped | `Join.tsx PhoneResult` | |
 | The TV refreshes | It reconnects as host with the host token saved for that room | `Host.tsx`, `hub.hello` | chaos 5 |
 | Someone opens the host link on another device | "This screen isn't the host" with a button to join as a player instead | `Host.tsx` | chaos 5 |
 | Everyone leaves the room | The clock freezes and the room is checkpointed. It resumes when someone returns, with at least 5 s left. | `hub.detach`, `engine.resumeTimer` | unit "never resumes with less than five seconds" |
@@ -113,10 +117,10 @@ Everything we thought could go wrong at a real party, what the game does about i
 
 | Situation | What happens | Code | Checked by |
 |---|---|---|---|
-| `localStorage` is blocked (private mode, in-app browsers) | Storage helpers never throw; the game works, but a reload loses the seat | `lib/storage.ts` | |
+| `localStorage` is blocked (private mode, in-app browsers) | Storage helpers never throw and keep values in memory instead, so hosting works and a reconnect or restart drill keeps the seat; only a reload loses it | `lib/storage.ts` | |
 | A saved session older than 3 hours | Ignored | `lib/storage.ts` | |
 | The TV screen wants to sleep | A screen wake lock is held, and re-acquired when the tab is visible again | `socket.ts useWakeLock` | |
-| Sound before any tap (autoplay rules) | Audio unlocks on the first tap; mute is remembered | `lib/sound.ts` | |
+| Sound before any tap (autoplay rules) | Audio unlocks on the first tap or key press anywhere (so a refreshed TV still chimes), and resumes after iOS interrupts it; mute is remembered | `lib/sound.ts` | |
 | Reduced motion | Animations are turned off | `styles/app.css` | |
 | An unknown URL | The "Lost in the workshop" page with a 404 status | `404.html`, `App.tsx` | `curl` in TESTING |
 | A narrow phone (360 px) | Layouts stack; tap targets stay at least 44 px | `styles/app.css` | tour (390 px) |

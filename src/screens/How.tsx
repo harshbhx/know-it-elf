@@ -59,9 +59,12 @@ export function How() {
         </p>
       </header>
 
-      <section className="page spec" aria-labelledby="live-title" aria-live="polite">
+      {/* Not a live region: the numbers change every few seconds and would be read out each time. */}
+      <section className="page spec" aria-labelledby="live-title">
         <h2 id="live-title">Live from the server</h2>
-        {failed && !stats && <p className="banner">Can't reach the server right now. These numbers will fill in when it's back.</p>}
+        <div role="status">
+          {failed && !stats && <p className="banner">Can't reach the server right now. These numbers will fill in when it's back.</p>}
+        </div>
         <dl className="spec-grid">
           <Spec
             k="Rooms open now"

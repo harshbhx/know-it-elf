@@ -1,7 +1,8 @@
 // The game engine: pure functions over RoomState. No I/O, no timers.
 // The server owns sockets, timers and the AI; it calls these functions and
 // re-schedules whatever `state.timer` says after every change.
-import { NANI, bandLabel, buildBoard, soloBoard } from "./deck.ts";
+import { NANI, bandLabel, buildBoard, getItem, soloBoard } from "./deck.ts";
+import { NANI_RANKING } from "./nani.ts";
 import {
   ARCHETYPES,
   archetypeFor,
@@ -169,6 +170,9 @@ export function removeSeat(state: RoomState, seatId: string, now: number): void 
   if (turn && state.phase === "picking") {
     if (turn.gifteeId === seatId) skipTurn(state, now);
     else maybeFinishPicking(state, now);
+  } else if (turn && state.phase === "board" && turn.gifteeId === seatId) {
+    // Tinsel was still choosing for someone who has gone: don't hold everyone for 45 s.
+    skipTurn(state, now);
   }
 }
 
@@ -226,13 +230,14 @@ function beginTurn(state: RoomState, index: number, now: number): void {
   }
   const turn: Turn = { index, gifteeId, board, picks: {}, locked: [] };
   if (gifteeId === ELF_IDS.nani) {
-    turn.ranking = { ...NANI.ranking };
+    turn.ranking = { ...NANI_RANKING };
     turn.locked.push(ELF_IDS.nani);
   }
   state.turns[index] = turn;
   state.turnIndex = index;
   state.graceUsed = false;
-  state.usedSubs.push(...board.map((card) => card.id));
+  // Remember kinds of gift ("drinkware"), not ids: the next board avoids repeating them.
+  state.usedSubs.push(...board.map((card) => getItem(card.id)?.sub ?? card.id));
   setPhase(state, "board", now);
   state.timer = { paused: false };
 }
@@ -314,7 +319,9 @@ export function applyElfDecision(
     seal: seal.hash(`${pickId}:${seal.salt}`),
     pick: pickId,
     salt: seal.salt,
-    read: decision.read.slice(0, 140),
+    // The read explains the elf's own #1. When the party handicap sealed another gift,
+    // that read would name the wrong one next to the seal, so say what happened instead.
+    read: (pickId === ranking[0] ? decision.read : OFF_NOTES_READ).slice(0, 140),
     source: decision.source,
   };
   if (turn.gifteeId !== ELF_IDS.tinsel) {
@@ -393,7 +400,8 @@ function maybeFinishPicking(state: RoomState, now: number): void {
   if (!turn || state.phase !== "picking") return;
   const gifteeReady = !!turn.ranking;
   const humanGivers = humans(state).filter((h) => h.id !== turn.gifteeId);
-  const giversDone = humanGivers.every((h) => turn.locked.includes(h.id) || !h.connected);
+  // In a party nobody waits for a phone that dropped; in solo the only giver is the player, so their board waits.
+  const giversDone = humanGivers.every((h) => turn.locked.includes(h.id) || (state.mode === "party" && !h.connected));
   if (gifteeReady && giversDone) finishPicking(state, now);
 }
 
@@ -404,6 +412,9 @@ export function skipTurn(state: RoomState, now: number): void {
   setPhase(state, "scores", now);
   state.timer = { paused: false, endsAt: now + 3_000, kind: "scores" };
 }
+
+/** Tinsel's line when the handicap made it seal something other than its own #1. */
+export const OFF_NOTES_READ = "Went against my own notes on this one. Call it elf intuition.";
 
 const POINTS = { first: 3, second: 2, third: 1 } as const;
 
@@ -538,7 +549,7 @@ function finale(state: RoomState, now: number): void {
 }
 
 export function computeAwards(state: RoomState): Award[] {
-  const people = state.seats.filter((s) => s.kind === "human");
+  const people = state.seats.filter((s) => s.kind === "human" && !state.left.includes(s.id));
   if (people.length === 0) return [];
   const played = state.turns.filter((t) => !t.skipped && t.points);
   const firsts = new Map<string, number>();
@@ -675,11 +686,20 @@ export function snapshotOf(state: RoomState, now: number): RoomState {
   return copy;
 }
 
-export function restoreRoom(snapshot: RoomState, reason: "shutdown" | "drill", now: number): RoomState {
+/**
+ * Brings a room back from its snapshot. A "checkpoint" (a room put away while
+ * nobody was in it) comes back quietly: it wasn't a restart, so there's no
+ * banner and the restart count stays put.
+ */
+export function restoreRoom(snapshot: RoomState, reason: "shutdown" | "drill" | "checkpoint", now: number): RoomState {
   const state = structuredClone(snapshot);
   for (const s of state.seats) if (s.kind === "human") s.connected = false;
   pauseTimer(state, now);
   if (!state.timer.paused && state.timer.endsAt === undefined) state.timer = { paused: true };
+  if (reason === "checkpoint") {
+    delete state.restored;
+    return state;
+  }
   state.restored = { at: now, reason };
   if (reason === "shutdown") state.restartsSurvived += 1;
   return state;

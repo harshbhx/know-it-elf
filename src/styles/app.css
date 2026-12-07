@@ -1414,42 +1414,6 @@ h3,
   font-variant-numeric: tabular-nums;
 }
 
-.vs {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  font-weight: 600;
-}
-
-.vs-side {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  white-space: nowrap;
-}
-
-.vs-side b {
-  font-size: 24px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.vs-track {
-  flex: 1;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--color-tinsel);
-}
-
-.vs-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-ink);
-  transition: width var(--motion-slow) var(--ease-standard);
-}
-
 .timer {
   position: relative;
   width: 72px;
@@ -1500,33 +1464,6 @@ h3,
 
 .tv-clock p {
   color: var(--color-body);
-}
-
-.who-sealed {
-  display: grid;
-  gap: var(--spacing-3);
-  list-style: none;
-}
-
-.who-sealed li {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  font-weight: 600;
-}
-
-.who-sealed li > span:last-child {
-  display: grid;
-}
-
-.who-sealed small {
-  color: var(--color-muted);
-  font-size: var(--text-body-sm);
-  font-weight: 400;
-}
-
-.who-mark {
-  display: inline-grid;
 }
 
 .notebook ul {
@@ -1668,20 +1605,6 @@ h3,
   list-style: none;
 }
 
-.seats li {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  animation: row-in var(--motion-medium) var(--ease-enter) both;
-}
-
-.seats li.is-away {
-  opacity: 0.5;
-}
-
 .seat-text {
   display: grid;
   flex: 1;
@@ -1716,44 +1639,6 @@ h3,
   display: grid;
   gap: var(--spacing-6);
   width: min(720px, 100%);
-}
-
-.finale-tv header {
-  display: grid;
-  gap: var(--spacing-4);
-  max-width: 760px;
-  margin-bottom: var(--spacing-8);
-}
-
-.finale-tv header p {
-  color: var(--color-body);
-}
-
-.awards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--spacing-4);
-  margin-bottom: var(--spacing-8);
-  padding: 0;
-  list-style: none;
-}
-
-.awards li {
-  display: grid;
-  justify-items: start;
-  gap: var(--spacing-2);
-  padding: var(--spacing-6);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-}
-
-.awards h2 {
-  margin-top: var(--spacing-2);
-  font: var(--font-weight-display-sm) var(--text-display-sm) / var(--leading-display-sm) var(--font-sans);
-}
-
-.award-who {
-  font-weight: 600;
 }
 
 .tv-drill {
@@ -1873,16 +1758,6 @@ h3,
   gap: var(--spacing-2);
   padding: 0;
   list-style: none;
-}
-
-.my-awards li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-full);
-  font-weight: 600;
 }
 
 /* ── Notices, waiting, finale, 404 ──────────────────────────────────── */
@@ -3151,6 +3026,11 @@ h3,
 }
 
 @media (max-width: 743px) {
+  /* iOS Safari zooms into any field under 16px when it's focused, and stays zoomed. */
+  .join-seg input {
+    font-size: var(--text-body-md);
+  }
+
   /* On a phone the pill is just the room code; the name is asked on /join. */
   .join-pill {
     grid-template-columns: minmax(0, 1fr) auto;

@@ -3,7 +3,7 @@ import type { ClientMessage, ViewState } from "../../shared/types.ts";
 import { Avatar } from "../art/Art.tsx";
 import { CoalMark, PlayerDot, RANK_WORDS, RankMark, TinselSeal, avatarColors, type AvatarColor } from "../components/Marks.tsx";
 import { GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
-import { ConnectionBanner, LEAD_MS, PickBoard, RankBoard, STEP_MS } from "../components/game.tsx";
+import { ConnectionBanner, ElsewhereNotice, LEAD_MS, PickBoard, RankBoard, STEP_MS, TimerBar, TurnProgress, clockTotal } from "../components/game.tsx";
 import { buzz } from "../lib/haptics.ts";
 import { Icon } from "../components/Icon.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
@@ -126,6 +126,13 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
     navigate("/join", true);
   };
 
+  if (game.elsewhere) {
+    return (
+      <Shell>
+        <ElsewhereNotice onTakeOver={game.retry} />
+      </Shell>
+    );
+  }
   if (game.fatal || game.bye) {
     return (
       <Shell>
@@ -157,7 +164,7 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
   const me = view.you?.seatId;
   const mySeat = me ? names.get(me) : undefined;
   return (
-    <Shell bare current="join">
+    <Shell bare current="join" stage>
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} onResume={game.retry} />
       <Toast message={game.error} onClose={game.clearError} />
       <header className="me-bar">
@@ -167,8 +174,8 @@ function PlayerGame({ room, name, line, onLeave }: { room: string; name: string;
           <small>Room {view.code}</small>
         </span>
         <span className="me-score" aria-label={`${me ? (view.scores[me] ?? 0) : 0} points`}>
-          {me ? (view.scores[me] ?? 0) : 0}
-          <small>points</small>
+          <b>{me ? (view.scores[me] ?? 0) : 0}</b>
+          <small>{(me ? (view.scores[me] ?? 0) : 0) === 1 ? "point" : "points"}</small>
         </span>
       </header>
       <PhoneBody view={view} me={me} names={names} colors={colors} send={game.send} onLeave={leave} />
@@ -197,11 +204,39 @@ function PhoneBody({
   const meta = `Turn ${view.turnIndex + 1} of ${view.turnCount}. ${view.bandLabel} each.`;
 
   if (view.phase === "lobby") {
+    const others = view.seats.filter((s) => s.kind === "human" && s.id !== me);
     return (
       <section className="page phone-card">
-        {mySeat && <PlayerDot seat={mySeat} colors={colors} size={72} />}
+        {mySeat && (
+          <span className="you-ring">
+            <PlayerDot seat={mySeat} colors={colors} size={88} />
+          </span>
+        )}
         <h1>You're in!</h1>
         <p className="dim">That's you for the game: your colour and initial. Watch the TV: the host starts when everyone has joined.</p>
+        <div className="phone-panel">
+          <p className="phone-panel-title">
+            {others.length === 0 ? "You're the first one here" : `${others.length + 1} players in the room`}
+          </p>
+          <ul className="avatar-stack" aria-label="Players in the room">
+            {mySeat && (
+              <li>
+                <PlayerDot seat={mySeat} colors={colors} size={40} label={`${mySeat.name} (you)`} />
+              </li>
+            )}
+            {others.map((s) => (
+              <li key={s.id}>
+                <PlayerDot seat={s} colors={colors} size={40} label={s.name} />
+              </li>
+            ))}
+            <li>
+              <TinselSeal size={40} title="Tinsel, the AI elf" />
+            </li>
+          </ul>
+          <p className="waiting-dots" role="status">
+            Waiting for the host to start
+          </p>
+        </div>
         <button type="button" className="btn-link" onClick={onLeave}>
           Leave this room
         </button>
@@ -213,12 +248,23 @@ function PhoneBody({
     const mine = (view.awards ?? []).filter((a) => a.seatId === me);
     return (
       <section className="page phone-card">
+        <span className="you-ring">{mySeat ? <PlayerDot seat={mySeat} colors={colors} size={72} /> : <TinselSeal size={72} />}</span>
         <h1>That's a wrap</h1>
+        <p className="dim">
+          You finished with {me ? (view.scores[me] ?? 0) : 0} {(me ? (view.scores[me] ?? 0) : 0) === 1 ? "point" : "points"}. Your wish card has your top three and what
+          everyone got wrong about you.
+        </p>
         {mine.length > 0 && (
           <ul className="my-awards">
             {mine.map((a) => (
               <li key={a.id}>
-                <Icon name="trophy" size={18} /> {a.title}
+                <span className="award-icon">
+                  <Icon name="trophy" size={18} />
+                </span>
+                <span>
+                  <b>{a.title}</b>
+                  <small>{a.detail}</small>
+                </span>
               </li>
             ))}
           </ul>
@@ -243,9 +289,10 @@ function PhoneBody({
   if (view.phase === "board") {
     return (
       <section className="page phone-card">
-        <TinselSeal size={56} />
+        <TurnProgress index={view.turnIndex} count={view.turnCount} />
+        {isGiftee || !giftee ? <TinselSeal size={72} /> : <span className="you-ring"><PlayerDot seat={giftee} colors={colors} size={72} /></span>}
         <h1>{isGiftee ? "Your turn. Get ready to rank." : `Next up: gifts for ${giftee?.name}`}</h1>
-        <p className="dim">Tinsel is sealing its guess…</p>
+        <p className="waiting-dots">Tinsel is sealing its guess</p>
       </section>
     );
   }
@@ -253,9 +300,14 @@ function PhoneBody({
     if (view.you?.locked) {
       const picked = turn.mine?.pick ? turn.board.findIndex((c) => c.id === turn.mine!.pick) : -1;
       return (
-        <section className="page phone-card">
-          <h1>Locked in</h1>
-          <p className="dim">Watch the TV for the reveal.</p>
+        <section className="page phone-card" role="status">
+          <span className="locked-mark" aria-hidden="true">
+            <Icon name="lock" size={28} stroke="bold" />
+          </span>
+          <h1 tabIndex={-1} ref={focusOnMount}>
+            Locked in
+          </h1>
+          <p className="dim">Nobody can see it until the reveal. Watch the TV.</p>
           {picked >= 0 && mySeat && (
             <div className="mini-tile">
               <GiftTile
@@ -273,6 +325,7 @@ function PhoneBody({
       return (
         <div className="phone-play">
           <h1 className="phone-title">Your turn: what would you want?</h1>
+          <TimerBar remainingMs={view.timer.remainingMs} paused={view.timer.paused} totalMs={clockTotal(view.timer.kind)} />
           <RankBoard board={turn.board} onSeal={(r) => send({ t: "rank", ...r })} title="Gifts for you" meta={meta} />
         </div>
       );
@@ -285,6 +338,7 @@ function PhoneBody({
             {giftee.name} said: <span>“{giftee.line}”</span>
           </p>
         )}
+        <TimerBar remainingMs={view.timer.remainingMs} paused={view.timer.paused} totalMs={clockTotal(view.timer.kind)} />
         <PickBoard
           board={turn.board}
           onSeal={(cardId) => send({ t: "pick", cardId })}
@@ -323,8 +377,9 @@ function PhoneBody({
     if (isGiftee) {
       return (
         <section className="page phone-card">
+          <TinselSeal size={72} />
           <h1>Your ranking is on the TV</h1>
-          <p className="dim">Tinsel just wrote you into its notebook.</p>
+          <p className="dim">Watch your friends find out how well they know you. Tinsel is writing you into its notebook.</p>
         </section>
       );
     }
@@ -338,7 +393,10 @@ function PhoneBody({
         buzzAs={pts === undefined ? undefined : pts > 0 ? "win" : pts < 0 ? "coal" : "tap"}
       >
         {(ready) => (
-          <section className="page phone-card" aria-live="polite">
+          <section
+            className={`page phone-card result${!ready ? " is-waiting" : pts === undefined ? "" : pts >= 3 ? " is-hit" : pts > 0 ? " is-close" : pts < 0 ? " is-coal" : " is-miss"}`}
+            aria-live="polite"
+          >
             <h1>
               {!ready
                 ? "Watch the TV"
@@ -377,8 +435,8 @@ function PhoneBody({
             )}
             {!ready && <p className="dim">Your pick comes out of its wrapping in a moment.</p>}
             {ready && pts !== undefined && (
-              <p className={`points big${pts < 0 ? " is-minus" : pts > 0 ? " is-plus" : ""}`}>
-                {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"}
+              <p className={`points-pill big${pts < 0 ? " is-minus" : pts > 0 ? "" : " is-zero"}`}>
+                {pts > 0 ? `+${pts}` : pts < 0 ? `−${Math.abs(pts)}` : "0"} {Math.abs(pts) === 1 ? "point" : "points"}
               </p>
             )}
             {ready && (
@@ -413,6 +471,14 @@ function PhoneBody({
  * the TV unwraps this player's pick), then `children(true)`, with a buzz.
  * The same tile stays on screen, so its wrapping comes off in place.
  */
+/**
+ * The lock-in button disappears when it's pressed, which would drop focus to the
+ * page. Move it to the confirmation instead. Module-level, so React calls it once.
+ */
+function focusOnMount(el: HTMLElement | null) {
+  el?.focus({ preventScroll: true });
+}
+
 function PhoneResult({
   revealAt,
   elapsed,
@@ -425,6 +491,8 @@ function PhoneResult({
   children: (ready: boolean) => React.ReactNode;
 }) {
   const [ready, setReady] = useState(() => elapsed >= revealAt);
+  // "Skip to scores" moves the phase on, and revealAt drops to 0: show the result straight away.
+  const shown = ready || elapsed >= revealAt;
   useEffect(() => {
     if (ready) return;
     const id = setTimeout(() => {
@@ -435,5 +503,5 @@ function PhoneResult({
     // Timed once per turn (the parent keys this by turn), so later views don't restart the clock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <>{children(ready)}</>;
+  return <>{children(shown)}</>;
 }

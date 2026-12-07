@@ -21,6 +21,8 @@ export interface GameConnection {
   error?: string;
   /** A fatal problem: the connection won't retry. */
   fatal?: string;
+  /** This seat (or the host screen) was opened in another tab or device, which now plays. */
+  elsewhere: boolean;
   bye?: string;
   send: (message: ClientMessage) => void;
   clearError: () => void;
@@ -38,6 +40,7 @@ export function useGame(options: {
   const [status, setStatus] = useState<Status>("connecting");
   const [error, setError] = useState<string>();
   const [fatal, setFatal] = useState<string>();
+  const [elsewhere, setElsewhere] = useState(false);
   const [bye, setBye] = useState<string>();
   const [restartedAt, setRestartedAt] = useState<number>();
   const ws = useRef<WebSocket | undefined>(undefined);
@@ -65,11 +68,10 @@ export function useGame(options: {
   const connect = useCallback(() => {
     if (stopped.current || napping.current) return;
     clearTimers();
-    try {
-      ws.current?.close();
-    } catch {
-      // ignore
-    }
+    // Unhook the old socket before closing it: a browser can take a minute to report a dead
+    // socket's close, and its late onclose must not touch the new socket's timers.
+    if (ws.current) drop(ws.current);
+    ws.current = undefined;
     const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
     let socket: WebSocket;
     try {
@@ -79,6 +81,8 @@ export function useGame(options: {
       return;
     }
     ws.current = socket;
+    /** Whether the server has said welcome on this socket: errors before that mean the hello failed. */
+    let welcomed = false;
     socket.onopen = () => {
       attempts.current = 0;
       socket.send(JSON.stringify(helloRef.current()));
@@ -86,9 +90,14 @@ export function useGame(options: {
         if (socket.readyState !== WebSocket.OPEN) return;
         socket.send(JSON.stringify({ t: "ping", at: Date.now() }));
         timers.current.pong ??= setTimeout(() => {
-          // No pong: the socket is dead even if the browser hasn't noticed.
+          // No pong: the socket is dead even if the browser hasn't noticed. Don't wait for the
+          // closing handshake (Chrome gives it 60 s): let it go and reconnect now.
           timers.current.pong = undefined;
-          socket.close();
+          if (ws.current !== socket) return;
+          drop(socket);
+          ws.current = undefined;
+          clearTimers();
+          scheduleRetry();
         }, 6_000);
       }, 10_000);
     };
@@ -105,6 +114,7 @@ export function useGame(options: {
         return;
       }
       if (message.t === "welcome") {
+        welcomed = true;
         setStatus("open");
         setFatal(undefined);
         welcomeRef.current?.(message);
@@ -120,7 +130,9 @@ export function useGame(options: {
         return;
       }
       if (message.t === "error") {
-        if (FATAL.has(message.code) && ws.current === socket && !stateRef.current) {
+        // A hello that fails is fatal even mid-game (the room is gone after a restart, say):
+        // retrying would only fail again every few seconds. After a welcome, it's a toast.
+        if (FATAL.has(message.code) && ws.current === socket && !welcomed) {
           stopped.current = true;
           setFatal(message.message);
           setStatus("closed");
@@ -137,8 +149,8 @@ export function useGame(options: {
       }
     };
     socket.onclose = (event) => {
-      clearTimers();
       if (ws.current !== socket) return;
+      clearTimers();
       if (napping.current) {
         setStatus("resting");
         return;
@@ -156,7 +168,7 @@ export function useGame(options: {
       if (event.code === 4001) {
         // This seat was opened in another tab or device.
         stopped.current = true;
-        setFatal("This game is open somewhere else (another tab or device).");
+        setElsewhere(true);
         setStatus("closed");
         return;
       }
@@ -172,6 +184,15 @@ export function useGame(options: {
       // onclose follows.
     };
   }, []);
+
+  function drop(socket: WebSocket) {
+    socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+    try {
+      socket.close();
+    } catch {
+      // ignore
+    }
+  }
 
   function scheduleRetry() {
     attempts.current += 1;
@@ -189,6 +210,7 @@ export function useGame(options: {
     napping.current = false;
     attempts.current = 0;
     setFatal(undefined);
+    setElsewhere(false);
     connect();
   }, [connect]);
 
@@ -241,7 +263,8 @@ export function useGame(options: {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", wake);
       window.removeEventListener("online", wake);
-      ws.current?.close();
+      if (ws.current) drop(ws.current);
+      ws.current = undefined;
     };
   }, [options.enabled, connect]);
 
@@ -254,7 +277,7 @@ export function useGame(options: {
     socket.send(JSON.stringify(message));
   }, []);
 
-  return { state, status, error, fatal, bye, send, clearError: () => setError(undefined), retry, restartedAt };
+  return { state, status, error, fatal, elsewhere, bye, send, clearError: () => setError(undefined), retry, restartedAt };
 }
 
 /** Keeps the screen awake during a game (re-acquired when the tab comes back). */

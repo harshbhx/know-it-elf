@@ -3,7 +3,8 @@
 //   npm run check:deck
 // Exits with 1 if something would break a board, the solo game or the icons.
 import { readFileSync } from "node:fs";
-import { DECK, NANI, candidates, formatMoney, bandAmount, soloBoard } from "../shared/deck.ts";
+import { DECK, candidates, formatMoney, bandAmount, soloBoard } from "../shared/deck.ts";
+import { NANI_RANKING } from "../shared/nani.ts";
 import { isBlocked } from "../shared/names.ts";
 import { SLOTS, type Region, type Tier } from "../shared/types.ts";
 
@@ -70,7 +71,7 @@ for (let i = 0; i < DECK.solo.boards.length; i++) {
   }
 }
 const naniBoard = DECK.solo.boards[2] ?? [];
-for (const id of [NANI.ranking.first, NANI.ranking.second, NANI.ranking.third, NANI.ranking.coal]) {
+for (const id of [NANI_RANKING.first, NANI_RANKING.second, NANI_RANKING.third, NANI_RANKING.coal]) {
   if (id && !naniBoard.includes(id)) problems.push(`Nani's ranking uses ${id}, which isn't on solo board 3`);
 }
 

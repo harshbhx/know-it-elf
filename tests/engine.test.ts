@@ -24,7 +24,10 @@ import {
   viewFor,
   waitingFor,
   GameError,
+  OFF_NOTES_READ,
+  recheckPicking,
 } from "../shared/engine.ts";
+import { getItem } from "../shared/deck.ts";
 import type { RoomState } from "../shared/types.ts";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -325,5 +328,95 @@ describe("waitingFor", () => {
     const giftee = currentTurn(state)!.gifteeId;
     setConnected(state, giftee, false);
     expect(waitingFor(state).sort()).toEqual([...ids].sort());
+  });
+});
+
+// Bugs found in the audit before judging, each with the test that keeps it fixed.
+describe("audit fixes", () => {
+  it("keeps a solo player's board open when their phone drops (Nani's board included)", () => {
+    const state = createRoom({ code: "SOLO01", mode: "solo", seed: 7, currency: "INR", region: "IN", now: 0 });
+    addHuman(state, { seatId: "me", tokenHash: "t", name: "Me", now: 0 });
+    startGame(state, 0);
+    for (let i = 0; i < 2; i++) {
+      elfGo(state, 0);
+      const [a, b, c] = currentTurn(state)!.board.map((card) => card.id);
+      submitRanking(state, "me", { first: a!, second: b!, third: c! }, 1);
+      advance(state, 2);
+    }
+    elfGo(state, 3);
+    expect(currentTurn(state)!.gifteeId).toBe(ELF_IDS.nani);
+    setConnected(state, "me", false);
+    recheckPicking(state, 4);
+    expect(state.phase).toBe("picking");
+  });
+
+  it("remembers kinds of gift, not card ids, so the next board doesn't repeat them", () => {
+    const { state } = party(3);
+    startGame(state, 0);
+    const board = currentTurn(state)!.board;
+    expect(state.usedSubs).toEqual(board.map((card) => getItem(card.id)!.sub));
+  });
+
+  it("never shows a read about one gift next to a seal on another", () => {
+    let mismatches = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const state = createRoom({ code: "ABCD", mode: "party", seed, currency: "INR", region: "IN", now: 0 });
+      for (let i = 0; i < 3; i++) addHuman(state, { seatId: `h${i}`, tokenHash: `t${i}`, name: `P${i}`, now: 0 });
+      startGame(state, 0);
+      const decision = heuristicDecision(state);
+      applyElfDecision(state, decision, seal, 0);
+      const elf = currentTurn(state)!.elf!;
+      if (elf.pick !== decision.ranking[0]) {
+        mismatches += 1;
+        expect(elf.read).toBe(OFF_NOTES_READ);
+      } else {
+        expect(elf.read).toBe(decision.read.slice(0, 140));
+      }
+    }
+    // The handicap does play another gift sometimes, so the check above ran.
+    expect(mismatches).toBeGreaterThan(0);
+  });
+
+  it("gives no awards to a player who was removed", () => {
+    const { state, ids } = party(3);
+    let now = 0;
+    startGame(state, now);
+    elfGo(state, now);
+    playTurn(state, now);
+    // h1 scored on turn one, then the host removes them.
+    removeSeat(state, ids[1]!, now);
+    while (state.phase !== "finale") {
+      now += 10_000;
+      if (state.phase === "board") {
+        elfGo(state, now);
+        const turn = currentTurn(state)!;
+        const [first, second, third] = turn.board.map((card) => card.id);
+        for (const id of ids.filter((id) => id !== turn.gifteeId && id !== ids[1])) submitPick(state, id, first!, now);
+        submitRanking(state, turn.gifteeId, { first: first!, second: second!, third: third! }, now);
+      } else onTimer(state, now);
+    }
+    expect(state.awards!.length).toBeGreaterThan(0);
+    expect(state.awards!.some((a) => a.seatId === ids[1])).toBe(false);
+  });
+
+  it("skips the turn at once when the giftee is removed while Tinsel is still choosing", () => {
+    const { state } = party(3);
+    startGame(state, 0);
+    expect(state.phase).toBe("board");
+    removeSeat(state, currentTurn(state)!.gifteeId, 1);
+    expect(state.phase).toBe("scores");
+    expect(currentTurn(state)!.skipped).toBe(true);
+  });
+
+  it("brings a put-away room back quietly: no restart banner, no restart counted", () => {
+    const { state } = party(3);
+    startGame(state, 0);
+    elfGo(state, 0);
+    const back = restoreRoom(snapshotOf(state, 1_000), "checkpoint", 2_000);
+    expect(back.restored).toBeUndefined();
+    expect(back.restartsSurvived).toBe(state.restartsSurvived);
+    const restarted = restoreRoom(snapshotOf(state, 1_000), "shutdown", 2_000);
+    expect(restarted.restored?.reason).toBe("shutdown");
+    expect(restarted.restartsSurvived).toBe(state.restartsSurvived + 1);
   });
 });

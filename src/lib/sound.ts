@@ -25,10 +25,19 @@ export function onMuteChange(fn: (muted: boolean) => void): () => void {
 export function unlockAudio(): void {
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    // "suspended" before a tap; iOS also leaves it "interrupted" after a call or Siri.
+    if (ctx.state !== "running") void ctx.resume();
   } catch {
     // no audio here
   }
+}
+
+// Any first tap or key press anywhere unlocks sound, so a TV that was refreshed or opened
+// straight at /host/CODE still chimes once someone touches it.
+if (typeof window !== "undefined") {
+  const first = () => unlockAudio();
+  window.addEventListener("pointerdown", first, { capture: true, passive: true });
+  window.addEventListener("keydown", first, { capture: true });
 }
 
 function tone(freq: number, start: number, duration: number, type: OscillatorType = "sine", gain = 0.18): void {
