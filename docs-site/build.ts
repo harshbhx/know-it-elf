@@ -46,6 +46,7 @@ const PAGES: Page[] = [
   { slug: "testing", file: "docs/TESTING.md", title: "Testing", group: "Engineering", photo: "w13", icon: "success", blurb: "Unit, end-to-end, browser tours and chaos checks." },
   { slug: "security", file: "docs/SECURITY-REVIEW.md", title: "Security review", group: "Engineering", photo: "s13", icon: "lock", blurb: "How we attacked the game, what got through, and the fixes." },
   { slug: "deploy", file: "docs/DEPLOY.md", title: "Deploy", group: "Running it", photo: "v11", icon: "restart", blurb: "Netlify setup, the custom domain and what to do during judging." },
+  { slug: "accessibility", file: "docs/ACCESSIBILITY.md", title: "Accessibility", group: "Running it", photo: "c03", icon: "hold", blurb: "Who can play, what is checked on every push, and the gaps we know about." },
   { slug: "privacy", file: "docs/PRIVACY.md", title: "Privacy", group: "Running it", photo: "e07", icon: "lock", blurb: "What we keep, for how long, and what the AI sees." },
   { slug: "contributing", file: "AGENTS.md", title: "Contributing", group: "Running it", photo: "s01", icon: "checklist", blurb: "Commands, rules and invariants for people and coding agents." },
 ];
