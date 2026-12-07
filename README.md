@@ -98,7 +98,7 @@ The server is built to stop when nobody plays, because that's when a forgotten t
 |---|---|
 | GitHub Actions | Typecheck, unit and end-to-end tests on every push; a browser job that plays the game in Chromium under the real Content Security Policy, runs axe and keeps the screenshots; bundle sizes in the run summary |
 | GitHub security | CodeQL on every push and weekly, secret scanning with push protection, private vulnerability reporting ([SECURITY.md](SECURITY.md)), and a ruleset that keeps `main` from being force-pushed or deleted |
-| Cloudflare | DNS for `byharsh.cv`, and a status page Worker with a Cron Trigger, Workers KV and Workers Logs at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) ([`ops/status`](ops/status/README.md)) |
+| Cloudflare | DNS for `byharsh.cv`. A status page Worker (Cron Trigger, Workers KV) is written and tested in [`ops/status`](ops/status/README.md) but isn't deployed, because its check of the game server would wake it and spend credits |
 
 ```mermaid
 flowchart TB
@@ -150,7 +150,7 @@ src/                     React app: screens, components, marks, sounds
 public/gifts/            The gift photos (WebP, 480 and 960 px)
 scripts/                 Local server stand-in, end-to-end checks, token and icon generators, browser tours
 tests/                   Unit tests
-ops/status/              The status page, a Cloudflare Worker (Cron Trigger, KV)
+ops/status/              An optional status page, a Cloudflare Worker (Cron Trigger, KV); not deployed
 docs/                    Game design, architecture, decisions, edge cases, testing, deploy, privacy
 docs-site/               Builds the docs site from the Markdown (dist/docs)
 design/                  Design tokens in W3C (DTCG) format, generated from DESIGN.md

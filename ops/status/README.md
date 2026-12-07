@@ -1,12 +1,12 @@
 # Status page
 
-A Cloudflare Worker that watches https://elf.byharsh.cv from Cloudflare's network and shows the results at https://elf-status.byharsh.cv.
+A Cloudflare Worker that watches https://elf.byharsh.cv from Cloudflare's network and shows the results at https://elf-status.byharsh.cv. **It is not deployed for judging** (its server check wakes the game and spends credits); the code and tests stay here for anyone who wants it.
 
 | Path | What |
 |---|---|
 | `/` | The status page: each check's uptime over 24 hours, its last result and one bar per check |
 | `/api` | The same as JSON |
-| `/badge.svg` | A small "status: up" badge (the README shows it) |
+| `/badge.svg` | A small "status: up" badge |
 
 ## How it works
 

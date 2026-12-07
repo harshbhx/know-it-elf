@@ -363,7 +363,7 @@ Netlify bills in credits: 15 per production deploy, a little per GB of bandwidth
 | The cheapest model, with limits | `gemini-3.5-flash-lite`, 4 s timeouts, 60 calls a minute, 3,000 a day and 300 a day per network; past those, the heuristic elf plays for free |
 | Builds only when the site changes | `scripts/netlify-ignore.sh` (the `ignore` command in `netlify.toml`) skips production deploys when a commit only touches CI, tests, the browser checks, the status worker or `SECURITY.md`. Deploy Previews are free, so pull requests still get one |
 
-The status page at [elf-status.byharsh.cv](https://elf-status.byharsh.cv) runs on Cloudflare Workers, not Netlify. It checks the static pages every 10 minutes (the CDN answers) and the game server only every 3 hours, because each of those checks wakes it. Its own visitors cost almost nothing: each page sits in Cloudflare's edge cache for a minute, one address gets 120 requests a minute, and other paths never touch KV. See [`ops/status`](../ops/status/README.md).
+The optional status page in `ops/status` is written and tested but not deployed. It would run on Cloudflare Workers, not Netlify, and checks the static pages every 10 minutes (the CDN answers) and the game server only every 3 hours, because each of those checks wakes it. Its own visitors cost almost nothing: each page sits in Cloudflare's edge cache for a minute, one address gets 120 requests a minute, and other paths never touch KV. See [`ops/status`](../ops/status/README.md).
 
 ## The front end
 

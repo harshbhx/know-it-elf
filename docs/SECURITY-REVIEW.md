@@ -108,4 +108,4 @@ CI runs the CSP play-through and the axe scan in Chromium on every push and pull
 - **Private vulnerability reporting** is on: [SECURITY.md](../SECURITY.md) asks people to report through *Security → Report a vulnerability*, not a public issue.
 - **`main` is protected** by a ruleset: no force-pushes and no deleting it, for anyone but the repository's admin.
 - **HSTS**: the site sends `Strict-Transport-Security` for a year, so a browser that has visited once never tries plain HTTP.
-- **The status page** ([elf-status.byharsh.cv](https://elf-status.byharsh.cv)) checks the site from Cloudflare's network, so an outage shows up even when nobody is playing.
+- **The status page** (`ops/status`, written and tested but not deployed) would check the site from Cloudflare's network, so an outage shows up even when nobody is playing.

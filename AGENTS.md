@@ -89,7 +89,7 @@ Before any commit: `npm run typecheck && npm test && npm run e2e && npm run toke
 | `docs-site/` | Builds the docs site (`dist/docs`) from the Markdown |
 | `scripts/browser/` | Browser tours, the CSP and axe checks, and the Mermaid diagram renderer (Python + Playwright); CI's `browser` job runs them |
 | `scripts/netlify-ignore.sh` | Netlify's `ignore` command: skips builds that can't change the site |
-| `ops/status/` | The status page: a Cloudflare Worker with a Cron Trigger and KV, deployed with Wrangler, never built by Netlify |
+| `ops/status/` | An optional status page: a Cloudflare Worker with a Cron Trigger and KV, deployed with Wrangler, never built by Netlify. Not deployed for judging |
 | `.github/` | CI (`ci.yml`), CodeQL (`codeql.yml`), issue forms and the pull request template |
 | `SECURITY.md` | How to report a security problem privately |
 
