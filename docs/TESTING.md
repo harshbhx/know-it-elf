@@ -37,6 +37,8 @@ Starts `scripts/dev-server.ts` on port 8799 with a file-backed store and the AI 
 3. **Party game**: a fake host is rejected, a player is kicked, a pick in the lobby and a non-JSON message are rejected, then three players play six turns (two laps). Every seal verifies, every turn counts for Humans vs Elf, awards exist, and every player gets a wish card.
 4. **Real restart**: mid-turn, the server process gets SIGTERM. `onShutdown` snapshots the room and closes sockets with 1012. A brand-new process starts, the TV and both players reconnect with their tokens, and the test checks the same seats, the giver's sealed pick, a resumed (not expired) clock, and that the pick made before the restart scores after it.
 
+Step 4 needs Linux or macOS. On Windows, Node can't deliver SIGTERM to a child process: it ends the process at once, `onShutdown` never runs, and the sockets close with 1006, so the check fails. Steps 1 to 3 pass on Windows, and CI runs all four on Linux.
+
 ## Browser tours (`scripts/browser/`)
 
 Playwright scripts that play the real UI against a running server and save screenshots. They need Python 3 and Playwright (`pip install playwright && playwright install chromium`).
