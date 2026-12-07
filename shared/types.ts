@@ -198,7 +198,8 @@ export type ClientMessage =
   | { t: "line"; text: string }
   | { t: "rank"; first: string; second: string; third: string; coal?: string }
   | { t: "pick"; cardId: string }
-  | { t: "next" }
+  /** `phase` and `turn` say which screen it was pressed on: a stale or doubled tap is ignored. */
+  | { t: "next"; phase?: Phase; turn?: number }
   | { t: "kick"; seatId: string }
   | { t: "drill" }
   | { t: "ping"; at: number };

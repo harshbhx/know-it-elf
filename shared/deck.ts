@@ -1,6 +1,6 @@
 import deckJson from "../data/deck.json" with { type: "json" };
 import { rngFor, shuffle, pick } from "./rng.ts";
-import type { Card, Currency, DeckItem, Ranking, Region, Slot, Tier } from "./types.ts";
+import type { Card, Currency, DeckItem, Region, Slot, Tier } from "./types.ts";
 
 interface DeckFile {
   version: string;
@@ -8,7 +8,7 @@ interface DeckFile {
   items: DeckItem[];
   solo: {
     boards: string[][];
-    nani: { name: string; line: string; ranking: Ranking };
+    nani: { name: string; line: string };
   };
 }
 

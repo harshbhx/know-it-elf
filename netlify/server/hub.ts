@@ -34,6 +34,10 @@ interface Conn {
   helloTimer?: ReturnType<typeof setTimeout>;
   /** Hellos that failed (wrong code, wrong host token): too many and the socket is closed. */
   failedHellos: number;
+  /** A hello is being handled; a second one waits its turn instead of binding the socket twice. */
+  helloing?: boolean;
+  /** Its room was just snapshotted for a restart: it's about to close with 1012. */
+  closing?: boolean;
 }
 
 interface Entry {
@@ -57,6 +61,8 @@ interface Snapshot {
   savedAt: number;
   instance: string;
   state: RoomState;
+  /** The network that started a solo game, so its share of the AI calls survives a restore. */
+  net?: string;
 }
 
 export const LIMITS = {
@@ -89,6 +95,8 @@ export const LIMITS = {
 
 const rooms = new Map<string, Entry>();
 const restoring = new Map<string, Promise<Entry | undefined>>();
+/** Rooms whose restart snapshot is still being written: a restore waits for it. */
+const draining = new Map<string, Promise<unknown>>();
 /** Codes with no snapshot in Blobs, remembered briefly so wrong codes don't hit Blobs every time. */
 const missing = new Map<string, number>();
 const socketsByIp = new Counter();
@@ -186,6 +194,13 @@ export async function createPartyRoom(country?: string, net?: string): Promise<{
 async function getOrRestore(code: string): Promise<Entry | undefined> {
   const existing = rooms.get(code);
   if (existing) return existing;
+  // A drill's snapshot may still be on its way to Blobs: read it only once it's there.
+  const drain = draining.get(code);
+  if (drain) {
+    await drain;
+    const restored = rooms.get(code);
+    if (restored) return restored;
+  }
   if ((missing.get(code) ?? 0) > now()) return undefined;
   let pending = restoring.get(code);
   if (!pending) {
@@ -210,12 +225,11 @@ async function restoreFromSnapshot(code: string): Promise<Entry | undefined> {
   }
   if (rooms.has(code)) return rooms.get(code);
   if (!(await makeSpace())) return undefined;
-  const reason = snap.reason === "drill" ? "drill" : "shutdown";
-  const state = engine.restoreRoom(snap.state, reason, now());
-  const entry = newEntry(state);
+  const state = engine.restoreRoom(snap.state, snap.reason, now());
+  const entry = newEntry(state, snap.net);
   rooms.set(code, entry);
   live.roomsRestored += 1;
-  if (reason === "shutdown" && snap.reason === "shutdown") bump({ restartsSurvived: 1 });
+  if (snap.reason === "shutdown") bump({ restartsSurvived: 1 });
   console.log(`[hub] restored room ${code} from a ${snap.reason} snapshot (instance ${snap.instance} → ${INSTANCE_ID})`);
   return entry;
 }
@@ -227,6 +241,7 @@ async function persist(entry: Entry, reason: Snapshot["reason"]): Promise<void> 
     savedAt: now(),
     instance: INSTANCE_ID,
     state: engine.snapshotOf(entry.state, now()),
+    ...(entry.net ? { net: entry.net } : {}),
   };
   await kv().setJSON(keys.snapshot(entry.state.code), snap);
   live.lastSnapshotAt = snap.savedAt;
@@ -335,6 +350,13 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
     return;
   }
   if (message.t === "hello") {
+    if (shuttingDown) {
+      // This instance is on its way out: send the client to the next one.
+      close(conn, 1012, "Server restarting");
+      return;
+    }
+    if (conn.helloing) throw new engine.GameError("already-joined", "Already joining a room.");
+    conn.helloing = true;
     try {
       await hello(conn, message);
     } catch (error) {
@@ -346,9 +368,14 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
         return;
       }
       throw error;
+    } finally {
+      conn.helloing = false;
     }
     return;
   }
+  // The room is being saved for a restart: the socket closes with 1012 in a moment and the
+  // client re-syncs on reconnect, so a tap in between is dropped rather than half-applied.
+  if (conn.closing) return;
   const entry = conn.room ? rooms.get(conn.room) : undefined;
   if (!entry) {
     sendError(conn, "no-room", "Say hello first.");
@@ -383,9 +410,12 @@ async function handle(conn: Conn, message: ClientMessage): Promise<void> {
     case "next":
       if (state.mode === "solo") requireSeat(conn);
       else requireHost(conn, state);
+      // A double tap sends two: the second was pressed on the screen the first already left.
+      if (message.phase !== undefined && (message.phase !== state.phase || message.turn !== state.turnIndex)) break;
       if (state.phase === "reveal" || state.phase === "scores") engine.advance(state, t);
       break;
     case "kick": {
+      if (state.mode === "solo") throw new engine.GameError("not-host", "There's nobody to remove in a solo game.");
       requireHost(conn, state);
       const target = String(message.seatId);
       engine.removeSeat(state, target, t);
@@ -429,6 +459,9 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
   const role: ClientRole = message.role === "tv" || message.role === "solo" ? message.role : "player";
   conn.role = role;
   const room = typeof message.room === "string" ? message.room.toUpperCase() : undefined;
+  // Typed by players, so anything but a string is ignored.
+  const name = typeof message.name === "string" ? message.name : undefined;
+  const line = typeof message.line === "string" ? message.line : undefined;
 
   if (role === "solo" && !room) {
     if (conn.net && !soloRoomsByIp.hit(conn.net)) {
@@ -439,10 +472,11 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
     const code = newRoomCode(taken, 6);
     const state = engine.createRoom({ code, mode: "solo", seed: randomSeed(), currency, region, now: now() });
     const entry = newEntry(state, conn.net);
-    rooms.set(code, entry);
     const seatToken = newToken();
-    const seat = engine.addHuman(state, { seatId: "you", tokenHash: sha256(seatToken), name: message.name, line: message.line, now: now() });
+    const seat = engine.addHuman(state, { seatId: "you", tokenHash: sha256(seatToken), name, line, now: now() });
     engine.startGame(state, now());
+    // Registered only once the game exists, so a failed hello leaves nothing behind.
+    rooms.set(code, entry);
     bind(conn, entry, seat.id);
     send(conn, { t: "welcome", room: code, seatId: seat.id, seatToken, state: engine.viewFor(state, viewer(conn), now()) });
     afterChange(entry);
@@ -482,8 +516,8 @@ async function hello(conn: Conn, message: Extract<ClientMessage, { t: "hello" }>
   const seat = engine.addHuman(state, {
     seatId: `p${Math.random().toString(36).slice(2, 8)}`,
     tokenHash: sha256(seatToken),
-    name: message.name,
-    line: message.line,
+    name,
+    line,
     now: now(),
   });
   bind(conn, entry, seat.id);
@@ -542,6 +576,8 @@ function afterChange(entry: Entry): void {
   if (rooms.get(entry.state.code) !== entry) return;
   const state = entry.state;
   entry.lastSeen = now();
+  // Nobody is connected (say, the party's Wi-Fi dropped while Tinsel was thinking): hold the clock.
+  if (entry.conns.size === 0) engine.pauseTimer(state, now());
   schedule(entry);
   if (state.phase === "reveal") tallyRevealedTurn(state);
   if (state.phase === "board" && !entry.elfBusy && entry.conns.size > 0) void decideElf(entry);
@@ -609,7 +645,7 @@ async function finalize(entry: Entry): Promise<void> {
   entry.finalizing = true;
   const state = entry.state;
   let written = 0;
-  for (const seat of state.seats.filter((s) => s.kind === "human")) {
+  for (const seat of state.seats.filter((s) => s.kind === "human" && !state.left.includes(s.id))) {
     try {
       const notes = describe(state.notebook[seat.id], state.group, seat.line);
       const token = newToken();
@@ -652,34 +688,51 @@ async function finalize(entry: Entry): Promise<void> {
  * rehydrate from the snapshot when they do.
  */
 async function drill(entry: Entry): Promise<void> {
-  const state = entry.state;
-  await persist(entry, "drill");
-  if (entry.timer) clearTimeout(entry.timer);
-  if (entry.persistTimer) clearTimeout(entry.persistTimer);
-  rooms.delete(state.code);
+  const code = entry.state.code;
+  // Take the room out of play first, so nothing changes between the snapshot and the restore.
+  const conns = takeOutOfPlay(entry);
+  const write = persist(entry, "drill");
+  draining.set(code, write.catch(() => undefined));
   live.drills += 1;
   bump({ drills: 1 });
-  for (const conn of [...entry.conns]) {
+  try {
+    await write;
+  } finally {
+    draining.delete(code);
+    for (const conn of conns) close(conn, 1012, "Restart drill");
+  }
+}
+
+/**
+ * Stops a room's clocks, drops it from memory and unhooks its sockets (they
+ * stay open until the caller closes them). After this, no message, timer or
+ * disconnect can change the room, so a snapshot taken now is final.
+ */
+function takeOutOfPlay(entry: Entry): Conn[] {
+  if (entry.timer) clearTimeout(entry.timer);
+  if (entry.persistTimer) clearTimeout(entry.persistTimer);
+  entry.timer = undefined;
+  entry.persistTimer = undefined;
+  engine.pauseTimer(entry.state, now());
+  if (rooms.get(entry.state.code) === entry) rooms.delete(entry.state.code);
+  const conns = [...entry.conns];
+  for (const conn of conns) {
     conn.room = undefined;
-    close(conn, 1012, "Restart drill");
+    conn.closing = true;
   }
   entry.conns.clear();
+  return conns;
 }
 
 export async function shutdown(): Promise<void> {
   shuttingDown = true;
   const entries = [...rooms.values()];
-  await Promise.allSettled(
-    entries.map(async (entry) => {
-      if (entry.timer) clearTimeout(entry.timer);
-      engine.pauseTimer(entry.state, now());
-      await persist(entry, "shutdown");
-    }),
-  );
+  // Out of play before saving: otherwise the 1012 closes below would mark seats offline,
+  // end picking early and write a checkpoint over the shutdown snapshot.
+  const conns = entries.flatMap(takeOutOfPlay);
+  await Promise.allSettled(entries.map((entry) => persist(entry, "shutdown")));
   await Promise.allSettled([flushStats(), flushGifts()]);
-  for (const entry of entries) {
-    for (const conn of entry.conns) close(conn, 1012, "Server restarting");
-  }
+  for (const conn of conns) close(conn, 1012, "Server restarting");
 }
 
 // ── Housekeeping ────────────────────────────────────────────────────────
@@ -736,6 +789,8 @@ export function resetForTests(): void {
   for (const entry of rooms.values()) if (entry.timer) clearTimeout(entry.timer);
   rooms.clear();
   missing.clear();
+  restoring.clear();
+  draining.clear();
   lastDrill.clear();
   socketsByIp.reset();
   soloRoomsByIp.reset();
