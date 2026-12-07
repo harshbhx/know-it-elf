@@ -144,3 +144,11 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Cost:** one more thing to deploy (`npx wrangler deploy` in `ops/status`) and about 300 requests a day to the site. The server is checked only every 3 hours because each check wakes it, so a server outage can take that long to show.
 
 **Update, 7 December:** we did not deploy it for judging. Even one check every 3 hours wakes the server and spends credits, and a failed check made while fixing the site would keep the page at "down" for hours. The Worker and its tests stay in the repo for anyone who wants it.
+
+## 21. A game stage, and one more audit before judging
+
+**Decision:** the game screens (the TV, the phones and solo) sit on a soft grey stage with white cards, so each thing on screen is a separate, readable component: a turn tracker, a big ring or bar timer, a "Locked in" rail that shows who is still thinking, a spotlight that announces each unwrapped gift with its points, a leaderboard with bars and this turn's points, a podium and award cards. The landing page and the catalog boards keep decision 16's look. Before the redesign, the server, the engine and the client were audited again, and every finding was fixed with a test or a row in [EDGE-CASES.md](EDGE-CASES.md).
+
+**Why:** a party game is watched from a sofa. The old screens had the right content, but everything was text on white, so the TV didn't say whose turn it was, how long was left or who was winning from across the room. The audit found 25 real problems, from a shutdown that could overwrite its own snapshot to a phone that never noticed a dead socket, and judges are the people most likely to try the edge cases.
+
+**Cost:** about 900 lines of stage CSS (all from the existing tokens, no new colours or sizes), and a `next` message that now names its phase and turn, so a stale tap is ignored instead of skipping the scores.
