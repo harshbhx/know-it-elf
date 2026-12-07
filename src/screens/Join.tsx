@@ -304,7 +304,9 @@ function PhoneBody({
           <span className="locked-mark" aria-hidden="true">
             <Icon name="lock" size={28} stroke="bold" />
           </span>
-          <h1>Locked in</h1>
+          <h1 tabIndex={-1} ref={focusOnMount}>
+            Locked in
+          </h1>
           <p className="dim">Nobody can see it until the reveal. Watch the TV.</p>
           {picked >= 0 && mySeat && (
             <div className="mini-tile">
@@ -469,6 +471,14 @@ function PhoneBody({
  * the TV unwraps this player's pick), then `children(true)`, with a buzz.
  * The same tile stays on screen, so its wrapping comes off in place.
  */
+/**
+ * The lock-in button disappears when it's pressed, which would drop focus to the
+ * page. Move it to the confirmation instead. Module-level, so React calls it once.
+ */
+function focusOnMount(el: HTMLElement | null) {
+  el?.focus({ preventScroll: true });
+}
+
 function PhoneResult({
   revealAt,
   elapsed,

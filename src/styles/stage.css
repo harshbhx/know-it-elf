@@ -1280,3 +1280,8 @@
     animation: none;
   }
 }
+
+/* Headings that take focus from script (after Lock in) aren't controls: no ring. */
+[tabindex="-1"]:focus-visible {
+  box-shadow: none;
+}
