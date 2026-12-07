@@ -142,3 +142,5 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 **Why:** a monitor that runs on the platform it watches goes down with it, and judges will open the site at times nobody is looking. Cloudflare already serves the domain's DNS, Workers, Cron Triggers and KV are free at this size, and the page shows something worth seeing about Netlify Server: how long it takes to wake from zero.
 
 **Cost:** one more thing to deploy (`npx wrangler deploy` in `ops/status`) and about 300 requests a day to the site. The server is checked only every 3 hours because each check wakes it, so a server outage can take that long to show.
+
+**Update, 7 December:** we did not deploy it for judging. Even one check every 3 hours wakes the server and spends credits, and a failed check made while fixing the site would keep the page at "down" for hours. The Worker and its tests stay in the repo for anyone who wants it.

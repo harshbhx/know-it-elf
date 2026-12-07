@@ -93,5 +93,5 @@ Also check on the preview: `/how` shows **store: blobs** and the AI mode; a wish
 - [ ] `https://elf.byharsh.cv` has a valid certificate; `/api/health` answers
 - [ ] The social preview (`og.png`) shows when the link is pasted into a chat
 - [ ] The docs site at `/docs` loads and its links work
-- [ ] `https://elf-status.byharsh.cv` says "Everything's up" and the README's status badge shows
+- [ ] (Only if the optional status page in `ops/status` is deployed) `https://elf-status.byharsh.cv` says "Everything's up"
 - [ ] Deploys are locked after the final production deploy

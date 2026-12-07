@@ -34,9 +34,9 @@ Know-It-Elf deploys as one Netlify project: the React app from `dist/` and the g
 3. Back in Netlify, wait for *Domain verified*, then *HTTPS → Verify DNS configuration*. The Let's Encrypt certificate usually arrives within minutes.
 4. Set `elf.byharsh.cv` as the **primary domain**, so `<project>.netlify.app` redirects to it.
 
-## Status page: elf-status.byharsh.cv
+## Status page (optional, not deployed)
 
-A Cloudflare Worker in [`ops/status`](../ops/status/README.md) checks the site from Cloudflare's network and serves a status page, a JSON feed and the README's badge. Its KV namespace already exists; deploy it with Wrangler, logged in to the Cloudflare account that holds `byharsh.cv`:
+A Cloudflare Worker in [`ops/status`](../ops/status/README.md) can check the site from Cloudflare's network and serve a status page, a JSON feed and a badge at elf-status.byharsh.cv. We chose not to deploy it for judging: its check of `/api/health` runs every 3 hours and wakes the game server, which spends credits, and a failed first check would show "down" for hours after a fix. If you want it anyway, its KV namespace already exists; deploy it with Wrangler, logged in to the Cloudflare account that holds `byharsh.cv`:
 
 ```bash
 cd ops/status

@@ -26,7 +26,7 @@ Room snapshots and wish cards from Deploy Previews are stored separately from pr
 
 - **IP addresses.** The server uses your IP in memory to rate-limit new rooms, sockets and solo games from one network, and forgets it.
 - **Your country.** Netlify tells the server which country a request comes from; we use it once to pick rupees or dollars and don't keep it.
-- **Anything about you in caches.** Netlify's CDN keeps short-lived copies of two public things: the most wanted gifts and the live numbers on `/how`. Neither holds a name, a pick or anything about one player. The status page at [elf-status.byharsh.cv](https://elf-status.byharsh.cv), on Cloudflare, stores only whether each check of the site worked and how long it took, and keeps no log of who visits it.
+- **Anything about you in caches.** Netlify's CDN keeps short-lived copies of two public things: the most wanted gifts and the live numbers on `/how`. Neither holds a name, a pick or anything about one player. There is no status page or monitor running, so nothing else about visitors is kept anywhere.
 - **Anything from your device** beyond the items above. No fingerprinting, no third-party scripts, no external fonts (they're bundled with the app).
 
 ## The AI
