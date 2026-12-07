@@ -940,13 +940,13 @@ export function Scoreboard({
 }: {
   view: ViewState;
   mySeatId?: string;
-  deltas?: Record<string, number>;
+  deltas?: ReadonlyMap<string, number>;
   bars?: boolean;
 }) {
   const colors = useMemo(() => avatarColors(view.seats), [view.seats]);
   const rows = view.seats
     .filter((s) => s.kind !== "nani")
-    .map((s) => ({ seat: s, pts: view.scores[s.id] ?? 0, delta: deltas?.[s.id] ?? 0 }))
+    .map((s) => ({ seat: s, pts: view.scores[s.id] ?? 0, delta: deltas?.get(s.id) ?? 0 }))
     .sort((a, b) => b.pts - a.pts);
   const top = Math.max(1, ...rows.map((r) => r.pts));
   // Scores start where they were before this turn, then count up once the board is on screen.
@@ -986,12 +986,11 @@ export function Scoreboard({
 }
 
 /** Each seat's points from the turn just revealed, the Beat-the-Elf bonus included. */
-export function turnDeltas(view: ViewState): Record<string, number> | undefined {
+export function turnDeltas(view: ViewState): ReadonlyMap<string, number> | undefined {
   const reveal = view.turn?.reveal;
   if (!reveal) return undefined;
-  const out: Record<string, number> = {};
-  for (const seat of view.seats) out[seat.id] = (reveal.points[seat.id] ?? 0) + (reveal.elfBeaters.includes(seat.id) ? 1 : 0);
-  return out;
+  // A Map, not an object keyed by seat id: ids come over the socket.
+  return new Map(view.seats.map((seat) => [seat.id, (reveal.points[seat.id] ?? 0) + (reveal.elfBeaters.includes(seat.id) ? 1 : 0)]));
 }
 
 /** The finale's top three on steps: 2nd, 1st, 3rd, the way a podium stands. */
