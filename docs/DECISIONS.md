@@ -137,7 +137,7 @@ Short records of the choices that shaped Know-It-Elf, with what we gave up. Newe
 
 ## 20. Watch it from somewhere else
 
-**Decision:** a Cloudflare Worker on a Cron Trigger checks the site every 10 minutes and the game server every 3 hours, keeps three days of results in Workers KV, and serves a status page, a JSON feed and the README's badge at [elf-status.byharsh.cv](https://elf-status.byharsh.cv). GitHub does the rest of the watching: CodeQL on every push, a browser job that plays the game under the real Content Security Policy and runs axe, and private vulnerability reporting.
+**Decision:** a Cloudflare Worker on a Cron Trigger checks the site every 10 minutes and the game server every 3 hours, keeps three days of results in Workers KV, and serves a status page, a JSON feed and a badge at `elf-status.byharsh.cv`. GitHub does the rest of the watching: CodeQL on every push, a browser job that plays the game under the real Content Security Policy and runs axe, and private vulnerability reporting.
 
 **Why:** a monitor that runs on the platform it watches goes down with it, and judges will open the site at times nobody is looking. Cloudflare already serves the domain's DNS, Workers, Cron Triggers and KV are free at this size, and the page shows something worth seeing about Netlify Server: how long it takes to wake from zero.
 

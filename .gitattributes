@@ -1,0 +1,4 @@
+# Check text files out with LF everywhere. With core.autocrlf on Windows they
+# would come out as CRLF, and the DESIGN.md token check and the docs build,
+# which read its front matter line by line, would fail.
+* text=auto eol=lf
