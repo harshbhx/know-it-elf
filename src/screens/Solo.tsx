@@ -5,7 +5,7 @@ import type { ClientMessage } from "../../shared/types.ts";
 import { ElfAvatar } from "../art/Art.tsx";
 import { TinselSeal, avatarColors } from "../components/Marks.tsx";
 import { CatalogPage, GiftTile, LETTERS, PrivacyNote, Shell, Toast, seatMap } from "../components/ui.tsx";
-import { ConnectionBanner, HumansVsElf, Notebook, PickBoard, RankBoard, RevealTheatre, Scoreboard, SealChip } from "../components/game.tsx";
+import { ConnectionBanner, ElsewhereNotice, HumansVsElf, Notebook, PickBoard, RankBoard, RevealTheatre, Scoreboard, SealChip, TurnProgress } from "../components/game.tsx";
 import { navigate, onLinkClick } from "../lib/router.ts";
 import { clearSession, loadSession, saveCardKey, saveSession } from "../lib/storage.ts";
 import { unlockAudio } from "../lib/sound.ts";
@@ -99,6 +99,13 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
   const colors = useMemo(() => avatarColors(view?.seats ?? []), [view?.seats]);
   useWakeLock(true);
 
+  if (game.elsewhere) {
+    return (
+      <Shell>
+        <ElsewhereNotice onTakeOver={game.retry} />
+      </Shell>
+    );
+  }
   if (game.fatal) {
     return (
       <Shell>
@@ -146,7 +153,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
   const forNani = turn?.gifteeId === "nani";
 
   return (
-    <Shell wide current="solo">
+    <Shell wide current="solo" stage>
       <ConnectionBanner status={game.status} restartedAt={game.restartedAt} restored={view.restored} onResume={game.retry} />
       <Toast message={game.error} onClose={game.clearError} />
       {view.phase === "finale" ? (
@@ -163,6 +170,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
           <div className="game-main">
             <header className="turn-head">
               <div>
+                <TurnProgress index={view.turnIndex} count={view.turnCount} noun="Board" />
                 <h1>{copy.title}</h1>
                 <p>{copy.sub}</p>
               </div>
@@ -233,7 +241,7 @@ function SoloGame({ name, line, onReset }: { name: string; line: string; onReset
                     className="btn btn-primary btn-big"
                     onClick={() => {
                       setRevealDone(false);
-                      send({ t: "next" });
+                      send({ t: "next", phase: view.phase, turn: view.turnIndex });
                     }}
                     disabled={!revealDone && view.phaseElapsedMs < 6_000}
                   >
@@ -299,15 +307,27 @@ function Finale({ view, me, onAgain }: { view: NonNullable<ReturnType<typeof use
   }, [beatTheElf]);
   return (
     <section className="page finale">
-      <TinselSeal size={64} />
+      <span className="you-ring">
+        <TinselSeal size={72} />
+      </span>
       <h1>{beatTheElf ? "You beat the elf on Nani." : "Tinsel read Nani better this time."}</h1>
       <p className="dim">
         Tinsel scored {tinsel} {tinsel === 1 ? "point" : "points"} reading you and Nani. You scored {mine} guessing for Nani. Imagine what your actual
         friends would do.
       </p>
-      <div className="finale-vs">
+      <div className="finale-vs panel">
         <HumansVsElf humans={view.humansVsElf.humans} elf={view.humansVsElf.elf} />
       </div>
+      <dl className="finale-stats">
+        <div>
+          <dt>Tinsel reading you and Nani</dt>
+          <dd>{tinsel}</dd>
+        </div>
+        <div>
+          <dt>You, guessing for Nani</dt>
+          <dd>{mine}</dd>
+        </div>
+      </dl>
       <div className="cta">
         {token ? (
           <a className="btn btn-primary btn-big" href={`/card/${token}`} onClick={onLinkClick}>

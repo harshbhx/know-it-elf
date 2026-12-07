@@ -38,15 +38,18 @@ export function Shell({
   wide,
   current,
   bare,
+  stage,
 }: {
   children: ReactNode;
   wide?: boolean;
   current?: Section;
   /** No product tabs or footer: for the TV and the phone in the middle of a game. */
   bare?: boolean;
+  /** A game in progress: a soft grey stage with the boards and panels on white. */
+  stage?: boolean;
 }) {
   return (
-    <div className={`shell${wide ? " is-wide" : ""}${bare ? " is-bare" : ""}`}>
+    <div className={`shell${wide ? " is-wide" : ""}${bare ? " is-bare" : ""}${stage ? " is-stage" : ""}`}>
       <a className="skip" href="#main">
         Skip to content
       </a>
