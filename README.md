@@ -19,7 +19,7 @@ Built for [Netlify Unwrapped 2026](https://www.netlify.com/unwrapped/) (Week 1, 
 
 <img src="docs/images/readme/film.gif" width="92%" alt="From the film, recorded from the real game: the room code BZJC flies from the TV into a phone that joins; the giftee ranks a top three on a phone while the picks land on a podium; the TV unwraps every pick while a card fills in the points, 3, 2 and 1, and Tinsel's sealed guess is checked against its fingerprint: same guess; a wish card scrolls on a phone beside the TV's finale.">
 
-<sub><b>The film, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server.</sub>
+<sub><b><a href="https://youtu.be/CnqWwSV_pKw">Watch the film on YouTube</a>, 1 min 55 s.</b> Recorded from the real game with scripted players, with captions and three voices: a narrator, Tinsel and Netlify Server.</sub>
 
 </div>
 <!-- /github-only -->

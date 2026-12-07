@@ -19,7 +19,7 @@ Judges: Matt Biilmann and Wade Wegner. Criteria: **creativity**, **use of the Ne
 | How the app uses it | One Netlify Server process is the game's referee: it holds every room in memory, runs the clocks, keeps sealed picks secret and syncs the TV and phones over WebSockets, so each phone unwraps its pick at the same moment as the TV. Its `onShutdown` hook snapshots live rooms to Netlify Blobs and closes sockets with 1012, so a deploy or instance replacement mid-turn doesn't end anyone's game. And because it sees every room at once, it counts what giftees actually want across every game and shows it on the front page. |
 | Code (optional) | https://github.com/harshbhx/know-it-elf |
 
-The form has no video field. If a judge or a post wants one, use the film on YouTube (Harsh uploads it with the title and description below). For a screenshot, use `docs/images/tv-picking.webp` or `/how`.
+The form has no video field. If a judge or a post wants one, use the film on YouTube: https://youtu.be/CnqWwSV_pKw. For a screenshot, use `docs/images/tv-picking.webp` or `/how`.
 
 ### Longer description (if asked)
 
@@ -41,7 +41,7 @@ The form has no video field. If a judge or a post wants one, use the film on You
 | 1:30 | Built like a real product | 61 tests, checks on every push, 2 red-team rounds with all 20 findings fixed, a server that sleeps |
 | 1:42 | Play it | elf.byharsh.cv, solo or a party, a QR code, then the end card: a present unwraps into the giftee's real first choice |
 
-Where it lives: on YouTube only, uploaded by Harsh with the title, description and chapters below, so watching it costs nothing on Netlify. The README's GIFs are cut from it.
+Where it lives: on YouTube only, at https://youtu.be/CnqWwSV_pKw (public, with the title, description and chapters below, all 7 chapters recognised), so watching it costs nothing on Netlify. The README's GIFs are cut from it.
 
 **For YouTube.** Paste the description as it is: YouTube makes chapters only from timestamps that start their own line, begin at 00:00 and are each at least 10 seconds apart, which is why short scenes share a chapter.
 
