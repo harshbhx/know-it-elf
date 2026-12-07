@@ -1,23 +1,37 @@
 // localStorage that never throws (private modes and embedded browsers can refuse it).
+// When it's refused, values live in memory for the life of the tab instead, so a
+// host token or a seat token still survives a reconnect or a restart drill.
+
+const memory = new Map<string, string>();
 
 export function load<T>(key: string, fallback: T): T {
+  let raw: string | null | undefined;
   try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
+    raw = localStorage.getItem(key);
+  } catch {
+    raw = undefined;
+  }
+  raw ??= memory.get(key) ?? null;
+  if (raw === null) return fallback;
+  try {
+    return JSON.parse(raw) as T;
   } catch {
     return fallback;
   }
 }
 
 export function save(key: string, value: unknown): void {
+  const raw = JSON.stringify(value);
+  memory.set(key, raw);
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, raw);
   } catch {
-    // ignore
+    // Kept in memory above.
   }
 }
 
 export function forget(key: string): void {
+  memory.delete(key);
   try {
     localStorage.removeItem(key);
   } catch {

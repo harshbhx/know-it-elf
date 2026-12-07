@@ -25,12 +25,16 @@ export function CardPage({ token }: { token: string }) {
   const [ownerKey] = useState(() => loadCardKey(token));
   const [imageState, setImageState] = useState<"idle" | "working" | "saved" | "failed">("idle");
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setLoadFailed(false);
     api
       .card(token)
       .then((c) => setCard(c ?? null))
-      .catch(() => setCard(null));
-  }, [token]);
+      // Only a 404 means the card is gone; a flaky network or a busy server can be retried.
+      .catch(() => setLoadFailed(true));
+  }, [token, attempt]);
 
   // Draw the picture once the page is idle, so "Save as image" can share it straight
   // away (phones only allow sharing a file right after a tap).
@@ -70,7 +74,12 @@ export function CardPage({ token }: { token: string }) {
       <Shell>
         <section className="waiting" aria-live="polite">
           <TinselSeal size={64} />
-          <p>Opening the wish card…</p>
+          <p>{loadFailed ? "Couldn't load the wish card. Check your connection." : "Opening the wish card…"}</p>
+          {loadFailed && (
+            <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
+          )}
         </section>
       </Shell>
     );
